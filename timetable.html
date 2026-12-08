@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>每日課表｜智慧課程提醒與裝備清單</title>
+  <!-- PWA 與獨立託管設定 -->
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Matthew學習">
+  <meta name="theme-color" content="#0b2119">
+  <script src="/gas-client.js"></script>
+  <style>
+    :root {
+      --accent: #00a878;
+      --mint: #54dfbd;
+      --ink: #f4fbf8;
+      --muted: #aec3bb;
+      --glass-bg: rgba(34, 59, 50, .42);
+      --glass-border: rgba(255, 255, 255, .18);
+    }
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      height: auto;
+      overflow-x: hidden;
+      overflow-y: auto;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", Roboto, sans-serif;
+      color: var(--ink);
+      background: #0b2119 fixed center/cover no-repeat;
+      transition: background 0.3s;
+    }
+    body:before {
+      content: ""; position: fixed; inset: 0; z-index: 0;
+      background: linear-gradient(135deg, rgba(5, 20, 15, .45), rgba(12, 44, 32, .38));
+      pointer-events: none;
+    }
+
+    .wrap {
+      width: min(100%, 1440px);
+      margin: 0 auto;
+      min-height: 100vh;
+      height: auto;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 16px 86px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero {
+      flex-shrink: 0;
+      min-height: 56px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, .15);
+      border-radius: 16px;
+      background: rgba(3, 14, 11, .55);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .hero h1 { font-size: 1.25rem; margin: 0; color: #fff; display: flex; align-items: center; gap: 8px; }
+    .hero-fields { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+    .term {
+      padding: 7px 10px; border-radius: 10px; border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, .16); color: #fff; font-size: .85rem; font-weight: 700;
+    }
+
+    .view-switch {
+      display: inline-flex; background: rgba(1, 12, 9, .68); border-radius: 12px;
+      padding: 3px; border: 1px solid var(--glass-border); gap: 2px;
+    }
+    .view-switch button {
+      border: 0; background: transparent; padding: 6px 12px; border-radius: 9px;
+      font-weight: 800; color: #c4d1cc; cursor: pointer; font-size: .8rem;
+    }
+    .view-switch button.active { background: var(--accent); color: #fff; }
+
+    .current-lesson-card {
+      flex-shrink: 0;
+      margin: 10px 0; padding: 10px 16px; border-radius: 14px;
+      border: 1px solid rgba(84, 223, 189, 0.4);
+      background: linear-gradient(135deg, rgba(8, 38, 28, 0.92) 0%, rgba(18, 56, 42, 0.88) 100%);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .lesson-card-top { display: flex; justify-content: space-between; align-items: center; }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 12px;
+      font-size: 0.75rem; font-weight: 900; background: rgba(0, 168, 120, 0.35); color: #54dfbd; border: 1px solid rgba(84, 223, 189, 0.5);
+    }
+    .lesson-title-area { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+    .lesson-title-area h3 { margin: 0; font-size: 1.15rem; color: #fff; font-weight: 900; }
+    .lesson-meta-row { display: flex; gap: 12px; font-size: 0.8rem; color: #b5ded1; }
+    .lesson-progress-wrap { width: 100%; display: flex; align-items: center; gap: 8px; font-size: 0.75rem; font-variant-numeric: tabular-nums; color:#8fb9ab; }
+    .lesson-progress-bar { flex: 1; height: 5px; background: rgba(255, 255, 255, 0.12); border-radius: 5px; overflow: hidden; }
+    .lesson-progress-fill { height: 100%; background: linear-gradient(90deg, #00a878, #54dfbd); border-radius: 5px; transition: width 0.4s ease; }
+
+    .content-grid {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: stretch;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    .table-section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      padding: 12px;
+      backdrop-filter: blur(12px);
+      min-width: 0;
+      min-height: 0;
+    }
+    .table-section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-shrink: 0; }
+    .table-section-head h2 { font-size: 1.05rem; margin: 0; color: #8fe7c9; font-weight: 900; }
+    .status { font-size: .75rem; color: #d6e2dd; font-weight: bold; background: rgba(0, 0, 0, .35); padding: 4px 8px; border-radius: 8px; }
+    
+    .table-scroll {
+      flex: 0 0 auto;
+      min-height: 0;
+      overflow: visible;
+      border-radius: 12px;
+    }
+
+    .schedule {
+      border-collapse: separate; border-spacing: 5px;
+      width: 100%; height: auto;
+      table-layout: fixed;
+    }
+    .schedule th, .schedule td {
+      border-radius: 10px; text-align: center; vertical-align: middle;
+      padding: 2px; background: rgba(225, 234, 230, .54); border: 1px solid rgba(255, 255, 255, .15);
+      color: #172b25; position: relative;
+    }
+    .schedule thead th { background: rgba(0, 98, 72, .78); color: #fff; height: 32px; font-size:0.85rem;}
+    .schedule th:first-child, .schedule .row-label { width: 90px; background: rgba(3, 12, 23, .66); color: #fff; font-weight: 800; font-size:0.8rem;}
+    .schedule .gear-row .row-label { background: rgba(86, 61, 13, .60); color: #ffdc74; }
+    .schedule .lunch td { background: rgba(100, 88, 30, .62); color: #fff0bd; font-weight: 700; height: 32px; font-size:0.85rem;}
+
+    .schedule input, .schedule textarea {
+      width: 100%; height: 100%; min-height: 20px;
+      border: 1px solid transparent; border-radius: 6px; padding: 2px;
+      text-align: center; font: 700 0.85rem "Microsoft JhengHei", sans-serif;
+      color: #172b25; background: transparent; resize: none; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .schedule input:focus, .schedule textarea:focus { background: rgba(255, 255, 255, .9); border-color: #51ad88; outline:none;}
+    .schedule .row-label input { color: #fff; }
+    .time-input { font-size: 0.7rem !important; margin-top:2px;}
+    .period-name { font-size: 0.85rem !important;}
+
+    .schedule td.is-active-cell { background: rgba(84, 223, 189, 0.45) !important; border: 2px solid #54dfbd !important; box-shadow: 0 0 10px rgba(84,223,189,0.5) !important;}
+    .schedule th.is-active-col { background: rgba(0, 168, 120, 0.95) !important; }
+    .schedule tr.is-active-row th.row-label { border: 2px solid #54dfbd !important; color: #54dfbd !important; }
+
+    .teachers-section {
+      width: 250px; flex-shrink: 0;
+      background: var(--glass-bg); border: 1px solid var(--glass-border);
+      border-radius: 18px; padding: 12px; backdrop-filter: blur(12px);
+      overflow-y: auto; scrollbar-width: none;
+    }
+    .teachers-section::-webkit-scrollbar { display: none; }
+    .teacher-table { width: 100%; border-spacing: 4px; }
+    .teacher-table th { color: #8fe7c9; font-size:0.85rem;}
+    .teacher-table input { width: 100%; padding: 6px; border-radius: 6px; border: 1px solid var(--glass-border); background: rgba(255,255,255,.1); color: #fff; text-align: center; font-size:0.85rem;}
+
+    .settings-panel {
+      position: absolute; top: 76px; left: 16px; right: 16px; z-index: 100;
+      border: 1px solid rgba(84, 223, 189, 0.6); border-radius: 16px;
+      background: rgba(11, 33, 25, 0.96); box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+      backdrop-filter: blur(16px); overflow: hidden;
+    }
+    .settings-panel summary { display: none; }
+    .settings-panel:not([open]) { display: none; }
+    .settings-content { padding: 16px; }
+    .close-settings { position: absolute; top: 12px; right: 16px; background: transparent; border: none; color: #fff; font-size: 1.2rem; cursor: pointer; }
+
+    .notification-banner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 10px; border-radius: 12px; background: rgba(0, 0, 0, 0.4); border: 1px dashed rgba(84, 223, 189, 0.3); margin-bottom: 12px;}
+    .notification-info { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: #c7e9dc; }
+    .notification-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .notify-select { background: rgba(0, 0, 0, 0.6); color: #fff; border: 1px solid var(--glass-border); border-radius: 8px; padding: 5px; font-size: 0.8rem; outline: none; }
+
+    .btn { border: 0; border-radius: 9px; padding: 7px 12px; background: rgba(0, 151, 108, .94); color: #fff; font-weight: 800; font-size: .8rem; cursor: pointer; border: 1px solid rgba(255, 255, 255, .16); }
+    .btn.alt { background: rgba(255, 255, 255, .13); color: #dbf7ec; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .app-toast {
+      position: fixed; top: 20px; right: 20px; z-index: 9999; max-width: 380px; padding: 12px 18px; border-radius: 14px;
+      background: rgba(5, 24, 18, 0.95); border: 1px solid #54dfbd; color: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(16px); font-size: 0.88rem; font-weight: 700; display: flex; align-items: center; gap: 10px;
+      transform: translateY(-50px); opacity: 0; pointer-events: none; transition: all 0.35s ease;
+    }
+    .app-toast.show { transform: translateY(0); opacity: 1; pointer-events: auto; }
+
+    body.ui-mini-mode .time-input { display: none !important; }
+    body.ui-mini-mode .teachers-section { display: none !important; }
+    body.ui-mini-mode .schedule thead th { font-size: 1rem; }
+    body.ui-mini-mode .schedule th, body.ui-mini-mode .schedule td { background: rgba(239, 244, 241, .9); border-radius: 12px; }
+    
+    body.ui-mini-mode .schedule .row-label { background: rgba(3, 12, 23, .94); color: #fff; font-size: 0.8rem; font-weight: normal;}
+    body.ui-mini-mode .schedule .gear-row .row-label { font-size: 0.8rem;}
+
+    body.ui-mini-mode .lunch td { background: rgba(100, 88, 30, .92); }
+    body.ui-mini-mode .schedule input, body.ui-mini-mode .schedule textarea {
+      font-size: clamp(0.9rem, 3.5vw, 1.6rem); font-weight: 900; padding: 0;
+      color: #a33; text-shadow: 0 1px 0 rgba(255, 255, 255, .8); pointer-events: none;
+    }
+    body.ui-mini-mode .schedule .row-label input { color: #fff; font-size: 0.8rem;}
+    
+    body.ui-mini-mode #topLeftTitle { visibility: hidden; } 
+
+    .edit-only { display: none !important; }
+    body.edit-mode .edit-only { display: inline-flex !important; }
+    .move-controls { display: flex; gap: 2px; }
+    .icon-btn { border: 0; border-radius: 6px; background: rgba(255, 255, 255, .8); color: #333; padding: 2px 5px; font-weight: 900; font-size:0.7rem; cursor: pointer;}
+
+    @media print {
+      body { background: #fff !important; color: #000; }
+      body:before, .screen-only, .settings-panel, .current-lesson-card { display: none !important; }
+      .wrap { padding: 0; } .hero { background: none; border: 0; }
+      .hero h1 { color: #000; } .term { color: #000; background: none; border: 0; }
+      .schedule th, .schedule td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .dock-root, .floating-nav-container { display: none !important; }
+    }
+
+    @media (max-width: 900px) {
+      body {
+        overflow-y: auto;
+      }
+      .wrap {
+        height: auto; min-height: 100vh; padding: 8px 8px 100px;
+      }
+      .content-grid {
+        flex-direction: column; height: auto;
+      }
+      .table-section {
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        padding: 8px 4px;
+      }
+      .table-scroll {
+        width: 100%;
+        overflow-x: auto;
+        overflow-y: visible;
+        -webkit-overflow-scrolling: touch;
+      }
+      .teachers-section {
+        width: 100%; height: auto; overflow: visible; margin-top: 10px;
+      }
+      
+      .schedule { border-spacing: 2px; min-width: 100%; height: auto; }
+      .schedule th, .schedule td { padding: 1px; border-radius: 6px; }
+      .schedule thead th { height: 24px; font-size: 0.65rem; }
+      .schedule th:first-child, .schedule .row-label { width: 42px; font-size: 0.6rem; }
+      .schedule input, .schedule textarea { font-size: 0.7rem; padding: 0; min-height: 20px; line-height: 1.1; }
+      .time-input { font-size: 0.55rem !important; }
+      .period-name { font-size: 0.7rem !important; }
+      .schedule .lunch td { height: 20px; font-size: 0.65rem; padding: 1px; }
+
+      .hero { flex-wrap: wrap; padding: 8px; border-radius: 12px; gap: 6px; min-height: 0; }
+      .hero-fields { width: 100%; justify-content: stretch; }
+      .term { flex: 1; font-size: 0.75rem; padding: 5px; }
+      .view-switch { width: 100%; display: flex; }
+      .view-switch button { flex: 1; padding: 4px; font-size: 0.75rem; }
+      
+      .current-lesson-card { padding: 6px 12px; margin: 4px 0; border-radius: 12px; gap: 4px; }
+      .lesson-title-area h3 { font-size: 0.9rem; }
+      .lesson-meta-row { font-size: 0.7rem; gap: 8px; }
+
+      .settings-panel { top: 10px; }
+    }
+  </style>
+</head>
+<body data-dock-page="schedule">
+
+  <main class="wrap" id="printRoot">
+    <header class="hero">
+      <div>
+        <h1>🗓️ 每日課表</h1>
+      </div>
+      <div class="view-switch screen-only">
+        <button id="btnFull" class="active" onclick="setView(false)">完整版</button>
+        <button id="btnMini" onclick="setView(true)">簡易小卡</button>
+        <button id="btnSettings" type="button" onclick="toggleSettings()">⚙️ 設定</button>
+      </div>
+      <div class="hero-fields">
+        <input id="term" class="term" value="115第一學期" placeholder="例如：115第一學期">
+        <input id="className" class="term" placeholder="班級，例如：三年 3 班">
+      </div>
+    </header>
+
+    <article class="current-lesson-card screen-only" id="currentLessonCard">
+      <div class="lesson-card-top">
+        <span class="status-badge in-class" id="statusBadge"><span id="statusBadgeText">載入中...</span></span>
+        <div class="lesson-clock" id="currentLessonClock"></div>
+      </div>
+      <div class="lesson-title-area">
+        <h3 id="currentLessonTitle">確認今日課程...</h3>
+        <div class="lesson-meta-row" id="currentLessonMeta">
+          <span id="metaDuration">⏳ 計算中...</span>
+          <span id="metaNext"></span>
+        </div>
+      </div>
+      <div class="lesson-progress-wrap" id="lessonProgressWrap" style="display:none;">
+        <span id="progressTimeStart">08:40</span>
+        <div class="lesson-progress-bar"><div class="lesson-progress-fill" id="lessonProgressFill" style="width:0%;"></div></div>
+        <span id="progressTimeEnd">09:20</span>
+      </div>
+    </article>
+
+    <details class="settings-panel screen-only" id="settingsPanel">
+      <summary>設定</summary>
+      <div class="settings-content">
+        <button class="close-settings" onclick="toggleSettings()" title="關閉">✕</button>
+        <h3 style="color:#8fe7c9; margin:0 0 12px; font-size:1rem;">⚙️ 系統與編輯設定</h3>
+        
+        <div class="notification-banner">
+          <div class="notification-info"><span>🔔 課堂推播：</span><span id="notifyStatusLabel">未開啟</span></div>
+          <div class="notification-controls">
+            <select id="leadMinutesSelect" class="notify-select" onchange="changeRemindLead(this.value)">
+              <option value="5" selected>上課前 5 分鐘</option>
+              <option value="10">上課前 10 分鐘</option>
+              <option value="0">準時提醒</option>
+            </select>
+            <button class="btn" onclick="requestNotificationPermission()">🔔 開啟</button>
+            <button class="btn alt" onclick="testNotification()">🔊 測試</button>
+          </div>
+        </div>
+
+        <div class="btn-row edit-toolbar">
+          <button class="btn alt" onclick="addDay()">＋星期</button>
+          <button class="btn alt" onclick="addPeriod()">＋節次</button>
+          <button class="btn alt" onclick="addGearRow()">＋裝備</button>
+          <button class="btn" id="editModeBtn" onclick="toggleEditMode()">↕ 排序／刪除</button>
+        </div>
+
+        <div class="sim-bar" style="margin-top:10px; display:flex; gap:8px; align-items:center;">
+          <label style="color:#b8d5ca; font-size:0.8rem;">午休設定：</label>
+          <input id="lunch" placeholder="12:00-13:30 午餐" style="flex:1; padding:6px; border-radius:6px; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.2); color:#fff;">
+        </div>
+
+        <div class="sim-bar" style="margin-top:10px; display:flex; gap:8px; align-items:center;">
+          <label style="color:#54dfbd; font-size:0.8rem;">⏰ 模擬時段：</label>
+          <select id="simTimeSelect" style="flex:1; padding:6px; border-radius:6px; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.2); color:#fff;" onchange="applySimulatedTime(this.value)">
+            <option value="real">即時真實時間</option>
+            <option value="morning">☀️ 早上 07:45</option>
+            <option value="class1">📖 第 1 節 08:50</option>
+            <option value="break1">☕ 下課 09:24</option>
+            <option value="lunch">🍱 午休 12:30</option>
+            <option value="evening">🌙 放學 16:30</option>
+          </select>
+        </div>
+
+        <div class="btn-row" style="margin-top:16px;">
+          <button class="btn" onclick="save()">💾 手動儲存</button>
+          <button class="btn alt" onclick="loadTerm()">↻ 重新載入雲端</button>
+          <button class="btn" onclick="printCard()" style="background:#FACE68; color:#333;">🖨️ 列印小卡</button>
+          <button class="btn alt" onclick="printFull()">🖨️ 列印完整版</button>
+        </div>
+      </div>
+    </details>
+
+    <div class="content-grid">
+      
+      <section class="table-section">
+        <div class="table-section-head screen-only">
+          <h2>📘 課表明細</h2>
+          <span class="status" id="syncStatus">載入中…</span>
+        </div>
+        <div class="table-scroll">
+          <table class="schedule" id="scheduleTable"></table>
+        </div>
+      </section>
+
+      <section class="teachers-section teachers">
+        <div class="table-section-head screen-only">
+          <h2>👩‍🏫 老師資訊</h2>
+          <button class="btn alt screen-only" style="padding:4px 8px; font-size:0.7rem;" onclick="addTeacher()">＋新增</button>
+        </div>
+        <table class="teacher-table" id="teacherTable"></table>
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- 輕量提示條（移除行內 display:none，讓 CSS opacity 與 show 類別正常運作） -->
+  <div class="app-toast" id="appToast" role="alert">
+    <span id="toastIcon">🔔</span>
+    <span id="toastMsg">通知提示</span>
+  </div>
+
+  <script>
+    const DEFAULT_TIMES = ['08:40-09:20','09:30-10:10','10:30-11:10','11:20-12:00','13:30-14:10','14:20-15:00','15:10-15:50',''];
+    let model = defaultModel();
+    let editMode = false;
+    let isUIMiniMode = false;
+    let simulatedMinutes = null; 
+    let remindLeadMinutes = 5; 
+    let notifiedSet = new Set(); 
+    let saveTimer = null;
+
+    function printFull() {
+      var wasMini = isUIMiniMode; if (wasMini) setView(false);
+      document.getElementById('settingsPanel').open = false;
+      setTimeout(function () { window.print(); if (wasMini) setView(true); }, 100);
+    }
+    function printCard() {
+      var wasMini = isUIMiniMode; if (!wasMini) setView(true);
+      document.getElementById('settingsPanel').open = false;
+      setTimeout(function () { window.print(); if (!wasMini) setView(false); }, 100);
+    }
+
+    function defaultModel() {
+      return {
+        days: ['一','二','三','四','五'],
+        morning: { time: '08:00-08:35', subjects: ['班級活動','學生朝會','晨讀時間','班級活動','教師晨會'] },
+        periods: [
+          { name: '1', time: '08:40-09:20', subjects: ['國語','國語','國語','藝術視覺','自然科學'] },
+          { name: '2', time: '09:30-10:10', subjects: ['數學','數學','彈性電腦','國語','國語'] },
+          { name: '3', time: '10:30-11:10', subjects: ['藝術音樂','自然科學','英語','健體體育','數學'] },
+          { name: '4', time: '11:20-12:00', subjects: ['社會','自然科學','健體健康','數學','綜合'] },
+          { name: '5', time: '13:30-14:10', subjects: ['綜合','英語','彈性閱讀','社會','綜合'] },
+          { name: '6', time: '14:20-15:00', subjects: ['健體體育','本土語','彈性社團','彈性國際','彈性數學'] },
+          { name: '7', time: '15:10-15:50', subjects: ['','','','',''] }
+        ],
+        equipmentRows: [
+          { label: '每日裝備', items: ['運動服/直笛', '制服', '運動便服', '運動服/美勞用品', '班服'] }
+        ],
+        teachers: [
+          { subject: '導師', name: '陳老師' },
+          { subject: '英語', name: '王老師' },
+          { subject: '自然', name: '張老師' }
+        ],
+        className: '',
+        lunch: '12:00-13:30 午餐／午休'
+      };
+    }
+
+    function normalize(data) {
+      const defaults = defaultModel();
+      if (!data || typeof data !== 'object') return defaults;
+      
+      if (Array.isArray(data)) {
+        defaults.periods = data.map((row, i) => ({
+          name: String(i + 1), time: DEFAULT_TIMES[i] || '', subjects: defaults.days.map((_, d) => row[d] || '')
+        }));
+        return defaults;
+      }
+
+      const safeArray = (arr, def) => Array.isArray(arr) && arr.length > 0 ? arr : def;
+      const days = safeArray(data.days, defaults.days);
+      
+      const morning = data.morning && typeof data.morning === 'object' ? data.morning : defaults.morning;
+      morning.time = morning.time || defaults.morning.time;
+      morning.subjects = safeArray(morning.subjects, days.map(() => ''));
+      
+      const periods = safeArray(data.periods, defaults.periods).map((p, i) => ({
+        name: String(p.name || i + 1),
+        time: String(p.time || ''),
+        subjects: safeArray(p.subjects, days.map(() => ''))
+      }));
+
+      const equipmentRows = safeArray(data.equipmentRows, defaults.equipmentRows).map((r, i) => ({
+        label: String(r.label || '裝備'),
+        items: safeArray(r.items, days.map(() => ''))
+      }));
+
+      return {
+        days, morning, periods, equipmentRows,
+        teachers: Array.isArray(data.teachers) ? data.teachers : defaults.teachers,
+        className: data.className || '',
+        lunch: data.lunch || defaults.lunch
+      };
+    }
+
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    
+    function formatUI(text) { 
+      if(!isUIMiniMode || !text) return esc(text);
+      let rawStr = String(text).trim();
+      if(rawStr.indexOf('/') !== -1 || rawStr.indexOf('／') !== -1) {
+        let parts = rawStr.split(/[/／]/);
+        let result = parts.map(p => p.trim().charAt(0)).filter(c => c).join('/');
+        return esc(result);
+      }
+      return esc(rawStr.charAt(0)); 
+    }
+
+    function setView(isMini) {
+      isUIMiniMode = isMini;
+      document.body.classList.toggle('ui-mini-mode', isUIMiniMode);
+      document.getElementById('btnFull').classList.toggle('active', !isMini);
+      document.getElementById('btnMini').classList.toggle('active', isMini);
+      document.getElementById('settingsPanel').open = false;
+      if (isMini && editMode) toggleEditMode();
+      draw();
+    }
+
+    function toggleSettings() {
+      const panel = document.getElementById('settingsPanel');
+      panel.open = !panel.open;
+    }
+
+    function parseTimeRange(value) {
+      const match = String(value || '').match(/(\d{1,2}):(\d{2})\s*[-–~至到]\s*(\d{1,2}):(\d{2})/);
+      return match ? { start: Number(match[1]) * 60 + Number(match[2]), end: Number(match[3]) * 60 + Number(match[4]) } : null;
+    }
+
+    function formatClock(minutes) {
+      return String(Math.floor(minutes / 60) % 24).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+    }
+
+    function getNowMinutes() {
+      if (simulatedMinutes !== null) return simulatedMinutes;
+      const now = new Date(); return now.getHours() * 60 + now.getMinutes();
+    }
+
+    function getTodayModelIndex() {
+      const dayName = ['日', '一', '二', '三', '四', '五', '六'][new Date().getDay()];
+      const found = model.days.findIndex(day => String(day).replace(/^星期/, '').trim() === dayName);
+      return found >= 0 ? found : ((new Date().getDay() + 6) % 7 < model.days.length ? (new Date().getDay() + 6) % 7 : 0);
+    }
+
+    function drawTimetable() {
+      const table = document.getElementById('scheduleTable');
+      if(!table) return;
+      
+      let topLeftTitle = isUIMiniMode ? '' : '節次 / 時間';
+      let html = `<thead><tr><th id="topLeftTitle">${topLeftTitle}</th>` + model.days.map((d, i) => `<th><div class="day-head"><span>${esc(d)}</span>${moveButtons('day', i, false)}</div></th>`).join('') + '</tr></thead><tbody>';
+
+      model.equipmentRows.forEach((r, ri) => {
+        let label = isUIMiniMode ? '裝' : esc(r.label || '每日裝備');
+        html += `<tr class="gear-row"><th class="row-label"><input data-kind="gearLabel" data-row="${ri}" value="${label}" readonly tabindex="-1">${moveButtons('gear', ri, false)}</th>` + model.days.map((_, di) => `<td><textarea data-kind="gear" data-row="${ri}" data-col="${di}" placeholder="裝備" ${isUIMiniMode ? 'readonly tabindex="-1"' : ''}>${formatUI(r.items[di])}</textarea></td>`).join('') + '</tr>';
+      });
+
+      let mornLabel = isUIMiniMode ? '早' : `早晨<input class="time-input" data-kind="morningTime" value="${esc(model.morning.time)}" placeholder="時間">`;
+      html += `<tr class="morning-row"><th class="row-label">${mornLabel}</th>` + model.days.map((_, di) => `<td><textarea data-kind="morningSubject" data-col="${di}" placeholder="晨讀" ${isUIMiniMode ? 'readonly tabindex="-1"' : ''}>${formatUI(model.morning.subjects[di])}</textarea></td>`).join('') + '</tr>';
+
+      model.periods.forEach((p, pi) => {
+        if (String(p.name).trim() === '5' || (pi === 4 && !model.periods.some(x => String(x.name).trim() === '5'))) {
+          html += `<tr class="lunch"><td colspan="${model.days.length + 1}">🍱 ${esc(model.lunch || '午休')}</td></tr>`;
+        }
+        let pName = isUIMiniMode ? String(p.name).replace(/[^0-9]/g, '') || String(pi + 1) : esc(p.name);
+        html += `<tr><th class="row-label"><input class="period-name" data-kind="periodName" data-row="${pi}" value="${pName}" aria-label="節次" ${isUIMiniMode ? 'readonly tabindex="-1"' : ''}><input class="time-input" data-kind="time" data-row="${pi}" value="${esc(p.time)}" placeholder="時間">${moveButtons('period', pi, false)}</th>` + model.days.map((_, di) => `<td><textarea data-kind="subject" data-row="${pi}" data-col="${di}" placeholder="課程" ${isUIMiniMode ? 'readonly tabindex="-1"' : ''}>${formatUI((p.subjects || [])[di])}</textarea></td>`).join('') + '</tr>';
+      });
+
+      table.innerHTML = html + '</tbody>';
+      table.querySelectorAll('[data-kind]').forEach(el => el.addEventListener('input', onInput));
+    }
+
+    function onInput(e) {
+      if (isUIMiniMode) return;
+      const x = e.target, r = +x.dataset.row, c = +x.dataset.col;
+      switch (x.dataset.kind) {
+        case 'gear': model.equipmentRows[r].items[c] = x.value; break;
+        case 'gearLabel': model.equipmentRows[r].label = x.value; break;
+        case 'morningTime': model.morning.time = x.value; break;
+        case 'morningSubject': model.morning.subjects[c] = x.value; break;
+        case 'periodName': model.periods[r].name = x.value; break;
+        case 'time': model.periods[r].time = x.value; break;
+        case 'subject': model.periods[r].subjects[c] = x.value; break;
+      }
+      updateCurrentLesson();
+      autoSave(); 
+    }
+
+    function drawTeachers() {
+      const teacherTable = document.getElementById('teacherTable');
+      if(!teacherTable) return;
+      const rows = model.teachers.map((x, i) => `<tr><td><input data-teacher="subject" data-row="${i}" value="${esc(x.subject)}" placeholder="科目"></td><td><input data-teacher="name" data-row="${i}" value="${esc(x.name)}" placeholder="姓名"></td><td class="edit-only">${moveButtons('teacher', i, true)}</td></tr>`).join('');
+      teacherTable.innerHTML = '<thead><tr><th>職務/科目</th><th>老師姓名</th><th class="edit-only"></th></tr></thead><tbody>' + rows + '</tbody>';
+      document.querySelectorAll('[data-teacher]').forEach(el => el.addEventListener('input', e => {
+        model.teachers[+e.target.dataset.row][e.target.dataset.teacher] = e.target.value;
+        autoSave();
+      }));
+    }
+
+    // 裝備自動提醒 (上課前、放學後)
+    function updateCurrentLesson() {
+      const clockNode = document.getElementById('currentLessonClock');
+      const titleNode = document.getElementById('currentLessonTitle');
+      const badgeText = document.getElementById('statusBadgeText');
+      const badge = document.getElementById('statusBadge');
+      const metaDuration = document.getElementById('metaDuration');
+      const metaNext = document.getElementById('metaNext');
+      const progressWrap = document.getElementById('lessonProgressWrap');
+      const progressFill = document.getElementById('lessonProgressFill');
+
+      if(!clockNode) return;
+
+      const nowMinutes = getNowMinutes();
+      clockNode.textContent = `${simulatedMinutes !== null ? '【模擬】' : ''} ${formatClock(nowMinutes)}`;
+
+      const todayIdx = getTodayModelIndex();
+      const periods = model.periods.map((p, i) => ({ period: p, index: i, name: p.name, range: parseTimeRange(p.time) })).filter(x => x.range).sort((a,b) => a.range.start - b.range.start);
+
+      document.querySelectorAll('.is-active-cell, .is-active-row, .is-active-col').forEach(el => el.classList.remove('is-active-cell', 'is-active-row', 'is-active-col'));
+
+      let activeItem = periods.find(p => nowMinutes >= p.range.start && nowMinutes < p.range.end);
+      let nextItem = periods.find(p => nowMinutes < p.range.start);
+
+      const getGear = (idx) => model.equipmentRows.map(r => r.items[idx]).filter(Boolean).join('、') || '無特別裝備';
+      const todayGear = getGear(todayIdx);
+      const tmrIdx = (todayIdx + 1) % model.days.length;
+      const tmrGear = getGear(tmrIdx);
+
+      if (activeItem) {
+        badge.className = 'status-badge in-class'; badgeText.textContent = '上課中';
+        const subj = activeItem.period.subjects[todayIdx] || '自習';
+        titleNode.textContent = `第 ${activeItem.name} 節：${subj}`;
+        const pct = Math.max(0, Math.min(100, ((nowMinutes - activeItem.range.start) / (activeItem.range.end - activeItem.range.start)) * 100));
+        metaDuration.textContent = `剩餘 ${activeItem.range.end - nowMinutes} 分鐘`;
+        metaNext.textContent = nextItem ? `下一節：${nextItem.period.subjects[todayIdx] || '無'}` : '即將放學';
+        progressWrap.style.display = 'flex'; progressFill.style.width = pct + '%';
+        highlightTableCell(activeItem.index, todayIdx);
+      } else if (nextItem) {
+        const mins = nextItem.range.start - nowMinutes;
+        
+        if (nextItem === periods[0]) {
+          badge.className = 'status-badge break'; badgeText.textContent = '早晨準備';
+          titleNode.textContent = `今日裝備：${todayGear}`;
+          metaDuration.textContent = `首堂課距離：${mins} 分鐘`;
+          metaNext.textContent = `首堂：${nextItem.period.subjects[todayIdx] || '無'}`;
+          progressWrap.style.display = 'none';
+        } else {
+          badge.className = 'status-badge break'; badgeText.textContent = '下課/休息';
+          titleNode.textContent = `距離下節還有 ${mins} 分鐘`;
+          metaDuration.textContent = `準備上：${nextItem.period.subjects[todayIdx] || '課程'}`;
+          metaNext.textContent = '';
+          progressWrap.style.display = 'none';
+          checkAndTriggerNotification(nextItem, todayIdx, mins);
+        }
+      } else {
+        badge.className = 'status-badge'; badgeText.textContent = '今日課程結束';
+        titleNode.textContent = `明日裝備：${tmrGear}`;
+        metaDuration.textContent = '放學時間，記得準備明天物品喔！';
+        metaNext.textContent = '';
+        progressWrap.style.display = 'none';
+      }
+    }
+
+    function highlightTableCell(periodIndex, dayIndex) {
+      const table = document.getElementById('scheduleTable');
+      if (!table) return;
+      const colTh = table.querySelectorAll('thead th')[dayIndex + 1];
+      if (colTh) colTh.classList.add('is-active-col');
+      const rows = table.querySelectorAll('tbody tr:not(.lunch):not(.gear-row):not(.morning-row)');
+      if (rows[periodIndex]) {
+        rows[periodIndex].classList.add('is-active-row');
+        const cell = rows[periodIndex].querySelectorAll('td')[dayIndex];
+        if (cell) cell.classList.add('is-active-cell');
+      }
+    }
+
+    function moveButtons(kind, index, small) {
+      const arrows = kind === 'day' && !small ? ['←', '→'] : ['↑', '↓'];
+      const fn = kind === 'day' ? 'moveDay' : kind === 'period' ? 'movePeriod' : kind === 'gear' ? 'moveGearRow' : 'moveTeacher';
+      return `<span class="move-controls edit-only"><button class="icon-btn" title="往前移" onclick="${fn}(${index},-1)">${arrows[0]}</button><button class="icon-btn" title="往後移" onclick="${fn}(${index},1)">${arrows[1]}</button><button class="icon-btn" title="刪除" onclick="${kind === 'day' ? 'removeDay' : kind === 'period' ? 'removePeriod' : kind === 'gear' ? 'removeGearRow' : 'removeTeacher'}(${index})">×</button></span>`;
+    }
+
+    function toggleEditMode() {
+      if (isUIMiniMode) {
+        showToast('小卡模式無法編輯，請先切換回完整版。', 'warn');
+        return;
+      }
+      editMode = !editMode; 
+      draw();
+      if (!editMode) autoSave();
+    }
+    
+    function moveItem(list, i, d) { const next = i + d; if (next < 0 || next >= list.length) return false; [list[i], list[next]] = [list[next], list[i]]; return true; }
+    function moveDay(i, d) { if (moveItem(model.days, i, d)) { model.periods.forEach(p => moveItem(p.subjects, i, d)); model.equipmentRows.forEach(r => moveItem(r.items, i, d)); draw(); autoSave(); } }
+    function movePeriod(i, d) { if (moveItem(model.periods, i, d)) { model.periods.forEach((p, i) => p.name = String(i + 1)); draw(); autoSave(); } }
+    function moveGearRow(i, d) { if (moveItem(model.equipmentRows, i, d)) { draw(); autoSave(); } }
+    function moveTeacher(i, d) { if (moveItem(model.teachers, i, d)) { draw(); autoSave(); } }
+
+    function addDay() { if (model.days.length >= 7) return; model.days.push('六'); model.periods.forEach(p => p.subjects.push('')); model.equipmentRows.forEach(r => r.items.push('')); draw(); autoSave(); }
+    function removeDay(i) { if (model.days.length > 1) { model.days.splice(i, 1); model.periods.forEach(p => p.subjects.splice(i, 1)); model.equipmentRows.forEach(r => r.items.splice(i, 1)); draw(); autoSave(); } }
+    function addPeriod() { model.periods.push({ name: String(model.periods.length + 1), time: '', subjects: model.days.map(() => '') }); draw(); autoSave(); }
+    function removePeriod(i) { if (model.periods.length > 1) { model.periods.splice(i, 1); model.periods.forEach((p, idx) => p.name = String(idx + 1)); draw(); autoSave(); } }
+    function addGearRow() { model.equipmentRows.push({ label: '裝備', items: model.days.map(() => '') }); draw(); autoSave(); }
+    function removeGearRow(i) { if (model.equipmentRows.length > 1) { model.equipmentRows.splice(i, 1); draw(); autoSave(); } }
+    function addTeacher() { model.teachers.push({ subject: '', name: '' }); draw(); autoSave(); }
+    function removeTeacher(i) { model.teachers.splice(i, 1); draw(); autoSave(); }
+
+    function collect() { model.className = document.getElementById('className').value; model.lunch = document.getElementById('lunch').value; return model; }
+
+    function autoSave() {
+      const syncStatus = document.getElementById('syncStatus');
+      if(syncStatus) syncStatus.textContent = '等待自動儲存…';
+      if(saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => { save(); }, 1500); 
+    }
+
+    function loadTerm() {
+      const term = document.getElementById('term').value.trim() || '本學期';
+      document.getElementById('syncStatus').textContent = '雲端同步中…';
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run.withSuccessHandler(data => {
+          model = normalize(data && data.timetable);
+          if (data && data.themeConfig && data.themeConfig.background) {
+            document.body.style.backgroundImage = `url("${data.themeConfig.background}")`;
+          }
+          draw(); 
+          document.getElementById('syncStatus').textContent = '✅ 已與雲端同步';
+        }).withFailureHandler(err => {
+          document.getElementById('syncStatus').textContent = '❌ 同步失敗';
+          draw();
+        }).getScheduleData(term);
+      } else { draw(); }
+    }
+
+    function save() {
+      collect();
+      document.getElementById('syncStatus').textContent = '💾 儲存中…';
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(() => document.getElementById('syncStatus').textContent = '✅ 已儲存至雲端')
+          .withFailureHandler(err => document.getElementById('syncStatus').textContent = '❌ 儲存失敗')
+          .saveScheduleData({ term: document.getElementById('term').value, timetable: model });
+      }
+    }
+
+    function draw() {
+      document.body.classList.toggle('edit-mode', editMode);
+      document.getElementById('editModeBtn').textContent = editMode ? '✓ 完成調整' : '↕ 排序／刪除';
+      document.getElementById('className').value = model.className;
+      document.getElementById('lunch').value = model.lunch;
+      drawTimetable();
+      drawTeachers();
+      updateCurrentLesson();
+    }
+
+    function updateNotificationUI() {
+      const lbl = document.getElementById('notifyStatusLabel');
+      if(!lbl) return;
+      if (typeof Notification === 'undefined') { lbl.textContent = '不支援推播'; return; }
+      if (Notification.permission === 'granted') { lbl.textContent = '已開啟'; lbl.style.color = '#54dfbd'; }
+      else if (Notification.permission === 'denied') { lbl.textContent = '已被封鎖'; lbl.style.color = '#f87171'; }
+      else { lbl.textContent = '尚未開啟'; lbl.style.color = '#f59e0b'; }
+    }
+
+    function changeRemindLead(val) {
+      remindLeadMinutes = Number(val) || 5;
+      showToast(`已設定於上課前 ${remindLeadMinutes} 分鐘提醒`, 'info');
+    }
+
+    function requestNotificationPermission() {
+      if (typeof Notification === 'undefined') { showToast('此瀏覽器不支援推播，已自動啟用網頁提示與音效！', 'warn'); return; }
+      Notification.requestPermission().then(perm => {
+        updateNotificationUI();
+        if (perm === 'granted') { showToast('🔔 推播通知已成功啟用！將在上課前提醒您。', 'success'); playChime(); } 
+        else { showToast('⚠️ 未開啟通知權限，已保留網頁音效提醒。', 'warn'); }
+      }).catch(() => showToast('無法取得通知權限。', 'warn'));
+    }
+
+    function checkAndTriggerNotification(nextItem, todayIdx, minsToNext) {
+      if (minsToNext > remindLeadMinutes) return;
+      const todayDateStr = new Date().toISOString().slice(0, 10);
+      const notifyId = `${todayDateStr}_P${nextItem.name}`;
+      if (notifiedSet.has(notifyId)) return;
+      notifiedSet.add(notifyId);
+
+      const subj = (nextItem.period.subjects && nextItem.period.subjects[todayIdx]) || '即將開始的課堂';
+      const title = `⏰ 上課提醒：第 ${nextItem.name} 節【${subj}】將於 ${minsToNext} 分鐘後開始！`;
+
+      playChime(); showToast(title, 'alarm');
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try { new Notification(title); } catch (e) {}
+      }
+    }
+
+    function testNotification() {
+      playChime(); showToast('⏰ 【測試提醒】第 2 節即將開始！', 'info');
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try { new Notification('⏰ 【測試提醒】課堂即將開始！'); } catch (e) {}
+      }
+    }
+
+    function showToast(msg, type) {
+      const toast = document.getElementById('appToast');
+      const msgNode = document.getElementById('toastMsg');
+      const iconNode = document.getElementById('toastIcon');
+      if (!toast || !msgNode) return;
+      iconNode.textContent = type === 'success' ? '✅' : type === 'warn' ? '⚠️' : type === 'alarm' ? '⏰' : '🔔';
+      msgNode.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.remove('show'), 5000);
+    }
+
+    function applySimulatedTime(val) {
+      switch (val) {
+        case 'morning': simulatedMinutes = 7 * 60 + 45; break;
+        case 'class1':  simulatedMinutes = 8 * 60 + 50; break;
+        case 'break1':  simulatedMinutes = 9 * 60 + 24; break;
+        case 'lunch':   simulatedMinutes = 12 * 60 + 30; break;
+        case 'evening': simulatedMinutes = 16 * 60 + 30; break;
+        default: simulatedMinutes = null; break;
+      }
+      updateCurrentLesson();
+    }
+
+    function playChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return; const ctx = new AudioCtx(); const now = ctx.currentTime;
+        const osc1 = ctx.createOscillator(), gain1 = ctx.createGain();
+        osc1.frequency.setValueAtTime(659.25, now); gain1.gain.setValueAtTime(0.25, now); gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+        osc1.connect(gain1); gain1.connect(ctx.destination); osc1.start(now); osc1.stop(now + 0.55);
+      } catch (err) {}
+    }
+
+    document.getElementById('term').addEventListener('change', loadTerm);
+    document.getElementById('className').addEventListener('input', e => { model.className = e.target.value; autoSave(); });
+    document.getElementById('lunch').addEventListener('input', e => { model.lunch = e.target.value; autoSave(); });
+    
+    draw(); 
+    loadTerm();
+    updateNotificationUI();
+    window.setInterval(updateCurrentLesson, 15000);
+  </script>
+
+  <script src="/dock.js"></script>
+</body>
+</html>

@@ -1,0 +1,2303 @@
+<!DOCTYPE html>
+<!-- 錯題操作改為選取項目的大按鈕，降低手機誤觸 -->
+<!-- v8：取消字數多時縮小格子的邏輯，保持大尺寸手寫框，允許畫面往下捲動 -->
+<html lang="zh-TW" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="referrer" content="no-referrer" />
+<title>國語全方位素養與測驗系統</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Matthew學習">
+<meta name="theme-color" content="#0B1120">
+<script src="/gas-client.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+const APP_URL = "/index.html";
+tailwind.config = {
+  darkMode: 'class',
+  theme: { extend: { fontFamily: {
+    sans: ['"Noto Sans TC"', 'system-ui', 'sans-serif'],
+    kai: ['"Noto Serif TC"', '"DFKai-SB"', '"BiauKai"', '"標楷體"', 'serif'],
+    zhuyin: ['"Noto Sans TC"', '"DFKai-SB"', 'sans-serif']
+  }}}
+};
+
+// 🌟 提前載入背景與主題設定，防止畫面閃爍與破版
+try {
+    const cachedTheme = JSON.parse(localStorage.getItem('matthewTheme_V38'));
+    if (cachedTheme) {
+        if (cachedTheme.isDark === false) { document.documentElement.classList.remove('dark'); } 
+        else { document.documentElement.classList.add('dark'); }
+        if (cachedTheme.background) { document.documentElement.style.setProperty('--instant-bg', `url("${cachedTheme.background}")`); }
+    }
+} catch(e) {}
+</script>
+<style>
+/* 🌟 全域背景同步與手機滿版修正 */
+body { 
+    background-color: #0b1120;
+    background-image: var(--instant-bg, none);
+    background-size: cover; 
+    background-position: center;
+    background-attachment: fixed;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 80px;
+    transition: background 0.3s ease;
+}
+.grid-mizige { 
+    background-color: rgba(15, 23, 42, 0.8) !important;
+    background-size: 100% 100%; 
+    background-image: linear-gradient(to right, transparent 49.3%, rgba(239, 68, 68, 0.4) 49.3%, rgba(239, 68, 68, 0.4) 50.7%, transparent 50.7%), linear-gradient(to bottom, transparent 49.3%, rgba(239, 68, 68, 0.4) 49.3%, rgba(239, 68, 68, 0.4) 50.7%, transparent 50.7%), linear-gradient(45deg, transparent 49.4%, rgba(239, 68, 68, 0.22) 49.4%, rgba(239, 68, 68, 0.22) 50.6%, transparent 50.6%), linear-gradient(-45deg, transparent 49.4%, rgba(239, 68, 68, 0.22) 49.4%, rgba(239, 68, 68, 0.22) 50.6%, transparent 50.6%) !important; 
+    border: 2px solid rgba(239, 68, 68, 0.75) !important; 
+}
+main { isolation: isolate; }
+
+.touch-guard { touch-action: none; -webkit-user-select: none; user-select: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; } .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.writing-vertical-rl { writing-mode: vertical-rl; text-orientation: upright; }
+.poem-card-content { position: relative; z-index: 10; }
+.poem-card-stamp { position: absolute; top: 16px; right: 16px; width: 35px; height: 35px; border: 2px solid #991b1b; border-radius: 4px; color: #991b1b; font-family: 'Noto Serif TC', serif; font-size: 16px; font-weight: bold; display: flex; align-items: center; justify-content: center; opacity: 0.6; z-index: 20; pointer-events: none; transform: rotate(-5deg); }
+@media (max-width: 520px) {
+    #mandarin-header-inner { display:grid !important; grid-template-columns:30px auto minmax(0,1fr); gap:5px !important; }
+    #mandarin-header-inner > div:first-child > div { width:30px !important; height:30px !important; }
+    #mandarin-xp-panel { gap:3px !important; padding:4px 5px !important; min-width:0; white-space:nowrap; }
+    #mandarinLevelPill, #mandarinXpPill { font-size:9px !important; white-space:nowrap !important; letter-spacing:-.25px; }
+    #nav-tabs-container { width:100%; min-width:0; justify-content:space-between; gap:1px !important; overflow-x:hidden !important; padding:3px !important; }
+    #nav-tabs-container button { flex:1 1 0; min-width:0; padding:5px 1px !important; font-size:clamp(8px,2.5vw,10px) !important; white-space:nowrap !important; letter-spacing:-.35px; }
+    #view-poem { height:calc(100dvh - 150px) !important; min-height:0 !important; }
+    #poem-list-container .poem-list-row { min-height:38px; padding:5px 4px !important; gap:3px !important; }
+    #poem-list-container .poem-status-badge { font-size:14px !important; line-height:1 !important; padding:2px !important; width:20px; height:20px; display:inline-flex; align-items:center; justify-content:center; }
+    #poem-detail-area { min-height:0 !important; padding:8px !important; }
+    #poem-display-tools { margin-bottom:5px !important; padding-bottom:5px !important; }
+    #poem-card-content { padding-top:5px !important; padding-bottom:12px !important; }
+    #pm-title { font-size:22px !important; margin-bottom:6px !important; }
+    #pm-author { font-size:14px !important; margin-bottom:12px !important; }
+    #pm-content { font-size:18px !important; line-height:1.9 !important; letter-spacing:.12em !important; }
+    #pm-appr-box { margin-top:16px !important; padding:12px !important; }
+    #pm-appr { font-size:15px !important; line-height:1.8 !important; }
+}
+
+@media (min-width: 521px) {
+    #pm-content { font-size:clamp(24px, 2.3vw, 30px) !important; line-height:2 !important; }
+    #pm-appr { font-size:17px !important; line-height:1.85 !important; }
+}
+#quiz-canvas-container { align-items:center; overflow:visible; }
+#quiz-canvas-container canvas { display:block; }
+
+/* 🌟 透明毛玻璃面板 (配合背景圖片) */
+.glass-panel {
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+.md-toast {
+    position: fixed;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-16px);
+    z-index: 12000;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.96);
+    border: 1px solid rgba(245, 158, 11, 0.5);
+    color: #f8fafc;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    max-width: min(92vw, 440px);
+    text-align: center;
+}
+.md-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.md-toast.warn { border-color: rgba(244, 63, 94, 0.7); color: #fecdd3; }
+</style>
+</head>
+<body class="text-slate-100 font-sans antialiased select-none relative" data-dock-page="mandarin">
+
+<!-- 🌟 載入中與連線診斷遮罩（防止網路延遲或設定未完成時卡在空白畫面） -->
+<div id="loadingLayer" class="fixed inset-0 z-[10500] bg-slate-950/92 backdrop-blur-md flex items-center justify-center p-4">
+  <div class="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 text-center shadow-2xl space-y-4">
+    <div class="text-4xl animate-bounce">📚</div>
+    <h2 class="text-lg font-bold font-kai text-amber-300">國語系統啟動中...</h2>
+    <div id="loadingErrorBox" class="text-left text-xs bg-slate-950 border border-slate-800 rounded-xl p-3 max-h-44 overflow-y-auto font-mono text-slate-300"></div>
+    <div class="flex gap-2 justify-center">
+      <button type="button" onclick="window.location.reload()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-600">↻ 重新連線</button>
+      <button type="button" id="btn-force-skip" onclick="forceEmergencyBypass()" style="display:none;" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow">⚡ 改用本機測試模式進入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 🌟 輕量通知條與內建確認對話框（取代瀏覽器原生 alert / confirm） -->
+<div id="mdToast" class="md-toast" role="status" aria-live="polite"></div>
+<div id="mdConfirmModal" class="fixed inset-0 z-[11500] bg-slate-950/85 backdrop-blur-sm items-center justify-center p-4" style="display:none;">
+  <div class="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl space-y-4">
+    <h3 id="mdConfirmTitle" class="text-base font-bold text-amber-300">確認操作</h3>
+    <p id="mdConfirmMsg" class="text-sm text-slate-300 leading-relaxed"></p>
+    <div class="flex justify-end gap-2">
+      <button type="button" onclick="closeConfirmDialog()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">取消</button>
+      <button type="button" id="mdConfirmOkBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow">確定</button>
+    </div>
+  </div>
+</div>
+
+<script>
+window.onerror = function(msg, url, line) {
+var errBox = document.getElementById('loadingErrorBox');
+if(errBox) {
+errBox.style.display = 'block';
+errBox.innerHTML += `<div style="color:#f43f5e; margin-top:4px;">❌ 錯誤: ${msg} (第 ${line} 行)</div>`;
+var skipBtn = document.getElementById('btn-force-skip');
+if(skipBtn) skipBtn.style.display = 'inline-block';
+}
+};
+</script>
+
+<header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-3 py-2 w-full">
+<div id="mandarin-header-inner" class="max-w-5xl mx-auto flex items-center justify-between gap-2 w-full">
+<div class="flex items-center gap-2 shrink-0">
+<div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center border border-amber-400/50 shadow-md">
+<span class="font-kai text-white font-bold text-lg drop-shadow">國</span>
+</div>
+</div>
+
+<!-- 🌟 可點擊跳轉回首頁的等級面板 (國語頁面專屬) -->
+<div id="mandarin-xp-panel" onclick="appNavigate(event, '?tab=achievements')" class="flex items-center gap-2 bg-slate-800/60 hover:bg-slate-700/60 border border-slate-700 rounded-xl px-3 py-1.5 cursor-pointer transition-colors" title="回首頁查看勳章">
+    <span id="mandarinLevelPill" class="text-xs font-bold text-slate-300">🌱 Lv. 1</span>
+    <span id="mandarinXpPill" class="text-xs font-bold text-amber-400">⭐ 0 XP</span>
+</div>
+
+<div id="nav-tabs-container" class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-[11px] overflow-x-auto no-scrollbar whitespace-nowrap" style="display:none;">
+<button id="nav-btn-practice" onclick="switchMainTab('practice')" class="px-2.5 py-1 rounded-lg font-semibold bg-amber-600 text-white shadow-xs">✍️ 生字</button>
+<button id="nav-btn-quiz" onclick="switchMainTab('quiz')" class="px-2.5 py-1 rounded-lg font-semibold text-slate-400 hover:text-slate-200">📝 測驗</button>
+<!-- 🌟 打開錯題本按鈕 -->
+<button onclick="openMistakeModal()" class="px-2.5 py-1 rounded-lg font-semibold text-rose-400 hover:text-rose-300 hover:bg-slate-800 transition-colors ml-auto border border-slate-800">📕 錯題</button>
+<button id="nav-btn-dict" onclick="switchMainTab('dict')" class="px-2.5 py-1 rounded-lg font-semibold text-slate-400 hover:text-slate-200">🔍 字典</button>
+<button id="nav-btn-poem" onclick="switchMainTab('poem')" class="px-2.5 py-1 rounded-lg font-semibold text-slate-400 hover:text-slate-200">📜 詩詞</button>
+</div>
+</div>
+</header>
+
+<div id="filter-bar" class="bg-slate-900/80 px-2 py-1.5 text-[11px] border-b border-slate-800 w-full" style="display:none;">
+<div class="max-w-5xl mx-auto flex items-center justify-between w-full gap-2">
+<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1 whitespace-nowrap">
+<label class="flex items-center gap-1 bg-slate-950 px-1.5 py-1 rounded border border-slate-800 shrink-0"><span class="text-slate-500 hidden sm:inline">版本</span><select id="sel-publisher" onchange="onFilterChange()" class="bg-transparent text-amber-300 font-semibold focus:outline-none"><option value="南一版">南一</option><option value="康軒版">康軒</option><option value="翰林版">翰林</option></select></label>
+<label class="flex items-center gap-1 bg-slate-950 px-1.5 py-1 rounded border border-slate-800 shrink-0"><span class="text-slate-500 hidden sm:inline">年級</span><select id="sel-grade" onchange="onFilterChange()" class="bg-transparent text-amber-300 font-semibold focus:outline-none"><option value="1">1年級</option><option value="2">2年級</option><option value="3">3年級</option><option value="4">4年級</option><option value="5">5年級</option><option value="6">6年級</option></select></label>
+<label class="flex items-center gap-1 bg-slate-950 px-1.5 py-1 rounded border border-slate-800 shrink-0"><span class="text-slate-500 hidden sm:inline">學期</span><select id="sel-semester" onchange="onFilterChange()" class="bg-transparent text-amber-300 font-semibold focus:outline-none"><option value="上">上</option><option value="下">下</option></select></label>
+<label class="flex items-center gap-1 bg-slate-950 px-1.5 py-1 rounded border border-slate-800 shrink-0"><span class="text-slate-500 hidden sm:inline">課別</span><select id="sel-lesson" onchange="onLessonSelect(this.value)" class="bg-transparent text-amber-300 font-semibold focus:outline-none max-w-[100px] sm:max-w-[140px] truncate"></select></label>
+</div>
+</div>
+</div>
+
+<main class="flex-1 max-w-5xl w-full mx-auto p-2 sm:p-4 relative">
+
+<div id="view-empty" class="flex-col items-center justify-center py-16 text-center space-y-4" style="display:none;">
+<div class="text-6xl">📚</div>
+<div>
+<h2 class="text-xl font-bold font-kai text-slate-200">此版本與年級無資料</h2>
+<p class="text-slate-400 text-xs mt-1">請回到首頁使用「家長管理」來匯入資料喔！</p>
+</div>
+</div>
+
+<div id="view-practice" class="flex flex-col gap-2" style="display:none;">
+<div class="glass-panel rounded-xl p-2 w-full flex flex-col gap-1.5">
+<!-- 🌟 選單自動折行，防止按鈕被截斷 -->
+<div class="flex flex-wrap gap-1.5 items-center" id="practice-char-tabs"></div>
+<div class="flex flex-wrap gap-1.5 items-center border-t border-slate-700/80 pt-1.5" id="practice-vocab-tabs"></div>
+</div>
+<div class="flex flex-col md:flex-row gap-2 items-stretch w-full">
+<div class="w-full md:w-7/12 glass-panel rounded-xl p-3 flex flex-col items-center">
+<div class="w-full flex items-center justify-between pb-1.5 mb-2 border-b border-slate-700 text-[11px]">
+<span class="font-bold text-amber-400" id="practice-title">練習區</span>
+<div class="flex items-center gap-1.5" id="practice-actions">
+<button onclick="speakCurrentItem()" class="px-2 py-0.5 rounded bg-sky-950 border border-sky-800 text-sky-300">🔊 發音</button>
+<button onclick="toggleGhostText()" id="btn-ghost" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">描紅</button>
+<button onclick="clearPracticeCanvases()" class="px-2 py-0.5 rounded bg-slate-800 text-rose-400">清除</button>
+</div>
+</div>
+<!-- 🌟 練習區智慧折行容器 -->
+<div id="practice-canvas-container" class="flex flex-row flex-wrap items-center justify-center gap-2 w-full py-4 mx-auto"></div>
+</div>
+<div class="w-full md:w-5/12 glass-panel rounded-xl p-3 flex flex-col gap-2">
+<div id="detail-char-view" style="display:none;" class="flex flex-col gap-2 h-full">
+<div class="flex items-center gap-3 border-b border-slate-700 pb-2">
+<div id="detail-box" class="w-12 h-12 rounded-lg border border-slate-600 grid-mizige flex items-center justify-center font-kai text-2xl font-black text-amber-400 shrink-0"></div>
+<div class="flex flex-col justify-center">
+<div class="flex items-baseline gap-1.5"><span id="detail-char" class="text-xl font-bold font-kai text-white leading-none"></span><span id="detail-zhuyin" class="text-sm font-zhuyin font-bold text-amber-300 leading-none"></span></div>
+<div class="text-[10px] text-slate-400 mt-1">部首：<b id="detail-radical" class="text-slate-200"></b> ｜ 筆畫：<b id="detail-strokes" class="text-slate-200"></b></div>
+</div>
+</div>
+<button id="btn-mark-char-mistake" onclick="togglePracticeMistake()" class="w-full min-h-[48px] py-3 px-4 rounded-xl bg-rose-900/40 border border-rose-700/60 text-rose-100 text-sm font-bold touch-manipulation select-none">＋ 加入錯題</button>
+<div class="bg-slate-900/60 p-2.5 rounded-lg border border-slate-700 text-[11px] flex-1">
+<div class="font-bold text-amber-400 mb-1">字義解釋：</div>
+<div id="detail-meaning" class="text-slate-300 leading-relaxed max-h-[80px] overflow-y-auto pr-1"></div>
+</div>
+</div>
+<div id="detail-vocab-view" style="display:none;" class="p-2">
+<div class="text-lg font-kai font-bold text-emerald-400 mb-1 border-b border-slate-700 pb-1" id="vocab-detail-text"></div>
+<div class="text-[10px] text-slate-400">這是本課的重要語詞，請在上方多加練習。</div>
+<button id="btn-mark-vocab-mistake" onclick="togglePracticeMistake()" class="w-full mt-3 min-h-[48px] py-3 px-4 rounded-xl bg-rose-900/40 border border-rose-700/60 text-rose-100 text-sm font-bold touch-manipulation select-none">＋ 加入錯題</button>
+</div>
+</div>
+</div>
+</div>
+
+<div id="view-quiz" class="flex-col space-y-4 max-w-xl mx-auto" style="display:none;">
+<div id="quiz-setup-card" class="glass-panel rounded-2xl p-5 space-y-4">
+<h2 class="text-base font-bold font-kai text-amber-400">📝 測驗設定</h2>
+<div class="bg-slate-900/60 p-4 rounded-xl border border-slate-700 text-xs space-y-4">
+<div>
+<div class="text-amber-300 font-bold mb-2">1. 選擇題型與出題數量</div>
+<div class="flex flex-wrap gap-4">
+<label class="flex items-center gap-1.5"><span class="text-slate-400">題型：</span>
+<select id="quiz-type-select" class="bg-slate-800 border border-slate-600 rounded px-2 py-1 text-white focus:outline-none focus:border-amber-500">
+<option value="char">寫國字 (看注音/語詞)</option>
+<option value="zhuyin">寫注音 (看國字/語詞)</option>
+</select>
+</label>
+<label class="flex items-center gap-1.5"><span class="text-slate-400">題數：</span>
+<select id="quiz-count-select" class="bg-slate-800 border border-slate-600 rounded px-2 py-1 text-white focus:outline-none focus:border-amber-500">
+<option value="5">隨機 5 題</option>
+<option value="10" selected>隨機 10 題</option>
+<option value="20">隨機 20 題</option>
+</select>
+</label>
+<label class="flex items-center gap-1.5"><span class="text-slate-400">練習：</span>
+<select id="quiz-mode-select" class="bg-slate-800 border border-slate-600 rounded px-2 py-1 text-white focus:outline-none focus:border-amber-500">
+<option value="priority" selected>錯題優先</option>
+<option value="all">一般練習</option>
+<option value="mistakes">只練錯題</option>
+</select>
+</label>
+</div>
+</div>
+<div class="border-t border-slate-700 pt-3">
+<div class="text-amber-300 font-bold mb-2">2. 選擇測驗範圍 (錯題優先出現)</div>
+<div id="quiz-range-selector" class="flex flex-wrap gap-2 text-xs"></div>
+</div>
+</div>
+<button onclick="startSingleQuestionQuiz()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm rounded-xl shadow-lg mt-2 transition-transform active:scale-95">🚀 開始測驗</button>
+</div>
+
+<div id="quiz-question-card" class="glass-panel rounded-2xl p-4 sm:p-5 flex-col items-center space-y-3" style="display:none;">
+<div class="w-full flex items-center justify-between text-xs pb-2 border-b border-slate-700">
+<span class="font-bold text-amber-400" id="quiz-progress-text">第 1 / 1 題</span>
+<button onclick="exitQuiz()" class="text-slate-400 hover:text-rose-400">✕ 退出測驗</button>
+</div>
+<div class="text-center space-y-1">
+<div class="text-[11px] text-slate-400" id="quiz-prompt-label">請寫出：</div>
+<div class="text-2xl font-zhuyin font-bold text-amber-300 bg-slate-900 px-4 py-1.5 rounded-xl border border-amber-500/30 inline-block tracking-widest mt-1" id="quiz-prompt-text"></div>
+</div>
+
+<!-- 🌟 測驗區智慧折行容器 -->
+<div id="quiz-canvas-container" class="flex flex-row flex-wrap justify-center gap-2 w-full my-2 mx-auto"></div>
+
+<div class="w-full flex items-center justify-between text-xs max-w-sm mx-auto mb-2 mt-4">
+<button onclick="clearQuizCanvases()" class="text-rose-400 hover:underline px-2 py-1">清除重寫</button>
+<button id="btn-submit-q" onclick="submitAndGradeQuiz()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow-md transition-transform active:scale-95">送出答案 (AI 批改)</button>
+</div>
+
+<div id="quiz-feedback-box" class="w-full max-w-sm mx-auto space-y-3 pt-3 border-t border-slate-700 pb-6" style="display:none;">
+<div id="ai-loading" class="text-center text-sky-400 font-bold animate-pulse py-2 text-sm" style="display:none;"></div>
+
+<div id="ai-result-area" style="display:none;" class="space-y-3">
+<div id="ai-result-text" class="text-center text-lg font-bold font-kai p-2 rounded-xl"></div>
+
+<div class="p-3 bg-slate-900 rounded-xl border border-slate-700 text-center">
+<span class="text-[11px] text-slate-400">標準正確答案：</span>
+<div class="font-kai font-black text-3xl text-amber-400 mt-1 tracking-widest" id="quiz-correct-reveal"></div>
+</div>
+
+<div id="quiz-override-eval" class="flex flex-col gap-2 mt-2">
+<div class="text-[10px] text-slate-500 text-center">若 AI 誤判，可手動修正分數：</div>
+<div class="flex gap-2">
+<button onclick="recordQuizResult(true)" class="flex-1 py-2 bg-slate-800 hover:bg-emerald-700 text-slate-300 hover:text-white text-xs rounded-xl transition-colors border border-slate-600">✔ 我寫對了 (+15XP)</button>
+<button onclick="recordQuizResult(false)" class="flex-1 py-2 bg-slate-800 hover:bg-rose-800 text-slate-300 hover:text-white text-xs rounded-xl transition-colors border border-slate-600">✖ 寫錯了 (加入錯題本)</button>
+</div>
+</div>
+</div>
+
+<div id="quiz-auto-advance" class="p-2 rounded-xl bg-slate-900 border border-slate-700 text-center text-[11px] text-amber-400" style="display:none;">
+<span>儲存分數，前往下一題... </span><button onclick="nextQuizQuestion()" class="underline ml-1 font-bold hover:text-amber-300">立即前往</button>
+</div>
+</div>
+</div>
+
+<div id="quiz-result-card" class="glass-panel rounded-2xl p-6 text-center space-y-4 relative overflow-hidden" style="display:none;">
+<div class="absolute inset-0 bg-gradient-to-br from-amber-500/10 to-transparent pointer-events-none"></div>
+<h2 class="text-2xl font-bold font-kai text-slate-100">測驗結算</h2>
+<div class="text-5xl font-extrabold text-amber-400 font-mono drop-shadow-lg my-4" id="quiz-final-score">100分</div>
+<div class="text-sm text-slate-300 font-bold" id="quiz-score-subtext"></div>
+<div class="text-xs text-slate-500 pt-2 border-t border-slate-700 mt-2">使用 AI 智能辨識與智慧錯題本機制</div>
+<button onclick="document.getElementById('quiz-result-card').style.display='none'; document.getElementById('quiz-setup-card').style.display='block';" class="px-6 py-2.5 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl shadow-lg text-xs transition-transform active:scale-95 w-full mt-4">再測一次</button>
+</div>
+</div>
+
+<div id="view-dict" class="flex-col space-y-4 max-w-2xl mx-auto" style="display:none;">
+<div class="flex items-center gap-2 p-1 bg-slate-900 border border-slate-800 rounded-xl w-fit">
+<span class="px-3.5 py-1 text-xs font-bold text-amber-500">📖 字典查詢</span>
+</div>
+<div class="relative">
+<div class="flex gap-2">
+<input type="text" id="dict-input" oninput="onDictInputChange(this.value)" onkeypress="if(event.key==='Enter') queryDict()" placeholder="輸入單字或成語..." class="flex-1 bg-slate-900 border border-slate-600 rounded-xl px-4 py-2 text-white font-kai outline-none focus:border-amber-500 text-sm shadow-inner">
+<button id="btn-do-dict" onclick="queryDict()" class="px-5 py-2 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl text-xs shadow-md transition-colors">查詢</button>
+</div>
+<div id="dict-suggestions-box" class="absolute top-full left-0 right-0 mt-1 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-50 divide-y divide-slate-800" style="display:none;"></div>
+</div>
+<div id="dict-history-container" class="mt-2" style="display:none;">
+<div class="flex items-center justify-between text-[10px] text-slate-500 mb-1.5 px-1">
+<span>🕒 最近查詢：</span>
+<button onclick="clearDictHistory()" class="hover:text-slate-300 transition-colors cursor-pointer">清除記錄</button>
+</div>
+<div id="dict-history-tags" class="flex flex-wrap gap-1.5"></div>
+</div>
+<div id="dict-card" class="glass-panel rounded-2xl p-4 space-y-3 mt-3" style="display:none;">
+<div class="flex items-center gap-3 border-b border-slate-700 pb-2">
+<div id="dict-char-large" class="w-14 h-14 rounded-xl bg-slate-900 border border-slate-600 grid-mizige flex items-center justify-center font-kai text-2xl font-black text-amber-400 shrink-0"></div>
+<div>
+<div class="flex items-center gap-2"><h3 id="dict-char-name" class="text-xl font-bold font-kai text-white tracking-widest"></h3><button onclick="speakText(document.getElementById('dict-char-name').textContent)" class="text-slate-400 hover:text-amber-400 text-sm">🔊</button></div>
+<div class="flex gap-2 mt-1"><span id="dict-char-zhuyin" class="text-[10px] font-zhuyin font-bold text-amber-300 bg-amber-900/40 px-1.5 py-0.5 rounded border border-amber-700/40"></span><span id="dict-char-radical" class="text-[10px] text-slate-400"></span></div>
+</div>
+</div>
+<div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700 text-[11px] space-y-1.5">
+<div class="font-bold text-amber-400 mb-1">詳細釋義：</div>
+<div id="dict-char-defs" class="text-slate-300 leading-relaxed space-y-2"></div>
+</div>
+<details id="dict-breakdown" class="bg-slate-900/60 p-3 rounded-xl border border-slate-700" style="display:none;">
+<summary class="cursor-pointer text-amber-300 text-xs font-bold">🔎 逐字詞義補充（單字參考）</summary>
+<div id="dict-breakdown-content" class="mt-2 text-xs text-slate-300 space-y-2"></div>
+</details>
+<div id="dict-moedict-link" class="mt-3 text-center" style="display:none;">
+    <button onclick="window.open(this.dataset.url, '_blank')" class="px-4 py-2 bg-slate-800 border border-slate-600 rounded-xl text-slate-300 hover:text-white text-xs w-full transition-colors">🔗 前往萌典網頁完整版查看</button>
+</div>
+</div>
+</div>
+
+<div id="view-poem" class="flex-row flex-nowrap gap-1.5 sm:gap-4 h-[calc(100vh-140px)] w-full overflow-hidden" style="display:none;">
+<div class="w-[100px] sm:w-[240px] shrink-0 glass-panel rounded-xl flex flex-col overflow-hidden !p-0 !mb-0 h-full">
+<div class="p-1.5 sm:p-3.5 border-b border-slate-700 flex justify-between items-center bg-slate-900/80">
+<h2 class="text-[11px] sm:text-sm font-bold font-kai text-sky-300 flex items-center gap-1.5">📜<span class="hidden sm:inline"> 詩詞</span></h2>
+<button onclick="openOnlinePoemSearch()" title="搜尋開源詩詞" class="px-1.5 sm:px-2 py-1 rounded bg-sky-900/70 text-sky-200 border border-sky-700 text-[10px] sm:text-xs font-bold whitespace-nowrap">🔎<span class="hidden sm:inline"> 線上找詩</span></button>
+</div>
+<div class="p-1 sm:p-2 border-b border-slate-700 bg-slate-900/50">
+<div class="flex flex-col sm:flex-row gap-1 text-[9px] sm:text-[11px] overflow-x-auto no-scrollbar pb-0.5">
+<button onclick="filterPoems('all')" id="p-filter-all" class="px-1 sm:px-2 py-1 rounded bg-sky-600 text-white font-bold whitespace-nowrap">全部</button>
+<button onclick="filterPoems('📖 繼續練習')" id="p-filter-learning" class="px-1 sm:px-2 py-1 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 whitespace-nowrap">練習</button>
+<button onclick="filterPoems('🏆 我會背了！')" id="p-filter-mastered" class="px-1 sm:px-2 py-1 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 whitespace-nowrap">已背</button>
+</div>
+</div>
+<div class="p-1 sm:p-2 border-b border-slate-700 hidden sm:block">
+<input type="text" id="poem-local-search" oninput="renderPoems()" placeholder="🔍 搜尋詩名或作者..." class="w-full bg-slate-900 border border-slate-600 rounded px-2.5 py-1.5 text-white text-[11px] outline-none focus:border-sky-500 transition-colors">
+</div>
+<ul id="poem-list-container" class="flex-1 overflow-y-auto p-0 m-0 no-scrollbar bg-slate-900/40"></ul>
+</div>
+
+<div class="flex-1 min-w-0 glass-panel rounded-xl p-2 sm:p-6 flex flex-col relative overflow-y-auto h-full !mb-0">
+<div class="flex flex-wrap justify-end gap-1 mb-2 sm:mb-4 shrink-0 border-b border-slate-700 pb-1.5 sm:pb-3" id="poem-display-tools" style="display:none;">
+<button onclick="togglePoemDirection()" class="px-1.5 sm:px-3 py-1 sm:py-1.5 rounded sm:rounded-lg text-[9px] sm:text-xs bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-600 transition-colors">排版</button>
+<button id="btn-poem-speak" class="px-1.5 sm:px-3 py-1 sm:py-1.5 rounded sm:rounded-lg text-[9px] sm:text-xs bg-sky-900/60 text-sky-300 hover:bg-sky-800 border border-sky-800 transition-colors">🔊 <span class="hidden sm:inline">朗讀</span></button>
+<button id="btn-poem-toggle" class="px-1.5 sm:px-3 py-1 sm:py-1.5 rounded sm:rounded-lg text-[9px] sm:text-xs bg-emerald-600 text-white font-bold hover:bg-emerald-50 transition-colors shadow-sm"></button>
+</div>
+
+<div id="poem-empty-hint" class="flex-1 flex flex-col items-center justify-center text-slate-500 space-y-4">
+<div class="text-4xl sm:text-6xl opacity-50">📜</div>
+<p class="text-[10px] sm:text-sm text-center px-4">請從左側選單選擇詩詞</p>
+</div>
+
+<div id="poem-detail-area" class="flex-1 flex flex-col items-center justify-start min-h-[300px] border border-slate-700 rounded-xl p-3 sm:p-10 shadow-inner relative overflow-hidden transition-all bg-[#0d1117]/80" style="display:none;">
+<div id="poem-bg-img" class="absolute inset-0 pointer-events-none select-none z-0" aria-hidden="true" style="display:none;background-position:center 38%;background-size:cover;opacity:.38;filter:grayscale(1) sepia(.12) contrast(.82);"></div>
+<div class="absolute inset-0 bg-[#0b1120]/25 z-[1] pointer-events-none"></div>
+<div class="absolute inset-0 bg-gradient-to-b from-[#0b1120]/10 via-transparent to-[#0b1120]/65 z-[2] pointer-events-none"></div>
+
+<div class="poem-card-stamp z-10 text-[12px] sm:text-[20px] w-[30px] sm:w-[45px] h-[30px] sm:h-[45px] border sm:border-2">詩</div>
+
+<div id="poem-card-content" class="poem-card-content flex flex-col items-center w-full h-full z-10 pt-2 sm:pt-0 overflow-y-auto no-scrollbar pb-8">
+<h2 id="pm-title" class="text-lg sm:text-4xl font-bold font-kai text-[#D4B872] tracking-widest mb-2 sm:mb-4 drop-shadow-md text-center shrink-0"></h2>
+<div id="pm-author" class="text-[10px] sm:text-base font-kai text-[#9CA3AF] tracking-widest mb-4 sm:mb-8 drop-shadow-sm shrink-0"></div>
+<div id="pm-content" class="text-lg sm:text-2xl font-kai text-[#F4F1E8] leading-[1.9] sm:leading-[2] tracking-widest whitespace-pre-wrap text-center transition-all duration-500 ease-in-out drop-shadow-sm shrink-0"></div>
+
+<div id="pm-appr-box" class="w-full mt-6 sm:mt-10 bg-[#111318]/90 backdrop-blur-md border border-[#3A3E45]/50 rounded-xl p-3 sm:p-5 shrink-0 shadow-lg" style="display:none;">
+<div class="text-[#D4B872] text-[10px] sm:text-xs font-bold mb-1.5 sm:mb-3 flex items-center gap-1"><span class="text-sm sm:text-base">💡</span> 意境賞析：</div>
+<div id="pm-appr" class="text-[15px] sm:text-base text-[#E5E7EB] leading-relaxed font-serif"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+</main>
+
+<div id="onlinePoemModal" class="fixed inset-0 z-[10001] bg-slate-950/90 backdrop-blur-sm items-center justify-center p-3 sm:p-6" style="display:none;">
+  <section class="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
+    <div class="flex items-center justify-between gap-2 p-3 sm:p-4 border-b border-slate-700">
+      <div><h2 class="text-sm sm:text-lg font-bold text-sky-300">🔎 線上搜尋開源詩詞</h2><p class="text-[10px] sm:text-xs text-slate-400 mt-1">搜尋結果先顯示在本機畫面；按「加入」並確認後才會存入試算表。</p></div>
+      <button onclick="hideModal('onlinePoemModal')" class="w-9 h-9 shrink-0 rounded-lg bg-slate-800 text-slate-300 text-xl">×</button>
+    </div>
+    <div class="p-3 sm:p-4 border-b border-slate-800">
+      <div class="flex gap-2">
+        <input id="online-poem-query" type="search" onkeydown="if(event.key==='Enter') searchOnlinePoems()" placeholder="例如：春曉、孟浩然、春眠不覺曉" class="min-w-0 flex-1 bg-slate-950 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-sky-400">
+        <button id="btn-online-poem-search" onclick="searchOnlinePoems()" class="shrink-0 px-4 py-2 rounded-xl bg-sky-600 text-white text-xs sm:text-sm font-bold">搜尋</button>
+      </div>
+    </div>
+    <div id="online-poem-results" class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-2">
+      <div class="text-center text-slate-500 text-xs py-8">輸入詩名、作者或詩句開始搜尋。</div>
+    </div>
+    <div class="px-3 py-2 border-t border-slate-800 text-[9px] sm:text-[10px] text-slate-500">資料來源：詩泉開源 API／chinese-poetry；加入前請確認內容與作者資訊。</div>
+  </section>
+</div>
+
+<!-- 🌟 錯題本清單 Modal -->
+<div id="mistakeBookModal" class="fixed inset-0 z-[10001] bg-slate-950/90 backdrop-blur-sm items-center justify-center p-3 sm:p-6" style="display:none;">
+  <section class="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
+    <div class="flex items-center justify-between p-3 sm:p-4 border-b border-slate-700 bg-slate-800">
+      <div>
+        <h2 class="text-sm sm:text-lg font-bold text-rose-400">📕 錯題本清單</h2>
+        <p class="text-[10px] sm:text-xs text-slate-400 mt-1">在這裡管理您所有紀錄的生字與語詞錯題</p>
+      </div>
+      <button onclick="hideModal('mistakeBookModal')" class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-lg bg-slate-700 text-slate-300 text-xl hover:bg-slate-600 transition-colors">×</button>
+    </div>
+    
+    <div id="mistake-list-content" class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2 bg-slate-900/50">
+      <!-- 錯題內容將由 JavaScript 動態填入 -->
+    </div>
+    
+    <div class="p-3 border-t border-slate-700 bg-slate-800 flex justify-between items-center">
+      <span class="text-[10px] sm:text-xs text-slate-400">異動會自動與雲端連線同步</span>
+      <button onclick="clearAllMistakes()" class="px-3 sm:px-4 py-1.5 sm:py-2 bg-rose-900/50 hover:bg-rose-800 text-rose-300 hover:text-white rounded-xl text-[11px] sm:text-xs font-bold transition-colors border border-rose-700/50">
+        🗑️ 清空全部錯題
+      </button>
+    </div>
+  </section>
+</div>
+
+<script>
+window.confirmLeave = null; 
+function appNavigate(e, queryString) {
+    if (e) e.preventDefault();
+    var q = String(queryString || '');
+    if (q.indexOf('page=vocab') !== -1) window.location.href = '/vocab.html';
+    else if (q.indexOf('page=schedule') !== -1) window.location.href = '/timetable.html';
+    else if (q.indexOf('page=edulab') !== -1) window.location.href = '/edulab.html';
+    else if (q.indexOf('page=booker') !== -1) window.location.href = '/booker.html';
+    else if (q.indexOf('page=mandarin') !== -1) window.location.href = '/mandarin.html';
+    else window.location.href = '/index.html' + q;
+}
+
+const FALLBACK_LESSONS = [{ id: 'fallback-1', grade: 3, semester: '上', publisher: '南一版', lessonNumber: 1, lessonTitle: '本機測試教材', characters: [{ char: '誠', zhuyin: 'ㄔㄥˊ', radical: '言', strokes: 13, meaning: '真實不虛假', words: [{word: '誠懇', sentence: '他滿懷誠懇地道歉。'}] }], lessonVocabs: ["誠懇"] }];
+
+// 使用 Wikimedia Commons 公開水墨畫圖片連結，不把圖片檔存入試算表或 HTML。
+const POEM_BACKGROUND_URL = 'https://upload.wikimedia.org/wikipedia/commons/0/0e/Guo_Xi_Early_Spring.jpg';
+
+let LESSON_DATABASE = []; let currentLesson = null; let currentPracticeItem = null; 
+let quizQuestions = []; let qIndex = 0; let qTimer = null; let testDrawFlags = {};
+let practiceCtxs = []; let isSubmitted = false; let quizScore = 0;
+let showGhost = true; let tempVocabPayload = []; let questionRecorded = false;
+let POEM_DATABASE = []; let currentPoemFilter = 'all';
+let currentSelectedPoemId = null; let isPoemVertical = false;
+let ONLINE_POEM_RESULTS = [];
+let dictHistory = [];
+let dictQuerySequence = 0;
+
+try { 
+  dictHistory = JSON.parse(localStorage.getItem('shiquanDictHistory') || '[]'); 
+  if(!Array.isArray(dictHistory)) dictHistory = []; 
+} catch(e) { 
+  dictHistory = []; 
+}
+
+// 🧠 智慧錯題本載入與全域變數
+let mistakeBook = {};
+let mistakeCloudReady = false;
+try {
+    var appData = JSON.parse(localStorage.getItem('matthewAppData_V38') || '{}');
+    mistakeBook = appData.mistakes || JSON.parse(localStorage.getItem('mandarinMistakes_V38') || '{}');
+} catch(e) {
+    mistakeBook = {};
+}
+
+function hydrateMistakesFromCloud(data) {
+    const serverMistakes = data && data.settings && typeof data.settings === 'object'
+        ? data.settings.mistakes
+        : data && data.mistakes;
+    if (serverMistakes && typeof serverMistakes === 'object' && !Array.isArray(serverMistakes)) {
+        mistakeBook = serverMistakes;
+        try {
+            localStorage.setItem('mandarinMistakes_V38', JSON.stringify(mistakeBook));
+            const cached = JSON.parse(localStorage.getItem('matthewAppData_V38') || '{}');
+            cached.mistakes = mistakeBook;
+            localStorage.setItem('matthewAppData_V38', JSON.stringify(cached));
+        } catch (e) {}
+    }
+    mistakeCloudReady = true;
+    if (typeof syncPracticeMistakeButtons === 'function') syncPracticeMistakeButtons();
+}
+
+let worker = null;
+let isTesseractReady = false;
+
+async function initTesseract() {
+if (isTesseractReady) return true;
+try {
+if (typeof Tesseract === 'undefined') {
+document.getElementById('ai-loading').style.display = 'block';
+document.getElementById('ai-loading').textContent = '📥 正在下載 AI 引擎...';
+await new Promise((resolve, reject) => {
+const script = document.createElement('script');
+script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+script.onload = resolve;
+script.onerror = () => reject(new Error('CDN 封鎖'));
+document.head.appendChild(script);
+});
+}
+document.getElementById('ai-loading').textContent = '🤖 正在載入繁體中文模型...';
+worker = await Tesseract.createWorker('chi_tra');
+isTesseractReady = true;
+return true;
+} catch (err) {
+console.error(err);
+document.getElementById('ai-loading').textContent = '❌ AI 引擎載入失敗，已切換為手動批改模式';
+return false;
+}
+}
+
+function showModal(id) { const el = document.getElementById(id); if(el) el.style.display = 'flex'; }
+function hideModal(id) { const el = document.getElementById(id); if(el) el.style.display = 'none'; }
+function showBlock(id) { const el = document.getElementById(id); if(el) el.style.display = 'block'; }
+function hideBlock(id) { const el = document.getElementById(id); if(el) el.style.display = 'none'; }
+
+let mdToastTimer = null;
+function showToast(msg, isWarn) {
+    const el = document.getElementById('mdToast');
+    if (!el) return;
+    el.textContent = String(msg || '');
+    el.classList.toggle('warn', !!isWarn);
+    el.classList.add('show');
+    clearTimeout(mdToastTimer);
+    mdToastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+let mdConfirmHandler = null;
+function openConfirmDialog(title, msg, onOk) {
+    const tEl = document.getElementById('mdConfirmTitle');
+    const mEl = document.getElementById('mdConfirmMsg');
+    if (tEl) tEl.textContent = title || '確認操作';
+    if (mEl) mEl.textContent = msg || '';
+    mdConfirmHandler = onOk;
+    showModal('mdConfirmModal');
+}
+function closeConfirmDialog() {
+    mdConfirmHandler = null;
+    hideModal('mdConfirmModal');
+}
+document.getElementById('mdConfirmOkBtn').addEventListener('click', () => {
+    const fn = mdConfirmHandler;
+    closeConfirmDialog();
+    if (typeof fn === 'function') fn();
+});
+
+function speakText(text) {
+if ('speechSynthesis' in window) {
+window.speechSynthesis.cancel();
+const u = new SpeechSynthesisUtterance(String(text).replace(/[\[\]()（）\n]/g, ''));
+u.lang = 'zh-TW'; 
+u.rate = 0.85; 
+window.speechSynthesis.speak(u);
+}
+}
+
+function speakCurrentItem() { 
+if(!currentPracticeItem) return; 
+if (currentPracticeItem.type === 'char') { 
+speakText(currentPracticeItem.data.char); 
+} else { 
+speakText(currentPracticeItem.text); 
+} 
+}
+
+function speakPoemId(id) { 
+const p = (POEM_DATABASE || []).find(x => x.id === id); 
+if (p) speakText(p.title + '，作者，' + p.author + '。' + p.content); 
+}
+
+function systemLog(msg) { 
+const errorBox = document.getElementById('loadingErrorBox'); 
+if(errorBox) { 
+errorBox.style.display = 'block'; 
+errorBox.innerHTML += `<div class="mb-1 text-emerald-300">> ${msg}</div>`; 
+} 
+}
+
+function plainText(value) { 
+if (!value) return ''; 
+const doc = new DOMParser().parseFromString(String(value), 'text/html'); 
+return (doc.body.textContent || '').replace(/[~`]/g, ''); 
+}
+
+function dictList(value) {
+    if (Array.isArray(value)) return value;
+    if (value === null || value === undefined || value === '') return [];
+    return [value];
+}
+
+function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+
+// 🌟 更新國語首頁頂端 XP 面板
+window.updateCrossAppStats = function() {
+    try {
+        let appData = JSON.parse(localStorage.getItem('matthewAppData_V38') || '{}');
+        let ach = appData.achievements || { xp: 0, level: 1 };
+        let currentXP = ach.xp || 0;
+        let lvl = 1, prev = 0, next = 100;
+        while (currentXP >= next) { lvl++; prev = next; next = prev + lvl * 100; }
+        
+        let elLvl = document.getElementById('mandarinLevelPill');
+        let elXp = document.getElementById('mandarinXpPill');
+        if(elLvl) elLvl.textContent = '🌱 Lv. ' + lvl;
+        if(elXp) elXp.textContent = '⭐ ' + currentXP + ' XP';
+    } catch(e) {}
+};
+
+window.addEventListener('DOMContentLoaded', () => {
+const logBox = document.getElementById('loadingErrorBox'); 
+if(logBox) logBox.style.display = 'block'; 
+systemLog("🚀 網頁啟動，拉取雲端資料...");
+
+if (typeof google === 'undefined' || !google.script) { 
+mistakeCloudReady = true;
+systemLog('<span class="text-amber-400">⚠️ 未偵測到 /gas-client.js 連線層（若為本機預覽請點下方按鈕進入）</span>'); 
+const btn = document.getElementById('btn-force-skip'); 
+if(btn) btn.style.display = 'inline-block'; 
+return; 
+}
+
+let mandarinDone = false; 
+let poemDone = false;
+let didFinish = false; 
+let loadHadError = false;
+
+const checkDone = () => { 
+  if (!didFinish && mandarinDone && poemDone) { 
+    if (loadHadError && LESSON_DATABASE.length === 0) {
+      systemLog('<span class="text-amber-300">💡 雲端載入發生錯誤，請確認 ApiBridge.gs 已以「所有人」部署，或先用測試模式進入。</span>');
+      const btn = document.getElementById('btn-force-skip');
+      if (btn) btn.style.display = 'inline-block';
+      return;
+    }
+    didFinish = true; 
+    systemLog("✅ 載入完成！"); 
+    finishLoading();
+  } 
+};
+
+try {
+google.script.run.withSuccessHandler(res => {
+mandarinDone = true; 
+let isSuccess = false; 
+let finalData = [];
+if (Array.isArray(res)) { 
+isSuccess = true; finalData = res; 
+} else if (res && typeof res === 'object') { 
+if (res.success !== undefined) { 
+isSuccess = res.success; finalData = res.data || []; 
+} else { 
+isSuccess = true; finalData = res; 
+} 
+}
+if(isSuccess) { 
+LESSON_DATABASE = finalData; systemLog(`✅ 生字拉取成功（共 ${finalData.length} 課）`); 
+} else { 
+loadHadError = true;
+systemLog(`<span class="text-rose-400">❌ 生字資料異常：${escapeHTML(res && res.message ? res.message : '格式錯誤')}</span>`); 
+} 
+checkDone();
+}).withFailureHandler(err => { 
+mandarinDone = true; loadHadError = true;
+systemLog(`<span class="text-rose-400">❌ 生字連線失敗：${escapeHTML(err && err.message ? err.message : err)}</span>`); 
+const btn = document.getElementById('btn-force-skip'); if(btn) btn.style.display = 'inline-block';
+checkDone(); 
+}).getMandarinData();
+
+google.script.run.withSuccessHandler(res => {
+poemDone = true; 
+if (res && res.success) { 
+POEM_DATABASE = res.data || []; systemLog(`✅ 詩詞拉取成功（共 ${POEM_DATABASE.length} 首）`); 
+} else { 
+systemLog(`<span class="text-amber-400">⚠️ 詩詞無資料</span>`); 
+} 
+checkDone();
+}).withFailureHandler(err => { 
+poemDone = true; loadHadError = true;
+systemLog(`<span class="text-rose-400">❌ 詩詞連線失敗：${escapeHTML(err && err.message ? err.message : err)}</span>`); 
+const btn = document.getElementById('btn-force-skip'); if(btn) btn.style.display = 'inline-block';
+checkDone(); 
+}).getPoemData();
+
+google.script.run
+    .withSuccessHandler(res => hydrateMistakesFromCloud(res))
+    .withFailureHandler(() => { mistakeCloudReady = true; })
+    .getMandarinMistakes();
+} catch(e) { 
+mistakeCloudReady = true;
+systemLog(`<span class="text-rose-400">❌ 錯誤：${escapeHTML(e.message)}</span>`); 
+const btn = document.getElementById('btn-force-skip'); if(btn) btn.style.display = 'inline-block';
+}
+});
+
+function finishLoading() {
+hideModal('loadingLayer');
+window.updateCrossAppStats();
+const nb = document.getElementById('nav-tabs-container'); if(nb) nb.style.display = 'flex'; 
+const fb = document.getElementById('filter-bar'); if(fb) fb.style.display = 'flex'; 
+if (Array.isArray(LESSON_DATABASE) && LESSON_DATABASE.length > 0) { 
+hideBlock('view-empty');
+const vp = document.getElementById('view-practice'); if (vp) vp.style.display = 'flex';
+initSystem(); 
+} else { 
+hideBlock('view-practice'); showModal('view-empty'); 
+}
+if (Array.isArray(POEM_DATABASE) && POEM_DATABASE.length > 0) { 
+renderPoems(); 
+}
+}
+
+function forceEmergencyBypass() {
+hideModal('loadingLayer');
+window.updateCrossAppStats();
+if(LESSON_DATABASE.length === 0) LESSON_DATABASE = FALLBACK_LESSONS; 
+const nb = document.getElementById('nav-tabs-container'); if(nb) nb.style.display = 'flex';
+const fb = document.getElementById('filter-bar'); if(fb) fb.style.display = 'flex';
+const vp = document.getElementById('view-practice'); if (vp) vp.style.display = 'flex';
+hideBlock('view-empty');
+initSystem();
+}
+
+// ==========================================
+// 🌟 錯題清單專屬控制邏輯
+// ==========================================
+function openMistakeModal() {
+    renderMistakeList();
+    showModal('mistakeBookModal');
+}
+
+function renderMistakeList() {
+    const container = document.getElementById('mistake-list-content');
+    if (!container) return;
+    
+    const keys = Object.keys(mistakeBook).filter(k => mistakeBook[k] > 0);
+    
+    if (keys.length === 0) {
+        container.innerHTML = `
+            <div class="text-center text-slate-500 py-12 flex flex-col items-center gap-3">
+                <span class="text-5xl drop-shadow-md">🎉</span>
+                <div class="font-kai text-lg text-emerald-400 font-bold">太棒了！</div>
+                <div class="text-xs">目前沒有任何錯題，請繼續保持喔！</div>
+            </div>`;
+        return;
+    }
+
+    let html = keys.map(k => `
+        <div class="flex items-center justify-between bg-slate-950 border border-slate-700 p-2 sm:p-3 rounded-xl hover:border-slate-500 transition-colors">
+            <span class="font-kai text-xl sm:text-2xl text-amber-300 font-bold pl-2 tracking-widest">${escapeHTML(k)}</span>
+            <button data-mistake-key="${escapeHTML(k)}" onclick="removeMistakeFromList(this.dataset.mistakeKey)" class="px-3 py-1.5 sm:py-2 bg-slate-800 hover:bg-rose-900 text-slate-300 hover:text-rose-200 rounded-lg text-[11px] sm:text-xs font-bold transition-colors border border-slate-600 active:scale-95">✕ 取消錯題</button>
+        </div>
+    `).join('');
+    
+    container.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${html}</div>`;
+}
+
+function removeMistakeFromList(key) {
+    openConfirmDialog('取消錯題', `確定要將「${key}」從錯題本取消嗎？`, () => {
+        delete mistakeBook[key];
+        try {
+            localStorage.setItem('mandarinMistakes_V38', JSON.stringify(mistakeBook));
+            const cached = JSON.parse(localStorage.getItem('matthewAppData_V38') || '{}');
+            cached.mistakes = mistakeBook;
+            cached._clientUpdatedAt = Math.max(Date.now(), Number(cached._clientUpdatedAt || 0) + 1);
+            localStorage.setItem('matthewAppData_V38', JSON.stringify(cached));
+        } catch (e) {}
+        
+        syncPracticeMistakeButtons();
+        renderMistakeList();
+        showToast(`已將「${key}」移出錯題本`);
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run.setMandarinMistake(key, false);
+        }
+    });
+}
+
+function clearAllMistakes() {
+    const keys = Object.keys(mistakeBook).filter(k => mistakeBook[k] > 0);
+    if(keys.length === 0) return showToast("目前已經沒有錯題囉！");
+    openConfirmDialog('清空全部錯題', `確定要一次清空全部 ${keys.length} 個錯題嗎？此操作無法復原。`, () => {
+        mistakeBook = {};
+        try {
+            localStorage.setItem('mandarinMistakes_V38', JSON.stringify(mistakeBook));
+            const cached = JSON.parse(localStorage.getItem('matthewAppData_V38') || '{}');
+            cached.mistakes = mistakeBook;
+            cached._clientUpdatedAt = Math.max(Date.now(), Number(cached._clientUpdatedAt || 0) + 1);
+            localStorage.setItem('matthewAppData_V38', JSON.stringify(cached));
+        } catch (e) {}
+        
+        syncPracticeMistakeButtons();
+        renderMistakeList();
+        showToast('已清空全部錯題');
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            keys.forEach(k => {
+               google.script.run.setMandarinMistake(k, false); 
+            });
+        }
+    });
+}
+
+function initSystem() { 
+try {
+const pubEl = document.getElementById('sel-publisher'); 
+const grEl = document.getElementById('sel-grade'); 
+const semEl = document.getElementById('sel-semester');
+
+const savedPub = localStorage.getItem('matthewMandarinPub');
+const savedGrade = localStorage.getItem('matthewMandarinGrade');
+const savedSem = localStorage.getItem('matthewMandarinSem');
+
+if (Array.isArray(LESSON_DATABASE) && LESSON_DATABASE.length > 0) {
+const first = LESSON_DATABASE[0];
+if(pubEl) pubEl.value = savedPub || first.publisher; 
+if(grEl) grEl.value = savedGrade || first.grade; 
+if(semEl) semEl.value = savedSem || first.semester;
+}
+initFilter(); 
+onFilterChange(); 
+} catch(e) {}
+}
+
+function switchMainTab(tab) {
+const views = ['practice', 'quiz', 'dict', 'poem'];
+hideBlock('view-empty');
+views.forEach(t => {
+const el = document.getElementById('view-' + t); 
+const btn = document.getElementById('nav-btn-' + t);
+if (el) {
+if (t === tab) { 
+el.style.display = 'flex'; 
+} else { 
+el.style.display = 'none'; 
+}
+}
+if (btn) {
+btn.className = t === tab ? 'px-2.5 py-1 rounded-lg font-semibold bg-amber-600 text-white shadow-xs' : 'px-2.5 py-1 rounded-lg font-semibold text-slate-400 hover:text-slate-200';
+}
+});
+if (tab === 'practice' && (!Array.isArray(LESSON_DATABASE) || LESSON_DATABASE.length === 0)) {
+hideBlock('view-practice');
+showModal('view-empty');
+}
+const filterBar = document.getElementById('filter-bar');
+if(filterBar) filterBar.style.display = (tab === 'practice' || tab === 'quiz') ? 'block' : 'none';
+if (tab === 'poem') renderPoems();
+if (tab === 'quiz') { setupQuizOptions(); initTesseract(); } 
+if (tab === 'dict') renderDictHistory();
+}
+
+function initFilter() {
+const select = document.getElementById('sel-lesson'); 
+if(!select) return; 
+select.innerHTML = '';
+(LESSON_DATABASE || []).forEach(l => { 
+const opt = document.createElement('option'); 
+opt.value = l.id; 
+opt.textContent = `第 ${l.lessonNumber} 課：${l.lessonTitle}`; 
+opt.className = 'bg-slate-900'; 
+select.appendChild(opt); 
+});
+}
+
+function onFilterChange() {
+try {
+const pubEl = document.getElementById('sel-publisher'); 
+const gdEl = document.getElementById('sel-grade'); 
+const semEl = document.getElementById('sel-semester');
+
+if(!pubEl || !gdEl || !semEl) return;
+
+const pub = String(pubEl.value).trim(); 
+const gd = Number(gdEl.value); 
+const sem = String(semEl.value).trim();
+
+localStorage.setItem('matthewMandarinPub', pub);
+localStorage.setItem('matthewMandarinGrade', gd);
+localStorage.setItem('matthewMandarinSem', sem);
+
+const filtered = (LESSON_DATABASE || []).filter(l => Number(l.grade) === gd && String(l.publisher).trim() === pub && String(l.semester).trim() === sem);
+const select = document.getElementById('sel-lesson'); 
+if(select) select.innerHTML = '';
+const pContainer = document.getElementById('practice-canvas-container');
+
+if (filtered.length > 0) { 
+filtered.forEach(l => { 
+const opt = document.createElement('option'); 
+opt.value = l.id; 
+opt.textContent = `第 ${l.lessonNumber} 課：${l.lessonTitle}`; 
+opt.className = 'bg-slate-900'; 
+if(select) select.appendChild(opt); 
+}); 
+
+const savedLessonId = localStorage.getItem('matthewMandarinCurrentLesson');
+const matchedLesson = filtered.find(l => l.id === savedLessonId);
+
+if (matchedLesson) {
+currentLesson = matchedLesson;
+if(select) select.value = matchedLesson.id;
+} else {
+currentLesson = filtered[0]; 
+if(select) select.value = currentLesson.id;
+}
+
+const ct = document.getElementById('practice-char-tabs'); if(ct) ct.style.display = 'flex';
+const vt = document.getElementById('practice-vocab-tabs'); if(vt) vt.style.display = 'flex';
+loadLessonData();
+const vq = document.getElementById('view-quiz'); 
+if(vq && vq.style.display !== 'none') { setupQuizOptions(); }
+} else { 
+const opt = document.createElement('option'); 
+opt.value = "none"; opt.textContent = "(無資料)"; opt.className = 'bg-slate-900'; 
+if(select) select.appendChild(opt); 
+currentLesson = null; 
+
+const ct = document.getElementById('practice-char-tabs'); if(ct) { ct.innerHTML = ''; ct.style.display = 'none'; }
+const vt = document.getElementById('practice-vocab-tabs'); if(vt) { vt.innerHTML = ''; vt.style.display = 'none'; }
+hideBlock('detail-char-view'); hideBlock('detail-vocab-view'); hideBlock('practice-actions');
+
+const titleEl = document.getElementById('practice-title'); if(titleEl) titleEl.textContent = "目前查無教材";
+if(pContainer) { 
+pContainer.innerHTML = `<div class="text-slate-400 py-16 w-full text-center flex flex-col items-center gap-3"><span class="text-4xl">📭</span>此版本與年級目前沒有資料<br>請點擊首頁「家長管理」來匯入。</div>`; 
+}
+const qs = document.getElementById('quiz-range-selector'); 
+if(qs) qs.innerHTML = '<div class="text-rose-400 text-xs">目前無測驗題目</div>';
+}
+} catch(e) { 
+    console.error(e); 
+  }
+  releaseSelectFocus();
+}
+
+function releaseSelectFocus() {
+  if (document.activeElement && document.activeElement.tagName === 'SELECT') {
+    document.activeElement.blur();
+  }
+  requestAnimationFrame(() => {
+    window.dispatchEvent(new Event('resize'));
+  });
+}
+
+function onLessonSelect(id) {
+    const f = (LESSON_DATABASE || []).find(l => l.id === id); 
+    if (f) { 
+        currentLesson = f; 
+        localStorage.setItem('matthewMandarinCurrentLesson', id);
+        loadLessonData(); 
+    }
+    releaseSelectFocus();
+}
+
+function loadLessonData() { 
+if (!currentLesson) return; 
+if (currentLesson.characters && currentLesson.characters.length > 0) { 
+currentPracticeItem = { type: 'char', data: currentLesson.characters[0] }; 
+} else if (currentLesson.lessonVocabs && currentLesson.lessonVocabs.length > 0) { 
+currentPracticeItem = { type: 'word', text: currentLesson.lessonVocabs[0] }; 
+} else { 
+currentPracticeItem = null; 
+}
+
+const pa = document.getElementById('practice-actions');
+if (pa) pa.style.display = 'flex';
+if (currentPracticeItem) { 
+renderPracticeTabs(); renderPracticeArea(); 
+} else {
+const container = document.getElementById('practice-canvas-container');
+if(container) container.innerHTML = '<div class="text-slate-400 py-10 w-full text-center">本課尚未新增任何生字或語詞</div>';
+hideBlock('detail-char-view'); hideBlock('detail-vocab-view');
+}
+}
+
+function renderPracticeTabs() {
+const charContainer = document.getElementById('practice-char-tabs'); 
+if(charContainer) { 
+charContainer.innerHTML = '<span class="text-[10px] text-slate-500 font-bold px-1.5 shrink-0 border-r border-slate-700">單字</span>'; 
+charContainer.style.display = 'flex'; 
+}
+const vocabContainer = document.getElementById('practice-vocab-tabs'); 
+if(vocabContainer) { 
+vocabContainer.innerHTML = '<span class="text-[10px] text-emerald-600 font-bold px-1.5 shrink-0 border-r border-slate-700">語詞</span>'; 
+vocabContainer.style.display = 'flex'; 
+}
+if(currentLesson.characters && charContainer) {
+currentLesson.characters.forEach((c) => {
+const btn = document.createElement('button'); 
+const isSel = (currentPracticeItem && currentPracticeItem.type === 'char' && c.char === currentPracticeItem.data.char);
+btn.className = isSel ? 'min-h-[40px] px-3 py-1.5 text-xs rounded-lg flex items-center gap-1.5 shrink-0 bg-amber-600 text-white font-bold shadow-sm touch-manipulation' : 'min-h-[40px] px-3 py-1.5 text-xs rounded-lg flex items-center gap-1.5 shrink-0 bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700 touch-manipulation';
+btn.innerHTML = `<span class="font-kai">${c.char}</span><span class="text-[10px] font-zhuyin opacity-80">${c.zhuyin}</span>`;
+btn.onclick = () => { currentPracticeItem = { type: 'char', data: c }; renderPracticeTabs(); renderPracticeArea(); };
+charContainer.appendChild(btn);
+});
+}
+if(currentLesson.lessonVocabs && vocabContainer) {
+currentLesson.lessonVocabs.forEach((v) => {
+const btn = document.createElement('button'); 
+const isSel = (currentPracticeItem && currentPracticeItem.type === 'word' && v === currentPracticeItem.text);
+btn.className = isSel ? 'min-h-[40px] px-3 py-1.5 text-xs rounded-lg flex items-center gap-1 shrink-0 bg-emerald-600 text-white font-bold shadow-sm touch-manipulation' : 'min-h-[40px] px-3 py-1.5 text-xs rounded-lg flex items-center gap-1 shrink-0 bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700 touch-manipulation';
+btn.textContent = v;
+btn.onclick = () => { currentPracticeItem = { type: 'word', text: v }; renderPracticeTabs(); renderPracticeArea(); };
+vocabContainer.appendChild(btn);
+});
+}
+}
+
+function renderPracticeArea() {
+if(!currentPracticeItem) return;
+const container = document.getElementById('practice-canvas-container');
+if(!container) return; 
+
+container.innerHTML = ''; 
+practiceCtxs = []; 
+
+let pHistoriesLocal = []; 
+let textToPractice = ''; 
+
+showBlock('detail-char-view'); 
+showBlock('detail-vocab-view');
+
+if (currentPracticeItem.type === 'char') {
+textToPractice = currentPracticeItem.data.char || ''; 
+hideBlock('detail-vocab-view');
+
+const pTitle = document.getElementById('practice-title'); if(pTitle) pTitle.textContent = "田字格單字練習";
+const dBox = document.getElementById('detail-box'); if(dBox) dBox.textContent = currentPracticeItem.data.char || '';
+const dChar = document.getElementById('detail-char'); if(dChar) dChar.textContent = currentPracticeItem.data.char || '';
+const dZy = document.getElementById('detail-zhuyin'); if(dZy) dZy.textContent = currentPracticeItem.data.zhuyin || '';
+const dRad = document.getElementById('detail-radical'); if(dRad) dRad.textContent = currentPracticeItem.data.radical || '無';
+const dStr = document.getElementById('detail-strokes'); if(dStr) dStr.textContent = currentPracticeItem.data.strokes || '0';
+const dMean = document.getElementById('detail-meaning'); if(dMean) dMean.textContent = currentPracticeItem.data.meaning || '無';
+} else {
+textToPractice = currentPracticeItem.text || ''; 
+hideBlock('detail-char-view');
+
+const pTitle = document.getElementById('practice-title'); if(pTitle) pTitle.textContent = "田字格語詞練習";
+const vText = document.getElementById('vocab-detail-text'); if(vText) vText.textContent = textToPractice;
+}
+
+if(!textToPractice) return;
+
+let boxPx = window.innerWidth < 600 ? 240 : 280;
+let boxWidth = boxPx + 'px';
+
+for(let i=0; i<textToPractice.length; i++) {
+const char = textToPractice[i]; 
+
+const wrapper = document.createElement('div'); 
+wrapper.className = 'grid-mizige shadow-xl flex items-center justify-center overflow-hidden shrink-0';
+wrapper.style.cssText = `position: relative; width: ${boxWidth}; height: ${boxWidth}; border-radius: 1rem; margin: 4px;`;
+
+const ghost = document.createElement('span'); 
+ghost.className = `ghost-text absolute inset-0 flex items-center justify-center font-kai font-black text-red-500/25 pointer-events-none select-none`; 
+ghost.style.fontSize = (boxPx * 0.7) + 'px';
+ghost.textContent = char; 
+if(!showGhost) { ghost.style.display = 'none'; }
+
+const canvas = document.createElement('canvas'); 
+canvas.id = 'practice-canvas-' + i;
+canvas.className = "absolute inset-0 w-full h-full cursor-crosshair touch-guard practice-canvas";
+
+wrapper.appendChild(ghost); 
+wrapper.appendChild(canvas); 
+container.appendChild(wrapper);
+
+canvas.width = 600; canvas.height = 600; 
+const ctx = canvas.getContext('2d'); 
+practiceCtxs.push(ctx); 
+pHistoriesLocal.push([]);
+
+ctx.lineCap = 'round'; 
+ctx.lineJoin = 'round'; 
+ctx.lineWidth = 14; 
+ctx.strokeStyle = '#ffffff';
+
+const getP = (e) => { 
+const rect = canvas.getBoundingClientRect(); 
+const cx = e.touches ? e.touches[0].clientX : e.clientX; 
+const cy = e.touches ? e.touches[0].clientY : e.clientY; 
+return { x: ((cx - rect.left) / (rect.width || 1)) * 600, y: ((cy - rect.top) / (rect.height || 1)) * 600 }; 
+};
+const start = (e) => { 
+e.preventDefault(); 
+canvas.isDrawing = true; 
+if(pHistoriesLocal[i].length >= 15) pHistoriesLocal[i].shift(); 
+pHistoriesLocal[i].push(ctx.getImageData(0, 0, canvas.width, canvas.height)); 
+const p = getP(e); 
+ctx.beginPath(); 
+ctx.moveTo(p.x, p.y); 
+};
+const move = (e) => { 
+if (!canvas.isDrawing) return; 
+e.preventDefault(); 
+const p = getP(e); 
+ctx.lineTo(p.x, p.y); 
+ctx.stroke(); 
+};
+const stop = () => { canvas.isDrawing = false; };
+
+canvas.addEventListener('mousedown', start); 
+canvas.addEventListener('mousemove', move); 
+canvas.addEventListener('mouseup', stop); 
+canvas.addEventListener('mouseleave', stop); 
+canvas.addEventListener('touchstart', start, { passive: false }); 
+canvas.addEventListener('touchmove', move, { passive: false }); 
+canvas.addEventListener('touchend', stop);
+}
+syncPracticeMistakeButtons();
+}
+
+function currentPracticeMistakeKey() {
+if (!currentPracticeItem) return '';
+return String(currentPracticeItem.type === 'char'
+    ? currentPracticeItem.data?.char || ''
+    : currentPracticeItem.text || '').trim();
+}
+
+function syncPracticeMistakeButtons() {
+const key = currentPracticeMistakeKey();
+const marked = !!(key && Number(mistakeBook[key]) > 0);
+const label = marked ? '✓ 已在錯題本，點此移除' : '＋ 加入錯題練習';
+['btn-mark-char-mistake', 'btn-mark-vocab-mistake'].forEach(id => {
+    const button = document.getElementById(id);
+    if (!button) return;
+    button.textContent = label;
+    button.className = marked
+        ? 'w-full min-h-[48px] py-3 px-4 rounded-xl bg-emerald-900/50 border border-emerald-600/70 text-emerald-100 text-sm font-bold touch-manipulation select-none'
+        : 'w-full min-h-[48px] py-3 px-4 rounded-xl bg-rose-900/40 border border-rose-700/60 text-rose-100 text-sm font-bold touch-manipulation select-none';
+});
+}
+
+function togglePracticeMistake(targetKey) {
+const key = String(targetKey || currentPracticeMistakeKey()).trim();
+if (!key) return;
+const shouldMark = !(Number(mistakeBook[key]) > 0);
+const applyChange = () => {
+    if (shouldMark) mistakeBook[key] = Math.max(1, Number(mistakeBook[key]) || 0);
+    else delete mistakeBook[key];
+
+    const writeLocalMistakes = () => {
+        try {
+            localStorage.setItem('mandarinMistakes_V38', JSON.stringify(mistakeBook));
+            const cached = JSON.parse(localStorage.getItem('matthewAppData_V38') || '{}');
+            cached.mistakes = mistakeBook;
+            cached._clientUpdatedAt = Math.max(Date.now(), Number(cached._clientUpdatedAt || 0) + 1);
+            localStorage.setItem('matthewAppData_V38', JSON.stringify(cached));
+        } catch (e) {}
+    };
+    writeLocalMistakes();
+    syncPracticeMistakeButtons();
+
+    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+        showToast('已先記錄在本機；目前無法連線同步到雲端。', true);
+        return;
+    }
+    google.script.run
+        .withSuccessHandler(res => {
+            if (!res || !res.success) {
+                showToast('本機已記錄，但雲端同步失敗：' + (res?.message || '請稍後再試。'), true);
+                return;
+            }
+            if (res.mistakes && typeof res.mistakes === 'object') mistakeBook = res.mistakes;
+            writeLocalMistakes();
+            syncPracticeMistakeButtons();
+            showToast(shouldMark ? `已將「${key}」加入錯題本` : `已將「${key}」移出錯題本`);
+        })
+        .withFailureHandler(err => showToast('本機已記錄，但雲端同步失敗：' + (err?.message || '請稍後再試。'), true))
+        .setMandarinMistake(key, shouldMark);
+};
+
+if (!shouldMark) {
+    openConfirmDialog('移出錯題本', `確定要將「${key}」從錯題本移除嗎？`, applyChange);
+} else {
+    applyChange();
+}
+}
+
+function clearPracticeCanvases() { 
+document.querySelectorAll('.practice-canvas').forEach((c, idx) => { 
+practiceCtxs[idx].clearRect(0, 0, c.width, c.height); 
+}); 
+}
+
+function toggleGhostText() { 
+showGhost = !showGhost; 
+document.querySelectorAll('.ghost-text').forEach(el => { 
+el.style.display = showGhost ? 'flex' : 'none'; 
+}); 
+}
+
+function setupQuizOptions() {
+  const box = document.getElementById('quiz-range-selector'); 
+  if(!box) return;
+
+  const pubEl = document.getElementById('sel-publisher'); 
+  const gdEl = document.getElementById('sel-grade'); 
+  const semEl = document.getElementById('sel-semester');
+  if(!pubEl || !gdEl || !semEl) return;
+
+  const pub = String(pubEl.value).trim(); 
+  const gd = Number(gdEl.value); 
+  const sem = String(semEl.value).trim();
+
+  const filtered = (LESSON_DATABASE || []).filter(l => Number(l.grade) === gd && String(l.publisher).trim() === pub && String(l.semester).trim() === sem);
+  if(filtered.length === 0) { 
+    box.innerHTML = '<div class="text-rose-400">目前版本無教材可測驗</div>'; 
+    return; 
+  }
+
+  const savedLessonId = localStorage.getItem('matthewMandarinCurrentLesson');
+  const activeLessonId = currentLesson ? currentLesson.id : savedLessonId;
+
+  let html = '';
+  filtered.forEach((l) => {
+    const isTarget = (l.id === activeLessonId);
+    const checked = isTarget ? 'checked' : '';
+    const activeStyle = isTarget ? 'border-amber-500 bg-slate-900' : 'border-slate-700 bg-slate-950';
+
+    html += `<label class="flex items-center gap-1.5 ${activeStyle} px-3 py-1.5 rounded-lg border cursor-pointer hover:border-amber-500 transition-colors text-[11px]">
+      <input type="checkbox" value="${l.id}" class="quiz-range-cb accent-amber-500 w-3.5 h-3.5" ${checked}> 第 ${l.lessonNumber} 課
+    </label>`;
+  });
+  box.innerHTML = html;
+}
+
+function startSingleQuestionQuiz() {
+const typeVal = document.getElementById('quiz-type-select').value;
+const countVal = document.getElementById('quiz-count-select').value;
+const checkboxes = document.querySelectorAll('.quiz-range-cb:checked');
+
+if(checkboxes.length === 0) return showToast("請至少勾選一課進行測驗！", true);
+
+let allChars = []; 
+let allVocabs = [];
+
+checkboxes.forEach(cb => {
+const lesson = (LESSON_DATABASE||[]).find(l => l.id === cb.value);
+if(lesson && lesson.characters) allChars = allChars.concat(lesson.characters);
+if(lesson && lesson.lessonVocabs) allVocabs = allVocabs.concat(lesson.lessonVocabs);
+});
+
+if(allChars.length === 0 && allVocabs.length === 0) return showToast("勾選的課別中沒有題目！", true);
+
+const getWordZhuyin = (word) => { 
+return Array.from(word).map(c => { 
+let found = allChars.find(x => x.char === c); 
+return found && found.zhuyin ? found.zhuyin : c; 
+}).join('  '); 
+};
+
+quizQuestions = [];
+
+allChars.forEach(c => { 
+    if(typeVal === 'char') {
+        quizQuestions.push({ promptLabel: '看注音寫國字', promptText: c.zhuyin, answer: c.char, isZhuyin: false, charData: c }); 
+    } else if(typeVal === 'zhuyin') {
+        quizQuestions.push({ promptLabel: '看國字寫注音', promptText: c.char, answer: c.zhuyin, isZhuyin: true, charData: c }); 
+    }
+});
+
+if(typeVal === 'char' && allVocabs.length > 0) {
+    allVocabs.forEach(v => { 
+        let zy = getWordZhuyin(v); 
+        if(!zy.trim()) zy = "請寫出此語詞"; 
+        quizQuestions.push({ promptLabel: '寫出課文語詞', promptText: zy, answer: v, isZhuyin: false, charData: {char: v} }); 
+    });
+}
+
+const quizMode = document.getElementById('quiz-mode-select')?.value || 'priority';
+if (quizMode === 'mistakes' && !mistakeCloudReady) return showToast('錯題資料同步中，請稍候幾秒再開始。', true);
+const mistakeCount = q => Number(mistakeBook[q.charData?.char || q.answer] || 0);
+const shuffleQuestions = arr => {
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+};
+
+if (quizMode === 'mistakes') {
+    quizQuestions = quizQuestions.filter(q => mistakeCount(q) > 0);
+    if (!quizQuestions.length) return showToast('所選課程目前沒有錯題。請勾選其他課程，或改用「錯題優先」練習。', true);
+    shuffleQuestions(quizQuestions);
+    quizQuestions.sort((a, b) => mistakeCount(b) - mistakeCount(a));
+} else if (quizMode === 'priority') {
+    shuffleQuestions(quizQuestions);
+    quizQuestions.sort((a, b) => mistakeCount(b) - mistakeCount(a));
+} else {
+    shuffleQuestions(quizQuestions);
+}
+
+if (countVal !== 'all') quizQuestions = quizQuestions.slice(0, Number(countVal));
+shuffleQuestions(quizQuestions);
+
+if(quizQuestions.length === 0) return showToast("無法產生題目！", true);
+
+qIndex = 0; 
+quizScore = 0; 
+questionRecorded = false;
+document.getElementById('quiz-setup-card').style.display = 'none'; 
+document.getElementById('quiz-result-card').style.display = 'none';
+document.getElementById('quiz-question-card').style.display = 'flex';
+
+renderSingleQuestion();
+}
+
+function renderSingleQuestion() {
+if (qTimer) clearTimeout(qTimer);
+const q = quizQuestions[qIndex];
+document.getElementById('quiz-progress-text').textContent = `第 ${qIndex + 1} / ${quizQuestions.length} 題`;
+document.getElementById('quiz-prompt-label').textContent = q.promptLabel;
+document.getElementById('quiz-prompt-text').textContent = q.promptText;
+if(q.isZhuyin) {
+    document.getElementById('quiz-prompt-text').className = "text-4xl font-kai font-bold text-amber-300 bg-slate-900 px-4 py-2 rounded-xl border border-amber-500/30 inline-block mt-1";
+} else {
+    document.getElementById('quiz-prompt-text').className = "text-2xl font-zhuyin font-bold text-amber-300 bg-slate-900 px-4 py-1.5 rounded-xl border border-amber-500/30 inline-block tracking-widest mt-1";
+}
+
+const container = document.getElementById('quiz-canvas-container');
+container.innerHTML = ''; 
+testDrawFlags = {}; 
+isSubmitted = false; 
+questionRecorded = false;
+
+const displayLength = q.isZhuyin ? (q.answer.split(' ').join('').length > 1 ? q.answer.split(' ').join('').length : 3) : q.answer.length;
+
+let boxPx = window.innerWidth < 600 ? 240 : 280;
+let boxWidth = boxPx + 'px';
+
+for(let i=0; i<displayLength; i++) {
+const wrapper = document.createElement('div');
+wrapper.className = 'grid-mizige shadow-2xl flex items-center justify-center overflow-hidden shrink-0';
+wrapper.style.cssText = `position: relative; width: ${boxWidth}; height: ${boxWidth}; border-radius: 1rem; margin: 4px;`;
+
+const canvas = document.createElement('canvas'); 
+canvas.id = 'quiz-canvas-' + i; 
+canvas.className = "absolute inset-0 w-full h-full cursor-crosshair touch-guard";
+canvas.width = 600; 
+canvas.height = 600; 
+
+wrapper.appendChild(canvas); 
+container.appendChild(wrapper);
+
+const ctx = canvas.getContext('2d');
+ctx.lineCap = 'round'; 
+ctx.lineJoin = 'round'; 
+ctx.lineWidth = 14; 
+ctx.strokeStyle = '#ffffff';
+
+let d = false;
+const getP = (e) => { 
+const rect = canvas.getBoundingClientRect(); 
+const cx = e.touches ? e.touches[0].clientX : e.clientX; 
+const cy = e.touches ? e.touches[0].clientY : e.clientY; 
+return { x: ((cx - rect.left) / (rect.width || 1)) * 600, y: ((cy - rect.top) / (rect.height || 1)) * 600 }; 
+};
+canvas.onmousedown = canvas.ontouchstart = e => { if(isSubmitted) return; e.preventDefault(); d = true; testDrawFlags[i] = true; const p = getP(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+canvas.onmousemove = canvas.ontouchmove = e => { if(!d || isSubmitted) return; e.preventDefault(); const p = getP(e); ctx.lineTo(p.x, p.y); ctx.stroke(); };
+canvas.onmouseup = canvas.ontouchend = canvas.onmouseleave = () => { d = false; };
+}
+
+document.getElementById('quiz-feedback-box').style.display = 'none'; 
+document.getElementById('ai-loading').style.display = 'none';
+document.getElementById('ai-result-area').style.display = 'none';
+document.getElementById('quiz-auto-advance').style.display = 'none';
+document.getElementById('btn-submit-q').style.display = 'block';
+
+if (q.isZhuyin) {
+    document.getElementById('btn-submit-q').textContent = "顯示正確解答 (手動給分)";
+} else {
+    document.getElementById('btn-submit-q').textContent = "送出答案 (AI 批改)";
+}
+}
+
+function clearQuizCanvases() { 
+if(isSubmitted) return;
+const q = quizQuestions[qIndex];
+const displayLength = q.isZhuyin ? (q.answer.split(' ').join('').length > 1 ? q.answer.split(' ').join('').length : 3) : q.answer.length;
+for(let i=0; i<displayLength; i++) {
+const canvas = document.getElementById('quiz-canvas-' + i);
+if(canvas) { 
+const ctx = canvas.getContext('2d'); 
+ctx.clearRect(0, 0, canvas.width, canvas.height); 
+}
+testDrawFlags[i] = false;
+}
+}
+
+// 🌟 跨系統大一統 XP 連動引擎
+window.addCrossAppXP = function(amount) {
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+            .withSuccessHandler((res) => {
+                if (res && res.success && res.achievements) {
+                    try {
+                        let appDataStr = localStorage.getItem('matthewAppData_V38');
+                        if (appDataStr) {
+                            let appData = JSON.parse(appDataStr);
+                            appData.achievements = res.achievements;
+                            appData._clientUpdatedAt = Math.max(Date.now(), Number(appData._clientUpdatedAt || 0) + 1);
+                            localStorage.setItem('matthewAppData_V38', JSON.stringify(appData));
+                            window.updateCrossAppStats();
+                        }
+                    } catch(e) {}
+                }
+            })
+            .addCrossAppXP(amount, 'mandarin');
+    }
+};
+
+async function submitAndGradeQuiz() {
+if (isSubmitted || !quizQuestions[qIndex]) return;
+isSubmitted = true;
+const q = quizQuestions[qIndex];
+document.getElementById('btn-submit-q').style.display = 'none';
+document.getElementById('quiz-feedback-box').style.display = 'block';
+document.getElementById('ai-loading').style.display = 'block';
+if (q.isZhuyin) {
+    document.getElementById('quiz-correct-reveal').className = "font-zhuyin font-black text-3xl text-amber-400 mt-1 tracking-widest";
+} else {
+    document.getElementById('quiz-correct-reveal').className = "font-kai font-black text-5xl text-amber-400 mt-1 tracking-widest";
+}
+document.getElementById('quiz-correct-reveal').textContent = q.answer;
+
+if (q.isZhuyin) {
+    document.getElementById('ai-loading').style.display = 'none'; 
+    document.getElementById('ai-result-area').style.display = 'block';
+    document.getElementById('ai-result-text').innerHTML = '⚠️ 注音符號 AI 無法精準辨識，請家長手動給分'; 
+    document.getElementById('ai-result-text').className = "text-center text-sm font-bold font-kai p-3 rounded-xl bg-slate-800 text-slate-300"; 
+    document.getElementById('quiz-override-eval').style.display = 'flex';
+    return;
+}
+
+const aiSuccess = await initTesseract();
+
+if (!aiSuccess) {
+document.getElementById('ai-loading').style.display = 'none'; 
+document.getElementById('ai-result-area').style.display = 'block';
+document.getElementById('ai-result-text').innerHTML = '⚠️ AI 引擎無法載入，請改用手動批改'; 
+document.getElementById('ai-result-text').className = "text-center text-sm font-bold font-kai p-3 rounded-xl bg-slate-800 text-slate-300"; 
+document.getElementById('quiz-override-eval').style.display = 'flex'; 
+return;
+}
+
+document.getElementById('ai-loading').textContent = '🤖 AI 正在辨識您的筆跡...';
+
+let recognizedText = '';
+let recognizedBoxes = [];
+let drawnCount = 0;
+try {
+for(let i=0; i<Array.from(q.answer).length; i++) {
+const canvas = document.getElementById('quiz-canvas-' + i);
+if(canvas && testDrawFlags[i]) {
+drawnCount++;
+const source = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+let minX = canvas.width, minY = canvas.height, maxX = -1, maxY = -1;
+for (let y = 0; y < canvas.height; y++) for (let x = 0; x < canvas.width; x++) {
+    if (source.data[(y * canvas.width + x) * 4 + 3] > 24) {
+        minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+    }
+}
+if (maxX < minX || maxY < minY) { recognizedBoxes[i] = ''; continue; }
+const pad = 36, cropW = maxX - minX + 1, cropH = maxY - minY + 1;
+const tempCanvas = document.createElement('canvas');
+tempCanvas.width = Math.max(280, cropW + pad * 2);
+tempCanvas.height = Math.max(280, cropH + pad * 2);
+const tCtx = tempCanvas.getContext('2d');
+const prepared = tCtx.createImageData(tempCanvas.width, tempCanvas.height);
+for (let p = 0; p < prepared.data.length; p += 4) {
+    prepared.data[p] = 255; prepared.data[p + 1] = 255; prepared.data[p + 2] = 255; prepared.data[p + 3] = 255;
+}
+for (let y = 0; y < cropH; y++) for (let x = 0; x < cropW; x++) {
+    const src = ((minY + y) * canvas.width + minX + x) * 4;
+    const alpha = source.data[src + 3];
+    if (alpha > 8) {
+        const dst = ((pad + y) * tempCanvas.width + pad + x) * 4;
+        prepared.data[dst] = 0; prepared.data[dst + 1] = 0; prepared.data[dst + 2] = 0; prepared.data[dst + 3] = alpha;
+    }
+}
+tCtx.putImageData(prepared, 0, 0);
+const dataUrl = tempCanvas.toDataURL('image/png');
+const { data } = await worker.recognize(dataUrl, { tessedit_pageseg_mode: '10' });
+const boxText = String(data.text || '').normalize('NFKC').replace(/[\s\p{P}\p{S}]/gu, '');
+recognizedBoxes[i] = boxText;
+recognizedText += boxText;
+}
+}
+} catch (err) {
+console.error('AI 辨識失敗:', err);
+document.getElementById('ai-loading').style.display = 'none';
+document.getElementById('ai-result-area').style.display = 'block';
+document.getElementById('ai-result-text').textContent = 'AI 辨識失敗，請人工核對答案';
+document.getElementById('quiz-override-eval').style.display = 'flex';
+return;
+}
+
+document.getElementById('ai-loading').style.display = 'none'; 
+document.getElementById('ai-result-area').style.display = 'block';
+const resTextEl = document.getElementById('ai-result-text');
+
+if (!drawnCount) {
+    resTextEl.textContent = '尚未偵測到書寫內容，請在格子內寫完再送出；若筆跡太淡，也可直接手動核對。';
+    resTextEl.className = 'text-center text-sm font-bold font-kai p-3 rounded-xl bg-amber-900/40 border border-amber-500 text-amber-300';
+    document.getElementById('quiz-override-eval').style.display = 'flex';
+    return;
+}
+
+let isPass = false;
+const answerChars = Array.from(String(q.answer).normalize('NFKC').replace(/\s/g, ''));
+let matchCount = 0;
+answerChars.forEach((char, index) => {
+    const boxText = recognizedBoxes[index] || '';
+    if (boxText.includes(char) || recognizedText.includes(char)) matchCount++;
+});
+const requiredMatches = Math.max(1, Math.ceil(answerChars.length * 0.4));
+isPass = matchCount >= requiredMatches;
+
+if(isPass) {
+resTextEl.textContent = `✅ AI 有辨識到答案（${matchCount}/${answerChars.length} 字符合），寫得太棒了！系統已為您加分 (+15 XP)`;
+resTextEl.className = "text-center text-base sm:text-lg font-bold font-kai p-3 rounded-xl bg-emerald-900/50 border border-emerald-500 text-emerald-400";
+document.getElementById('quiz-override-eval').style.display = 'none'; 
+recordQuizResult(true);
+} else {
+resTextEl.textContent = `🤔 AI 辨識不確定（目前辨識「${recognizedText || '沒有辨識出文字'}」）。請看上方標準答案自行核對；按「我寫對了」不會記成錯題。`;
+resTextEl.className = "text-center text-sm sm:text-base font-bold font-kai p-3 rounded-xl bg-amber-900/40 border border-amber-500 text-amber-300";
+document.getElementById('quiz-override-eval').style.display = 'flex';
+}
+}
+
+function recordQuizResult(correct) {
+if (questionRecorded) return;
+questionRecorded = true;
+const q = quizQuestions[qIndex];
+const charKey = q.charData?.char || q.answer;
+
+if(correct) {
+    quizScore++;
+    if(mistakeBook[charKey]) {
+        delete mistakeBook[charKey];
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run.setMandarinMistake(charKey, false);
+        }
+    }
+    window.addCrossAppXP(15);
+} else {
+    mistakeBook[charKey] = (mistakeBook[charKey] || 0) + 1;
+    localStorage.setItem('mandarinMistakes_V38', JSON.stringify(mistakeBook));
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run.setMandarinMistake(charKey, true);
+    }
+}
+
+document.getElementById('quiz-override-eval').style.display = 'none'; 
+document.getElementById('quiz-auto-advance').style.display = 'block';
+qTimer = setTimeout(nextQuizQuestion, 1500);
+}
+
+function nextQuizQuestion() {
+if (!questionRecorded) return;
+if (qTimer) clearTimeout(qTimer);
+if (qIndex < quizQuestions.length - 1) { 
+qIndex++; 
+renderSingleQuestion(); 
+} else {
+document.getElementById('quiz-question-card').style.display = 'none'; 
+document.getElementById('quiz-result-card').style.display = 'block';
+const score = Math.round((quizScore / quizQuestions.length) * 100);
+document.getElementById('quiz-final-score').textContent = score + '分'; 
+document.getElementById('quiz-score-subtext').textContent = `答對 ${quizScore} / ${quizQuestions.length} 題`;
+}
+}
+
+function exitQuiz() { 
+openConfirmDialog('退出測驗', '確定要退出目前的測驗嗎？', () => {
+    if(qTimer) clearTimeout(qTimer); 
+    qTimer = null; 
+    document.getElementById('quiz-question-card').style.display = 'none'; 
+    document.getElementById('quiz-setup-card').style.display = 'block'; 
+});
+}
+
+function renderDictHistory() {
+const container = document.getElementById('dict-history-container'); 
+const tagsBox = document.getElementById('dict-history-tags');
+if (!container || !tagsBox) return;
+if (dictHistory.length === 0) { 
+hideBlock('dict-history-container'); 
+} else { 
+showBlock('dict-history-container');
+tagsBox.innerHTML = dictHistory.map(word => `<button data-word="${escapeHTML(word)}" onclick="selectHistory(this.dataset.word)" class="px-3 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-full text-xs text-slate-300 transition-colors cursor-pointer">${escapeHTML(word)}</button>`).join('');
+}
+}
+
+function saveDictHistory(word) { 
+if(!word) return; 
+dictHistory = dictHistory.filter(w => w !== word); 
+dictHistory.unshift(word); 
+if (dictHistory.length > 10) dictHistory.pop(); 
+localStorage.setItem('shiquanDictHistory', JSON.stringify(dictHistory)); 
+renderDictHistory(); 
+}
+
+function clearDictHistory() { 
+dictHistory = []; 
+localStorage.removeItem('shiquanDictHistory'); 
+renderDictHistory(); 
+}
+
+function selectHistory(word) { 
+const el = document.getElementById('dict-input'); 
+if(el) el.value = word; 
+queryDict(); 
+}
+
+function onDictInputChange(val) {
+const box = document.getElementById('dict-suggestions-box');
+if(!val.trim() || !LESSON_DATABASE || LESSON_DATABASE.length === 0) { 
+if(box) box.style.display = 'none'; 
+return; 
+}
+let allWords = new Set();
+LESSON_DATABASE.forEach(l => { 
+if(l.characters) l.characters.forEach(c => allWords.add(c.char)); 
+if(l.lessonVocabs) l.lessonVocabs.forEach(v => allWords.add(v)); 
+});
+const suggestions = Array.from(allWords).filter(s => s.includes(val.trim())).slice(0, 8);
+if(suggestions.length > 0 && box) { 
+box.innerHTML = suggestions.map(s => `<div data-sugg="${escapeHTML(s)}" onclick="selectDictSugg(this.dataset.sugg)" class="px-4 py-2 hover:bg-slate-800 cursor-pointer font-kai text-sm text-amber-300">${escapeHTML(s)}</div>`).join(''); 
+showBlock('dict-suggestions-box');
+} else { 
+hideBlock('dict-suggestions-box'); 
+}
+}
+
+function selectDictSugg(val) { 
+const el = document.getElementById('dict-input'); 
+if(el) el.value = val; 
+hideBlock('dict-suggestions-box'); 
+queryDict(); 
+}
+
+async function queryDict() {
+const queryId = ++dictQuerySequence;
+const btn = document.getElementById('btn-do-dict'); 
+const inputEl = document.getElementById('dict-input'); 
+if(!inputEl) return; 
+
+const keyword = inputEl.value.trim();
+if(!keyword) return showToast("請輸入要查詢的字詞！", true);
+
+hideBlock('dict-card'); 
+hideBlock('dict-suggestions-box');
+const breakdown = document.getElementById('dict-breakdown');
+if (breakdown) breakdown.style.display = 'none';
+const origText = btn ? btn.textContent : '查詢'; 
+if(btn) { btn.textContent = "查詢中..."; btn.disabled = true; }
+
+try {
+const url = 'https://www.moedict.tw/uni/' + encodeURIComponent(keyword); 
+const response = await fetch(url);
+if (!response.ok) throw new Error("查無資料"); 
+
+const data = await response.json(); 
+if (queryId !== dictQuerySequence) return;
+saveDictHistory(keyword); 
+
+const resTitle = plainText(data.title || keyword).replace(/[`~]/g, ''); 
+const dLg = document.getElementById('dict-char-large'); 
+if(dLg) { 
+if(resTitle.length > 1) { dLg.style.display = 'none'; } 
+else { dLg.style.display = 'flex'; dLg.textContent = resTitle; } 
+}
+
+const dNm = document.getElementById('dict-char-name'); if(dNm) dNm.textContent = resTitle;
+const dRad = document.getElementById('dict-char-radical'); if(dRad) dRad.textContent = data.radical ? ('部首：' + plainText(data.radical).replace('部', '') + ' 部') : '無';
+
+let meaningsHTML = ''; 
+let firstZhuyin = '';
+(Array.isArray(data.heteronyms) ? data.heteronyms : []).forEach((reading, index) => {
+let zy = plainText(reading.bopomofo || ''); 
+if (index === 0) firstZhuyin = zy.split(' ')[0];
+if(data.heteronyms.length > 1) { 
+meaningsHTML += `<div class="mt-3 mb-1 text-amber-500 font-bold border-b border-slate-700 pb-1 font-zhuyin text-xs">【讀音 ${index + 1}】 ${escapeHTML(zy)}</div>`; 
+}
+(dictList(reading.definitions)).forEach(item => {
+if (typeof item === 'string') item = { def: item };
+const typeStr = item.type ? `<span class="text-amber-400 font-bold text-[10px] bg-amber-900/30 px-1 py-0.5 rounded mr-1">${escapeHTML(plainText(item.type))}</span>` : '';
+const cleanDef = escapeHTML(plainText(item.def || '').replace(/[`~]/g, '')); 
+let exampleHtml = '';
+(dictList(item.example)).forEach(ex => { exampleHtml += `<div class="text-emerald-400 text-[10px] mt-1 pl-1.5 border-l-2 border-emerald-500/30">例：${escapeHTML(plainText(ex).replace(/[`~]/g, ''))}</div>`; });
+(dictList(item.quote)).forEach(qu => { exampleHtml += `<div class="text-sky-400 text-[10px] mt-1 pl-1.5 border-l-2 border-sky-500/30">引：${escapeHTML(plainText(qu).replace(/[`~]/g, ''))}</div>`; });
+meaningsHTML += `<div class="mb-2.5">${typeStr} <span class="text-slate-200 leading-snug">${cleanDef}</span>${exampleHtml}</div>`;
+});
+});
+
+const dZy = document.getElementById('dict-char-zhuyin'); if(dZy) dZy.textContent = firstZhuyin;
+const dDefs = document.getElementById('dict-char-defs'); if(dDefs) dDefs.innerHTML = meaningsHTML || '<div class="text-slate-400">無詳細釋義</div>';
+const moeBtn = document.getElementById('dict-moedict-link');
+if (moeBtn) {
+    moeBtn.style.display = 'block';
+    const linkButton = moeBtn.querySelector('button');
+    if (linkButton) linkButton.dataset.url = `https://www.moedict.tw/${encodeURIComponent(keyword)}`;
+}
+showBlock('dict-card');
+renderDictBreakdown(keyword, queryId);
+} catch(err) { 
+    if (queryId !== dictQuerySequence) return;
+    const dLg = document.getElementById('dict-char-large'); if(dLg) dLg.style.display = 'none';
+    const dNm = document.getElementById('dict-char-name'); if(dNm) dNm.textContent = keyword;
+    const dRad = document.getElementById('dict-char-radical'); if(dRad) dRad.textContent = '未知';
+    const dZy = document.getElementById('dict-char-zhuyin'); if(dZy) dZy.textContent = '未知';
+    const dDefs = document.getElementById('dict-char-defs'); 
+    if(dDefs) dDefs.innerHTML = '<div class="text-rose-400 py-2">簡易 API 查無此資料，請點擊下方按鈕前往萌典完整版查看。</div>';
+    
+    const moeBtn = document.getElementById('dict-moedict-link');
+    if(moeBtn) {
+        moeBtn.style.display = 'block';
+        const linkButton = moeBtn.querySelector('button');
+        if (linkButton) linkButton.dataset.url = `https://www.moedict.tw/${encodeURIComponent(keyword)}`;
+    }
+    
+    showBlock('dict-card');
+} finally { 
+if(btn && queryId === dictQuerySequence) { btn.textContent = origText; btn.disabled = false; } 
+}
+}
+
+async function renderDictBreakdown(keyword, queryId) {
+    const panel = document.getElementById('dict-breakdown');
+    const content = document.getElementById('dict-breakdown-content');
+    const chars = Array.from(new Set(Array.from(keyword).filter(ch => /\p{Script=Han}/u.test(ch)))).slice(0, 8);
+    if (!panel || !content || chars.length < 2) return;
+    panel.style.display = 'block';
+    content.textContent = '正在補充各字的詞義…';
+    const rows = await Promise.all(chars.map(async ch => {
+        try {
+            const res = await fetch('https://www.moedict.tw/uni/' + encodeURIComponent(ch));
+            if (!res.ok) return { ch, defs: [] };
+            const data = await res.json();
+            const defs = [];
+            dictList(data.heteronyms).forEach(reading => {
+                dictList(reading.definitions).forEach(item => {
+                    const text = plainText(typeof item === 'string' ? item : item.def || '');
+                    if (text && !defs.includes(text)) defs.push(text);
+                });
+            });
+            return { ch, defs: defs.slice(0, 3) };
+        } catch (e) { return { ch, defs: [] }; }
+    }));
+    if (queryId !== dictQuerySequence) return;
+    content.innerHTML = rows.map(row => `<div class="border-t border-slate-700 pt-2"><strong class="text-amber-300 font-kai text-base">${escapeHTML(row.ch)}</strong><span class="text-slate-500 mx-1">：</span>${row.defs.length ? row.defs.map(escapeHTML).join('；') : '<span class="text-slate-500">暫無單字補充</span>'}</div>`).join('')
+        + '<div class="text-[10px] text-slate-500 pt-1">逐字解釋僅供理解字義參考，整個詞語仍以主釋義為準。</div>';
+}
+
+function openOnlinePoemSearch() {
+    showModal('onlinePoemModal');
+    setTimeout(() => document.getElementById('online-poem-query')?.focus(), 80);
+}
+
+function searchOnlinePoems() {
+    const input = document.getElementById('online-poem-query');
+    const query = input ? input.value.trim() : '';
+    const list = document.getElementById('online-poem-results');
+    const button = document.getElementById('btn-online-poem-search');
+    if (!query) { showToast('請輸入詩名、作者或詩句。', true); return; }
+    if (Array.from(query).length < 3) {
+        if (list) list.innerHTML = '<div class="text-center text-amber-200 py-8 text-xs">請輸入至少 3 個字；可搜尋詩名、詩句或三字以上的作者名稱。</div>';
+        return;
+    }
+    if (button) { button.disabled = true; button.textContent = '搜尋中…'; }
+    if (list) list.innerHTML = '<div class="text-center text-sky-300 py-8 text-xs animate-pulse">正在搜尋線上詩詞…搜尋結果只會先顯示在此畫面。</div>';
+    const url = 'https://poetry.palemoky.com/api/search?' + new URLSearchParams({ q: query, lang: 'zh-Hant' });
+    fetch(url, { method: 'GET', headers: { Accept: 'application/json' } })
+        .then(async response => {
+            const body = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                const apiMessage = body && body.error && body.error.message ? body.error.message : '';
+                throw new Error(apiMessage || `詩詞服務回應 HTTP ${response.status}`);
+            }
+            const rows = Array.isArray(body) ? body : (Array.isArray(body.data) ? body.data : []);
+            ONLINE_POEM_RESULTS = rows.map(item => {
+                const author = item.author || item.poet || item.authors || '';
+                const dynasty = item.dynasty || item.period || item.era || '';
+                let content = item.content || item.text || item.poem || item.lines || '';
+                if (Array.isArray(content)) content = content.map(line => typeof line === 'string' ? line : (line.text || line.content || '')).join('\n');
+                if (content && typeof content === 'object') content = content.text || content.content || '';
+                return {
+                    sourceId: String(item.id || item.poem_id || ''),
+                    title: String(item.title || item.name || item.poemTitle || '').trim(),
+                    author: String(Array.isArray(author) ? author[0] : (author && typeof author === 'object' ? author.name || author.author || '' : author) || '佚名').trim(),
+                    dynasty: String(dynasty && typeof dynasty === 'object' ? dynasty.name || dynasty.title || '' : dynasty || '朝代未詳').trim(),
+                    content: String(content || '').trim(),
+                    appreciation: String(item.appreciation || item.translation || item.intro || '').trim()
+                };
+            }).filter(item => item.title && item.content);
+            renderOnlinePoemResults();
+        })
+        .catch(error => {
+            const message = error && error.message ? error.message : String(error);
+            const isNetworkError = /failed to fetch|networkerror|load failed/i.test(message);
+            renderOnlinePoemSearchError(isNetworkError
+                ? '目前無法連到開源詩詞服務，請檢查網路或稍後再試。搜尋不會寫入試算表。'
+                : message);
+        })
+        .finally(() => {
+            if (button) { button.disabled = false; button.textContent = '搜尋'; }
+        });
+}
+
+function renderOnlinePoemSearchError(message) {
+    const list = document.getElementById('online-poem-results');
+    if (!list) return;
+    const details = String(message || '搜尋失敗');
+    list.innerHTML = `<div class="text-center text-rose-300 py-8 text-xs">搜尋失敗：${escapeHTML(details)}</div>`;
+}
+
+function renderOnlinePoemResults() {
+    const list = document.getElementById('online-poem-results');
+    if (!list) return;
+    if (!ONLINE_POEM_RESULTS.length) {
+        list.innerHTML = '<div class="text-center text-slate-400 py-8 text-xs">沒有找到詩詞，請試試詩名、作者或其中一句詩。</div>';
+        return;
+    }
+    list.innerHTML = ONLINE_POEM_RESULTS.map((poem, index) => {
+        const excerpt = String(poem.content || '').slice(0, 150);
+        const title = escapeHTML(poem.title || '無題');
+        const author = escapeHTML(poem.author || '佚名');
+        const dynasty = escapeHTML(poem.dynasty || '朝代未詳');
+        return `<article class="rounded-xl border border-slate-700 bg-slate-800/70 p-3">
+          <div class="flex items-start justify-between gap-2"><div class="min-w-0"><h3 class="font-bold text-amber-200 text-sm">《${title}》</h3><div class="text-[10px] text-slate-400 mt-1">〔${dynasty}〕${author}</div></div>
+          <button id="add-online-poem-${index}" onclick="addOnlinePoemToLibrary(${index})" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold">＋加入</button></div>
+          <p class="mt-2 text-xs leading-relaxed text-slate-200 whitespace-pre-wrap">${escapeHTML(excerpt)}${String(poem.content || '').length > 150 ? '…' : ''}</p>
+        </article>`;
+    }).join('');
+}
+
+function addOnlinePoemToLibrary(index) {
+    const poem = ONLINE_POEM_RESULTS[index];
+    if (!poem) return;
+    const title = String(poem.title || '').trim();
+    const author = String(poem.author || '佚名').trim();
+    const already = (POEM_DATABASE || []).find(p => String(p.title || '').trim() === title && String(p.author || '').trim() === author);
+    if (already) {
+        showToast(`《${title}》已經在詩詞庫中，不會重複新增。`);
+        currentSelectedPoemId = already.id;
+        hideModal('onlinePoemModal');
+        renderPoems();
+        return;
+    }
+    openConfirmDialog('加入詩詞庫', `確認將《${title}》存入 Google 試算表的詩詞資料庫嗎？`, () => {
+        const button = document.getElementById(`add-online-poem-${index}`);
+        if (button) { button.disabled = true; button.textContent = '存入中…'; }
+        const payload = {
+            title,
+            author,
+            dynasty: String(poem.dynasty || '未知'),
+            content: String(poem.content || '').trim(),
+            appreciation: String(poem.appreciation || poem.translation || '')
+        };
+        google.script.run
+            .withSuccessHandler(res => {
+                if (res && res.success) {
+                    POEM_DATABASE = res.data || [];
+                    const added = POEM_DATABASE.find(p => String(p.title || '').trim() === title && String(p.author || '').trim() === author);
+                    if (added) currentSelectedPoemId = added.id;
+                    hideModal('onlinePoemModal');
+                    renderPoems();
+                    showToast(`《${title}》已加入詩詞庫！`);
+                } else {
+                    if (button) { button.disabled = false; button.textContent = '＋加入'; }
+                    showToast('新增失敗：' + (res?.message || '請稍後再試'), true);
+                }
+            })
+            .withFailureHandler(err => {
+                if (button) { button.disabled = false; button.textContent = '＋加入'; }
+                showToast('新增失敗：' + (err?.message || '請檢查網路連線'), true);
+            })
+            .savePoem(payload);
+    });
+}
+
+function filterPoems(status) {
+currentPoemFilter = status;
+const buttons = { 
+all: document.getElementById('p-filter-all'), 
+learning: document.getElementById('p-filter-learning'), 
+mastered: document.getElementById('p-filter-mastered') 
+};
+
+Object.values(buttons).forEach(btn => { 
+if (!btn) return; 
+btn.className = 'px-1 sm:px-2 py-1 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 whitespace-nowrap transition-colors'; 
+});
+
+const activeButton = status === '📖 繼續練習' ? buttons.learning : status === '🏆 我會背了！' ? buttons.mastered : buttons.all;
+if (activeButton) { 
+activeButton.className = 'px-1 sm:px-2 py-1 rounded bg-sky-600 text-white font-bold whitespace-nowrap transition-colors shadow-md'; 
+}
+renderPoems();
+}
+
+function renderPoems() {
+const searchEl = document.getElementById('poem-local-search');
+const keyword = searchEl ? searchEl.value.trim().toLowerCase() : '';
+let total = 0, learning = 0, mastered = 0;
+
+let filtered = (POEM_DATABASE || []).filter(p => {
+total++;
+if(p.status === '🏆 我會背了！') mastered++; else learning++;
+if (currentPoemFilter !== 'all' && p.status !== currentPoemFilter) return false;
+if (keyword) {
+const t = String(p.title || '').toLowerCase(); 
+const a = String(p.author || '').toLowerCase(); 
+const c = String(p.content || '').toLowerCase();
+if (!t.includes(keyword) && !a.includes(keyword) && !c.includes(keyword)) return false;
+}
+return true;
+});
+
+const tcAll = document.getElementById('p-count-all'); if(tcAll) tcAll.textContent = total; 
+const tcLearn = document.getElementById('p-count-learning'); if(tcLearn) tcLearn.textContent = learning; 
+const tcMaster = document.getElementById('p-count-mastered'); if(tcMaster) tcMaster.textContent = mastered;
+
+const listContainer = document.getElementById('poem-list-container'); if(!listContainer) return; 
+listContainer.innerHTML = '';
+
+if (filtered.length === 0) { 
+listContainer.innerHTML = '<li class="text-center text-slate-500 text-[11px] py-8 border-b border-slate-800/50">找不到符合的詩詞</li>';
+hideBlock('poem-display-tools'); hideBlock('poem-detail-area'); showBlock('poem-empty-hint'); 
+return; 
+}
+
+let htmlParts = [];
+filtered.forEach(p => {
+const isMastered = p.status === '🏆 我會背了！';
+const badgeHtml = isMastered
+    ? '<span class="poem-status-badge text-[9px] bg-emerald-900/60 text-emerald-300 px-1 py-0.5 rounded whitespace-nowrap" title="已學會" aria-label="已學會">🏮<span class="hidden sm:inline ml-1">已學會</span></span>'
+    : '<span class="poem-status-badge text-[9px] bg-amber-900/60 text-amber-300 px-1 py-0.5 rounded whitespace-nowrap" title="練習中" aria-label="練習中">🖋️<span class="hidden sm:inline ml-1">練習中</span></span>';
+const isSelected = currentSelectedPoemId === p.id;
+const activeClass = isSelected ? 'bg-slate-800/80 border-l-2 border-l-sky-500' : 'border-l-2 border-l-transparent hover:bg-slate-800/40';
+htmlParts.push(`
+<li data-id="${p.id}" onclick="previewLocalPoem('${p.id}')" class="poem-list-row px-1.5 sm:px-2.5 py-1.5 sm:py-2 border-b border-slate-800/50 cursor-pointer transition-all flex flex-row items-center gap-1 ${activeClass} group">
+<span class="min-w-0 flex-1 font-bold text-slate-200 text-[10px] sm:text-xs truncate group-hover:text-sky-400 transition-colors">《${escapeHTML(p.title || '無題')}》</span>
+${badgeHtml}
+<span class="hidden sm:block text-[9px] text-slate-500 truncate max-w-[90px]">〔${escapeHTML(p.dynasty || '未知')}〕${escapeHTML(p.author || '佚名')}</span>
+</li>
+`);
+});
+listContainer.innerHTML = htmlParts.join('');
+
+if (!currentSelectedPoemId || !filtered.find(p => p.id === currentSelectedPoemId)) { 
+previewLocalPoem(filtered[0].id); 
+} else { 
+previewLocalPoem(currentSelectedPoemId); 
+}
+}
+
+function previewLocalPoem(id) {
+currentSelectedPoemId = id;
+const p = (POEM_DATABASE || []).find(x => x.id === id); if(!p) return;
+
+document.querySelectorAll('#poem-list-container li').forEach(el => {
+if (el.getAttribute('data-id') === id) { 
+el.classList.add('bg-slate-800/80', 'border-l-sky-500'); 
+el.classList.remove('border-l-transparent', 'hover:bg-slate-800/40'); 
+} else { 
+el.classList.remove('bg-slate-800/80', 'border-l-sky-500'); 
+el.classList.add('border-l-transparent', 'hover:bg-slate-800/40'); 
+}
+});
+
+hideBlock('poem-empty-hint'); 
+showBlock('poem-display-tools'); 
+showBlock('poem-detail-area');
+
+const bgLayer = document.getElementById('poem-bg-img');
+const poemCard = document.getElementById('poem-detail-area');
+if (poemCard) poemCard.style.backgroundImage = 'linear-gradient(160deg, rgba(27,39,54,.25), rgba(11,17,32,.35))';
+if(bgLayer) {
+    bgLayer.style.display = 'block';
+    bgLayer.style.backgroundImage = `url("${POEM_BACKGROUND_URL}")`;
+}
+
+const pt = document.getElementById('pm-title'); if(pt) pt.textContent = '《' + p.title + '》';
+const pa = document.getElementById('pm-author'); if(pa) pa.textContent = '〔' + (p.dynasty || '未知') + '〕' + p.author;
+const pc = document.getElementById('pm-content'); 
+
+if(pc) {
+pc.textContent = p.content;
+if(isPoemVertical) { 
+pc.classList.add('writing-vertical-rl', 'h-[250px]', 'sm:h-[350px]', 'items-center'); 
+} else { 
+pc.classList.remove('writing-vertical-rl', 'h-[250px]', 'sm:h-[350px]', 'items-center'); 
+}
+}
+
+const apprBox = document.getElementById('pm-appr-box'); 
+const apprText = document.getElementById('pm-appr');
+if(p.appreciation && apprBox && apprText) { 
+apprBox.style.display = 'block'; 
+apprText.textContent = p.appreciation; 
+} else if(apprBox) { 
+apprBox.style.display = 'none'; 
+}
+
+const isMastered = p.status === '🏆 我會背了！'; 
+const btnToggle = document.getElementById('btn-poem-toggle');
+if(btnToggle) {
+btnToggle.textContent = isMastered ? '↺ 標記繼續練習' : '✓ 標記我會背了';
+btnToggle.className = isMastered ? 'px-2.5 py-1 rounded text-[11px] bg-slate-800 text-slate-300 hover:bg-slate-700 transition-colors' : 'px-2.5 py-1 rounded text-[11px] bg-emerald-600 text-white font-bold hover:bg-emerald-500 transition-colors shadow-sm';
+btnToggle.onclick = () => doTogglePoem(p.id, p.status);
+}
+const btnSpeak = document.getElementById('btn-poem-speak'); if(btnSpeak) btnSpeak.onclick = () => speakPoemId(p.id);
+const btnDel = document.getElementById('btn-poem-del'); if(btnDel) btnDel.onclick = () => doDeletePoem(p.id);
+}
+
+function togglePoemDirection() { 
+isPoemVertical = !isPoemVertical; 
+if(currentSelectedPoemId) previewLocalPoem(currentSelectedPoemId); 
+}
+
+function doTogglePoem(id, currentStatus) {
+const newStatus = currentStatus === '🏆 我會背了！' ? '📖 繼續練習' : '🏆 我會背了！';
+const poem = (POEM_DATABASE || []).find(p => p.id === id); 
+if(poem) poem.status = newStatus; 
+renderPoems();
+
+google.script.run.withSuccessHandler(res => { 
+if(res && res.success) { 
+POEM_DATABASE = res.data; renderPoems(); 
+} else { 
+showToast(res ? res.message : '更新狀態失敗', true); renderPoems(); 
+} 
+}).withFailureHandler(err => { 
+showToast('網路錯誤，狀態未同步', true); renderPoems(); 
+}).togglePoemStatus(id, newStatus);
+}
+
+function doDeletePoem(id) {
+openConfirmDialog('刪除詩詞', '確定要從題庫中刪除這首詩嗎？', () => {
+    currentSelectedPoemId = null; 
+    google.script.run.withSuccessHandler(res => { 
+        if(res && res.success) { 
+            POEM_DATABASE = res.data; renderPoems(); showToast('已刪除詩詞');
+        } else { 
+            showToast(res ? res.message : '刪除失敗', true); renderPoems(); 
+        } 
+    }).withFailureHandler(err => { 
+        showToast('網路錯誤', true); renderPoems(); 
+    }).deletePoem(id);
+});
+}
+
+function saveManualPoem() {
+const title = document.getElementById('new-poem-title').value.trim(); 
+const author = document.getElementById('new-poem-author').value.trim(); 
+const dynasty = document.getElementById('new-poem-dynasty').value.trim(); 
+const content = document.getElementById('new-poem-content').value.trim(); 
+const appr = document.getElementById('new-poem-appr').value.trim();
+
+if(!title || !content) return showToast('詩名與內容為必填！', true);
+
+const btn = document.getElementById('btn-save-manual-poem'); 
+const originalText = btn.textContent; 
+btn.disabled = true; btn.textContent = '💾 儲存中...'; btn.classList.replace('bg-sky-600', 'bg-slate-700');
+
+const payload = { title, author, dynasty, content, appreciation: appr };
+
+google.script.run.withSuccessHandler(res => {
+if(res && res.success) { 
+POEM_DATABASE = res.data; renderPoems(); hideModal('manualAddPoemModal'); 
+document.getElementById('new-poem-title').value = ''; 
+document.getElementById('new-poem-author').value = ''; 
+document.getElementById('new-poem-dynasty').value = ''; 
+document.getElementById('new-poem-content').value = ''; 
+document.getElementById('new-poem-appr').value = ''; 
+btn.disabled = false; btn.textContent = originalText; btn.classList.replace('bg-slate-700', 'bg-sky-600'); 
+showToast('詩詞新增成功！');
+} else { 
+showToast('新增失敗：' + (res ? res.message : ""), true); 
+btn.disabled = false; btn.textContent = originalText; btn.classList.replace('bg-slate-700', 'bg-sky-600'); 
+}
+}).withFailureHandler(err => { 
+showToast('網路錯誤：' + err.message, true); 
+btn.disabled = false; btn.textContent = originalText; btn.classList.replace('bg-slate-700', 'bg-sky-600'); 
+}).savePoem(payload);
+}
+
+async function fetchDictPreview() {
+const charsStr = document.getElementById('imp-lesson-chars').value.replace(/\s+/g, ''); 
+const vocabsStr = document.getElementById('imp-lesson-vocabs').value.trim(); 
+const lNum = document.getElementById('imp-lesson-num').value; 
+const lTitle = document.getElementById('imp-lesson-title').value.trim();
+
+if(!lNum || !lTitle) return showToast("抓取前請先填寫上方「課次」與「課名」！", true); 
+if(!charsStr && !vocabsStr) return showToast('請輸入生字或語詞！', true);
+const chars = Array.from(new Set(charsStr.split(''))); 
+hideBlock('import-step-1'); 
+const step2 = document.getElementById('import-step-2'); if(step2) step2.style.display = 'flex';
+
+const list = document.getElementById('preview-list'); 
+list.innerHTML = '<div class="text-center text-sky-400 font-bold py-10 animate-pulse">📡 正在連線字典抓取中，請稍候...</div>';
+
+let htmlParts = []; 
+tempVocabPayload = vocabsStr ? vocabsStr.split(/[\s,，、]+/).filter(Boolean) : []; 
+
+for(let c of chars) {
+let zy = ''; let rad = '無'; let str = 0; let mean = '無資料';
+try { 
+const url = 'https://www.moedict.tw/uni/' + encodeURIComponent(c); 
+const res = await fetch(url);
+if(res.ok) { 
+const data = await res.json(); 
+if(data.radical) rad = plainText(data.radical).replace('部',''); 
+if(data.stroke_count) str = data.stroke_count; 
+const hets = data.heteronyms || [];
+if(hets.length > 0) { 
+zy = plainText(hets[0].bopomofo || '').split(' ')[0]; 
+const defs = hets[0].definitions || []; 
+if(defs.length > 0) { mean = plainText(defs[0].def || ''); } 
+} 
+}
+} catch(e) {}
+
+htmlParts.push(` <div class="preview-item bg-slate-950 p-3 rounded-lg border border-slate-700 flex flex-col gap-2 relative" data-char="${c}"> <div class="flex items-center gap-2"> <div class="text-3xl font-kai text-amber-400 w-10 text-center shrink-0 border-r border-slate-800 pr-2">${c}</div> <input type="text" class="prev-zy w-20 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-sm text-center focus:border-emerald-500 font-zhuyin" value="${zy}" placeholder="注音"> <input type="text" class="prev-rad w-12 bg-slate-900 border border-slate-600 rounded px-1 py-1 text-sm text-center focus:border-emerald-500" value="${rad}"> <span class="text-[10px] text-slate-500">部</span> <input type="number" class="prev-str w-14 bg-slate-900 border border-slate-600 rounded px-1 py-1 text-sm text-center focus:border-emerald-500" value="${str}"> </div> <div class="flex gap-2 items-start pl-12"> <span class="text-[10px] text-slate-500 shrink-0 mt-1.5">解釋</span> <input type="text" class="prev-mean flex-1 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-xs text-slate-200 focus:border-emerald-500" value="${mean}"> </div> </div> `);
+}
+
+if(tempVocabPayload.length > 0) { 
+htmlParts.push('<div class="text-emerald-400 text-xs mt-2 font-bold">📚 已擷取以下課文語詞：</div>'); 
+htmlParts.push(`<div class="text-slate-300 text-sm bg-slate-900 p-2 rounded-lg border border-slate-700">${tempVocabPayload.join('、')}</div>`); 
+}
+list.innerHTML = htmlParts.length > 0 ? htmlParts.join('') : '<div class="text-center text-rose-400 text-sm py-4">未擷取到任何字詞</div>';
+}
+
+function savePreviewData() {
+let pub = ''; let sem = ''; let yr = '113'; let gd = 3;
+const pubEl = document.getElementById('sel-publisher'); if (pubEl) pub = String(pubEl.value).trim();
+const gradeEl = document.getElementById('sel-grade'); if (gradeEl) gd = Number(gradeEl.value);
+const semEl = document.getElementById('sel-semester'); if (semEl) sem = String(semEl.value).trim();
+const lNum = Number(document.getElementById('imp-lesson-num').value); const lTitle = document.getElementById('imp-lesson-title').value.trim();
+
+if(!lNum || !lTitle) return showToast("課次或課名遺失，請返回確認！", true);
+
+const items = document.querySelectorAll('.preview-item'); 
+let lessonChars = [];
+items.forEach(el => { 
+lessonChars.push({ 
+char: el.getAttribute('data-char'), 
+zhuyin: el.querySelector('.prev-zy').value || '無', 
+radical: el.querySelector('.prev-rad').value || '無', 
+strokes: Number(el.querySelector('.prev-str').value) || 0, 
+partOfSpeech: '字', 
+meaning: el.querySelector('.prev-mean').value || '無', 
+words: [] 
+}); 
+});
+
+const payload = { year: yr, grade: gd, semester: sem, publisher: pub, lessonNumber: lNum, lessonTitle: lTitle, characters: lessonChars, vocabs: tempVocabPayload };
+const btn = document.getElementById('btn-save-preview'); 
+btn.disabled = true; btn.textContent = "💾 正在寫入雲端資料庫中..."; btn.classList.replace('bg-emerald-600', 'bg-slate-700');
+
+google.script.run.withSuccessHandler(res => { 
+if (res && res.success) { 
+showToast("🎉 教材寫入成功！"); setTimeout(() => window.location.reload(), 900); 
+} else { 
+showToast("寫入失敗: " + (res ? res.message : "未知錯誤"), true); 
+btn.disabled = false; btn.textContent = "💾 2. 重新嘗試寫入"; btn.classList.replace('bg-slate-700', 'bg-emerald-600'); 
+} 
+}).withFailureHandler(err => { 
+showToast("網路錯誤: " + err.message, true); 
+btn.disabled = false; btn.textContent = "💾 2. 重新嘗試寫入"; btn.classList.replace('bg-slate-700', 'bg-emerald-600'); 
+}).saveLessonDataDirectly(payload);
+}
+
+function saveManualEdit() {
+const c = document.getElementById('edit-char').value.trim(); if(!c) return showToast("生字遺失！", true);
+const pub = document.getElementById('sel-publisher').value; const gd = Number(document.getElementById('sel-grade').value); const sem = document.getElementById('sel-semester').value;
+const lNum = currentLesson ? Number(currentLesson.lessonNumber) : 0; if (!lNum) return showToast('無法取得目前課次，請重新選擇課程。', true);
+
+const payload = { 
+char: c, publisher: pub, grade: gd, semester: sem, lessonNumber: lNum, 
+customData: { 
+zhuyin: document.getElementById('edit-zhuyin').value, 
+radical: document.getElementById('edit-radical').value, 
+strokes: document.getElementById('edit-strokes').value, 
+pos: document.getElementById('edit-pos').value, 
+meaning: document.getElementById('edit-meaning').value, 
+w1: document.getElementById('edit-w1').value, s1: document.getElementById('edit-s1').value, 
+w2: document.getElementById('edit-w2').value, s2: document.getElementById('edit-s2').value 
+} 
+};
+
+const btn = document.getElementById('btn-save-edit'); 
+const origText = btn.textContent; 
+btn.disabled = true; btn.textContent = '💾 儲存中...';
+
+google.script.run.withSuccessHandler(res => { 
+if(res && res.success) { 
+showToast("儲存成功！"); setTimeout(() => window.location.reload(), 900); 
+} else { 
+showToast("儲存失敗：" + (res?res.message:''), true); btn.disabled = false; btn.textContent = origText; 
+} 
+}).withFailureHandler(err => { 
+showToast("網路錯誤：" + err.message, true); btn.disabled = false; btn.textContent = origText; 
+}).saveManualEdit(payload); 
+}
+
+function openManualEditModal(charData) {
+if(charData) {
+document.getElementById('edit-char').value = charData.char || ''; 
+document.getElementById('edit-zhuyin').value = charData.zhuyin || ''; 
+document.getElementById('edit-radical').value = charData.radical || ''; 
+document.getElementById('edit-strokes').value = charData.strokes || ''; 
+document.getElementById('edit-pos').value = charData.partOfSpeech || ''; 
+document.getElementById('edit-meaning').value = charData.meaning || '';
+
+if(charData.words && charData.words.length > 0) { 
+document.getElementById('edit-w1').value = charData.words[0].word || ''; 
+document.getElementById('edit-s1').value = charData.words[0].sentence || ''; 
+} else { 
+document.getElementById('edit-w1').value = ''; document.getElementById('edit-s1').value = ''; 
+}
+
+if(charData.words && charData.words.length > 1) { 
+document.getElementById('edit-w2').value = charData.words[1].word || ''; 
+document.getElementById('edit-s2').value = charData.words[1].sentence || ''; 
+} else { 
+document.getElementById('edit-w2').value = ''; document.getElementById('edit-s2').value = ''; 
+}
+}
+showModal('manualEditModal');
+}
+</script>
+
+<script src="/dock.js"></script>
+</body>
+</html>

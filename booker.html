@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>布可星球・閱讀探險誌</title>
+  <!-- PWA 與獨立託管設定 -->
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Matthew學習">
+  <meta name="theme-color" content="#546B5E">
+  <script src="/gas-client.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #F5F1EB;
+      --paper: #FDFBF7;
+      --card: #FFFFFF;
+      --sage: #6C8476;
+      --sage-dark: #4E6658;
+      --sage-soft: #E9F0EC;
+      --clay: #B87B69;
+      --clay-soft: #F6EBE7;
+      --slate: #75869C;
+      --slate-soft: #EAEFF5;
+      --gold: #C4943D;
+      --gold-soft: #FBF4E4;
+      --sand: #E5DDD1;
+      --ink: #2F2C28;
+      --muted: #766F66;
+      --radius: 16px;
+      --shadow: 0 6px 20px rgba(47,44,40,.06);
+      --sidebar-w: 230px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      background-image: radial-gradient(rgba(108,132,118,.08) 1px, transparent 1px);
+      background-size: 22px 22px;
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    .app-shell { display: flex; min-height: 100vh; }
+
+    /* 電腦版左側欄 */
+    .sidebar {
+      width: var(--sidebar-w); flex-shrink: 0;
+      background: linear-gradient(180deg, #546B5E 0%, #3F5348 100%);
+      color: #fff; padding: 24px 16px 86px;
+      display: flex; flex-direction: column; gap: 8px;
+      position: sticky; top: 0; height: 100vh;
+      box-shadow: 4px 0 18px rgba(0,0,0,.08);
+    }
+    .brand { padding: 4px 8px 18px; border-bottom: 1px solid rgba(255,255,255,.15); margin-bottom: 10px; }
+    .brand h1 { margin: 0; font-size: 20px; letter-spacing: 1px; }
+    .brand p { margin: 6px 0 0; font-size: 12px; opacity: .82; }
+    .side-btn {
+      border: none; background: transparent; color: rgba(255,255,255,.85);
+      text-align: left; padding: 12px 14px; border-radius: 12px;
+      font-size: 15px; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; gap: 10px; transition: .18s;
+    }
+    .side-btn:hover { background: rgba(255,255,255,.12); color: #fff; }
+    .side-btn.active { background: #fff; color: var(--sage-dark); box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+    .side-footer { margin-top: auto; font-size: 12px; opacity: .85; padding: 12px 8px 0; border-top: 1px solid rgba(255,255,255,.15); line-height: 1.6; }
+
+    /* 手機/平板頂部列 */
+    .mobile-header {
+      display: none;
+      background: linear-gradient(135deg, #6C8476, #52685B);
+      color: #fff; padding: 12px 16px;
+      height: 52px;
+      justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 35;
+    }
+    .mobile-header h1 { margin: 0; font-size: 16px; }
+    .pill-stat { font-size: 12px; background: rgba(255,255,255,.22); padding: 4px 10px; border-radius: 99px; font-weight: 600; }
+
+    /* 手機版分頁列（固定於頂部標題列下方，不與底部共用 Dock 重疊） */
+    .mobile-nav {
+      display: none;
+      position: sticky; top: 52px; z-index: 30;
+      height: 44px;
+      background: rgba(253,251,247,.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--sand);
+      grid-template-columns: repeat(3, 1fr);
+      box-shadow: 0 2px 8px rgba(0,0,0,.04);
+    }
+    .mobile-nav button {
+      border: none; background: none; color: var(--muted); font-size: 13px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center; gap: 5px;
+      cursor: pointer; border-bottom: 2.5px solid transparent; transition: .15s;
+    }
+    .mobile-nav button.active {
+      color: var(--sage-dark);
+      border-bottom-color: var(--sage);
+      background: var(--sage-soft);
+    }
+
+    /* 主內容區（預留底部共用 Dock 空間） */
+    .main {
+      flex: 1;
+      padding: 24px 28px calc(88px + env(safe-area-inset-bottom));
+      max-width: 1120px; margin: 0 auto; width: 100%;
+    }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--sand); border-radius: var(--radius);
+      padding: 15px 16px; box-shadow: var(--shadow);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .stat-ico { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; flex-shrink: 0; }
+    .stat-num { font-size: 20px; font-weight: 800; line-height: 1.15; }
+    .stat-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--sand); border-radius: var(--radius);
+      padding: 20px; margin-bottom: 18px; box-shadow: var(--shadow);
+    }
+    .card h2 { margin: 0 0 14px; font-size: 17px; color: var(--sage-dark); display: flex; align-items: center; gap: 8px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input, select, textarea {
+      font-family: inherit; font-size: 14px; padding: 10px 13px;
+      border: 1px solid #D8CFC3; border-radius: 12px; background: var(--paper); color: var(--ink);
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--sage); border-color: transparent; }
+    .grow { flex: 1; min-width: 180px; }
+
+    .btn {
+      border: none; border-radius: 11px; padding: 10px 16px; font-size: 14px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: .15s;
+    }
+    .btn-primary { background: var(--sage); color: #fff; }
+    .btn-primary:hover { background: var(--sage-dark); }
+    .btn-clay { background: var(--clay); color: #fff; }
+    .btn-slate { background: var(--slate); color: #fff; }
+    .btn-ghost { background: #EFEAE1; color: var(--ink); }
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 9px; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .books-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .book-card {
+      background: var(--paper); border: 1px solid var(--sand); border-radius: 14px;
+      padding: 14px; display: flex; gap: 14px; transition: transform .15s;
+    }
+    .book-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.06); }
+    .book-cover {
+      width: 64px; height: 90px; border-radius: 8px; object-fit: cover;
+      background: #E7E0D5; flex-shrink: 0; display: grid; place-items: center; font-size: 24px; color: var(--muted);
+    }
+    .book-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .book-title { font-weight: 700; font-size: 15px; margin-bottom: 4px; line-height: 1.35; }
+    .book-meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 8px; }
+    .tag { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 700; margin-bottom: 2px; }
+    .tag-ok { background: var(--sage-soft); color: var(--sage-dark); }
+    .tag-new { background: var(--clay-soft); color: #8C4D3B; }
+    .tag-online { background: var(--slate-soft); color: #425873; }
+    .tag-energy { background: var(--gold-soft); color: #926619; }
+    .alert-warn { background: #FFF7E6; border: 1px solid #EBD19E; color: #7C550E; padding: 14px; border-radius: 12px; font-size: 14px; }
+
+    #qr-reader { width: 100%; max-width: 440px; margin: 14px auto 0; border-radius: 12px; overflow: hidden; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* 可打字 A4 稿紙 */
+    .paper-sheet {
+      background: #fff; border: 1px solid #D3C9BC; padding: 24px; border-radius: 10px;
+      max-width: 780px; margin: 0 auto; box-shadow: var(--shadow); cursor: text;
+    }
+    .paper-header {
+      border-bottom: 2px solid var(--grid-color, #6C8476); padding-bottom: 10px; margin-bottom: 12px;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 14px;
+    }
+    .paper-prompts {
+      background: #FAF8F4; border-left: 4px solid var(--grid-color, #6C8476);
+      padding: 10px 14px; margin-bottom: 14px; font-size: 12px; color: #555; line-height: 1.6;
+    }
+    .grid-wrap {
+      display: grid; grid-template-columns: repeat(20, 1fr);
+      border-top: 1.5px solid var(--grid-color, #6C8476);
+      border-left: 1.5px solid var(--grid-color, #6C8476);
+    }
+    .grid-cell {
+      aspect-ratio: 1 / 1;
+      border-right: 1px solid var(--grid-color, #6C8476);
+      border-bottom: 1px solid var(--grid-color, #6C8476);
+      position: relative;
+      display: flex; align-items: center; justify-content: center;
+      font-family: "BiauKai", "DFKai-SB", "標楷體", "Noto Serif TC", serif;
+      font-size: clamp(11px, 2vw, 20px);
+      color: #1F1D1A;
+      line-height: 1;
+      overflow: hidden;
+    }
+    .grid-cell::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background-image: linear-gradient(to right, transparent 49%, rgba(0,0,0,.05) 50%, transparent 51%),
+                        linear-gradient(to bottom, transparent 49%, rgba(0,0,0,.05) 50%, transparent 51%);
+    }
+
+    .score-pill { width: 68px; height: 68px; border-radius: 50%; background: var(--sage); color: #fff; font-size: 26px; font-weight: 800; display: grid; place-items: center; flex-shrink: 0; }
+    .magic-box { background: var(--sage-soft); border-radius: 12px; padding: 14px; margin-top: 12px; font-size: 14px; line-height: 1.6; }
+
+    /* 輕量提示與內建對話框（取代瀏覽器原生 prompt / confirm） */
+    .toast {
+      position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+      background: #2F2C28; color: #fff; padding: 10px 18px; border-radius: 99px;
+      font-size: 13px; z-index: 9800; display: none; box-shadow: 0 6px 18px rgba(0,0,0,.22);
+      white-space: nowrap;
+    }
+    .modal-mask {
+      position: fixed; inset: 0; z-index: 9700;
+      background: rgba(25, 23, 20, .45); backdrop-filter: blur(3px);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-mask.show { display: flex; }
+    .modal-card {
+      background: var(--card); border: 1px solid var(--sand); border-radius: 18px;
+      width: 100%; max-width: 380px; padding: 20px; box-shadow: 0 18px 40px rgba(0,0,0,.22);
+    }
+    .modal-card h3 { margin: 0 0 8px; font-size: 17px; color: var(--sage-dark); }
+    .modal-card p { margin: 0 0 14px; font-size: 14px; color: var(--muted); line-height: 1.5; }
+
+    @media (max-width: 960px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 899px) {
+      .sidebar { display: none; }
+      .mobile-header { display: flex; }
+      .mobile-nav { display: grid; }
+      .main { padding: 16px 14px calc(88px + env(safe-area-inset-bottom)); }
+    }
+    @media (max-width: 640px) {
+      .books-grid { grid-template-columns: 1fr; }
+      .card { padding: 15px; }
+      .paper-sheet { padding: 14px; }
+    }
+    @media print {
+      body { background: #fff; }
+      .sidebar, .mobile-header, .mobile-nav, .no-print, .modal-mask, .toast { display: none !important; }
+      .main { padding: 0; max-width: 100%; }
+      .card { border: none; box-shadow: none; padding: 0; }
+      .paper-sheet { border: none; box-shadow: none; padding: 0; max-width: 100%; }
+      .grid-cell { font-size: 16pt; }
+    }
+  </style>
+</head>
+<body data-dock-page="booker">
+  <div class="toast" id="toast"></div>
+
+  <!-- 內建對話框：快速加入已讀並填寫布可能量 -->
+  <div class="modal-mask no-print" id="energyModal">
+    <div class="modal-card">
+      <h3>⚡ 加入已讀書單</h3>
+      <p id="energyModalDesc">請問通過測驗獲得多少布可能量？</p>
+      <input id="energyModalInput" type="number" min="0" value="20" style="width:100%; margin-bottom:10px;" placeholder="輸入能量數值（未測驗可填 0）">
+      <div class="row" style="margin-bottom:16px;">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('energyModalInput').value=0">0</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('energyModalInput').value=1">⚡ 1</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('energyModalInput').value=20">⚡ 20</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('energyModalInput').value=60">⚡ 60</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('energyModalInput').value=100">⚡ 100</button>
+      </div>
+      <div class="row" style="justify-content:flex-end;">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="closeEnergyModal()">取消</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="confirmEnergyModal()">確定加入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 內建對話框：通用確認（取代 confirm） -->
+  <div class="modal-mask no-print" id="confirmModal">
+    <div class="modal-card">
+      <h3 id="confirmModalTitle">確認操作</h3>
+      <p id="confirmModalDesc"></p>
+      <div class="row" style="justify-content:flex-end;">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="closeConfirmModal()">取消</button>
+        <button type="button" class="btn btn-clay btn-sm" id="confirmModalOk">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 手機/平板頂部列 -->
+  <header class="mobile-header no-print">
+    <h1>🪐 布可星球・閱讀探險誌</h1>
+    <span class="pill-stat" id="mStats">載入中...</span>
+  </header>
+
+  <!-- 手機/平板頂部分頁列（與底部共用 Dock 完美錯開） -->
+  <nav class="mobile-nav no-print">
+    <button class="active" data-tab="explore" onclick="switchTab('explore')">🔍 查書推薦</button>
+    <button data-tab="list" onclick="switchTab('list')">📚 已讀書單</button>
+    <button data-tab="write" onclick="switchTab('write')">📝 心得寫作</button>
+  </nav>
+
+  <div class="app-shell">
+    <!-- 電腦版左側導覽 -->
+    <aside class="sidebar no-print">
+      <div class="brand">
+        <h1>🪐 布可星球</h1>
+        <p>Matthew 的閱讀探險誌</p>
+      </div>
+      <button class="side-btn active" data-tab="explore" onclick="switchTab('explore')">🔍 查書與推薦</button>
+      <button class="side-btn" data-tab="list" onclick="switchTab('list')">📚 已讀書單紀錄</button>
+      <button class="side-btn" data-tab="write" onclick="switchTab('write')">📝 稿紙與 AI 批改</button>
+      <div class="side-footer" id="dStats">資料同步中...</div>
+    </aside>
+
+    <main class="main">
+      <!-- 四格儀表板 -->
+      <div class="stats-grid no-print">
+        <div class="stat-card">
+          <div class="stat-ico" style="background:var(--gold-soft);">⚡</div>
+          <div><div class="stat-num" id="stEnergy">0</div><div class="stat-lbl">累計布可能量</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-ico" style="background:var(--sage-soft);">📖</div>
+          <div><div class="stat-num" id="stRead">0 本</div><div class="stat-lbl">Matthew 已讀本數</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-ico" style="background:var(--clay-soft);">✍️</div>
+          <div><div class="stat-num" id="stEssay">0 篇</div><div class="stat-lbl">AI 批改心得</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-ico" style="background:var(--slate-soft);">🪐</div>
+          <div><div class="stat-num" id="stBooker">線上直查</div><div class="stat-lbl">書庫比對狀態</div></div>
+        </div>
+      </div>
+
+      <!-- TAB 1: 查書與推薦 -->
+      <section id="tab-explore" class="tab-pane active">
+        <div class="card">
+          <h2>🔍 台南市圖 ISBN 掃碼 ＆ 線上查書</h2>
+          <div class="row" style="margin-bottom:12px;">
+            <input id="qInput" class="grow" placeholder="輸入書名（如：我爸爸的工作是大壞蛋）、作者或 978 開頭 ISBN..." onkeydown="if(event.key==='Enter') doLookup()">
+            <button class="btn btn-primary" onclick="doLookup()">搜尋書籍</button>
+          </div>
+          <div class="row">
+            <button class="btn btn-slate btn-sm" id="btnCam" onclick="toggleCamera()">📷 開啟鏡頭掃碼</button>
+            <label class="btn btn-ghost btn-sm" style="cursor:pointer;">
+              🖼️ 拍條碼照片辨識
+              <input type="file" accept="image/*" capture="environment" style="display:none" onchange="scanBarcodeFile(this)">
+            </label>
+            <button class="btn btn-ghost btn-sm" onclick="openBookerWeb()">🌐 前往 bookerlibrary.com</button>
+          </div>
+          <div id="qr-reader" style="display:none;"></div>
+          <div id="qr-file-temp" style="display:none;"></div>
+        </div>
+
+        <div id="lookupResult"></div>
+
+        <div class="card">
+          <h2>✨ 依喜好推薦未讀好書</h2>
+          <div class="row" style="margin-bottom:14px;">
+            <select id="recStage"></select>
+            <select id="recDomain"></select>
+            <button class="btn btn-primary" onclick="loadRecs(false)">🎲 隨機推薦</button>
+            <button class="btn btn-clay" onclick="loadRecs(true)">✨ AI 故事亮點推薦</button>
+          </div>
+          <div id="recBox" class="books-grid">
+            <p style="color:var(--muted);font-size:14px;grid-column:1/-1;">選擇學習階段與喜好主題，點擊「AI 故事亮點推薦」挑出下一本布可好書！</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: 已讀書單 -->
+      <section id="tab-list" class="tab-pane">
+        <div class="card">
+          <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+            <h2 style="margin:0;">📚 Matthew 的已讀書單</h2>
+            <button class="btn btn-primary btn-sm" onclick="toggleAddForm()">＋ 手動新增</button>
+          </div>
+
+          <div id="addForm" style="display:none; border-top:1px solid var(--sand); padding-top:14px; margin-bottom:14px;">
+            <div class="row" style="margin-bottom:8px;">
+              <input id="fTitle" class="grow" placeholder="書名（必填）">
+              <input id="fAuthor" placeholder="作者" style="width:150px;">
+              <input id="fIsbn" placeholder="ISBN (選填)" style="width:155px;">
+            </div>
+            <div class="row" style="margin-bottom:10px;">
+              <select id="fStage"></select>
+              <select id="fDomain"></select>
+              <select id="fRating">
+                <option value="5">⭐⭐⭐⭐⭐ 超喜歡</option>
+                <option value="4">⭐⭐⭐⭐ 很好看</option>
+                <option value="3">⭐⭐⭐ 還不錯</option>
+                <option value="2">⭐⭐ 普通</option>
+                <option value="1">⭐ 不太喜歡</option>
+              </select>
+              <input id="fEnergy" type="number" min="0" placeholder="⚡ 獲得能量 (如 20)" style="width:165px;">
+            </div>
+            <div class="row" style="margin-bottom:10px;">
+              <span style="font-size:12px;color:var(--muted);">快速填入能量：</span>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('fEnergy').value=1">⚡ 1</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('fEnergy').value=20">⚡ 20</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('fEnergy').value=60">⚡ 60</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('fEnergy').value=100">⚡ 100</button>
+            </div>
+            <div class="row">
+              <button class="btn btn-primary btn-sm" onclick="saveManualRecord()">儲存到《3C記錄V33》</button>
+              <button class="btn btn-ghost btn-sm" onclick="toggleAddForm()">取消</button>
+            </div>
+          </div>
+
+          <input id="listFilter" style="width:100%; margin-bottom:14px;" placeholder="篩選已讀書名或作者..." oninput="renderRecords()">
+          <div id="recordsBox" class="books-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: 心得寫作 & AI 批改 -->
+      <section id="tab-write" class="tab-pane">
+        <div class="row no-print" style="margin-bottom:14px;">
+          <button class="btn btn-primary btn-sm" id="subPaperBtn" onclick="switchWriteMode('paper')">📄 可打字 A4 稿紙</button>
+          <button class="btn btn-ghost btn-sm" id="subGradeBtn" onclick="switchWriteMode('grade')">🤖 拍照 / 文字 AI 批改</button>
+        </div>
+
+        <div id="mode-paper">
+          <div class="card no-print">
+            <h2>📄 紙本風格心得稿紙（可列印手寫，也可直接打字填入）</h2>
+            <div class="row" style="margin-bottom:10px;">
+              <input id="pTitle" class="grow" placeholder="輸入書名（將印在稿紙抬頭）" oninput="updatePaper()">
+              <input id="pAuthor" placeholder="作者" style="width:140px;" oninput="updatePaper()">
+              <select id="pCells" onchange="updatePaper()">
+                <option value="200">200 字格（10行）</option>
+                <option value="300" selected>300 字格（15行）</option>
+                <option value="400">400 字格（20行）</option>
+              </select>
+              <select id="pColor" onchange="updatePaper()">
+                <option value="#6C8476">莫蘭迪綠</option>
+                <option value="#B87B69">暖陶紅</option>
+                <option value="#75869C">霧灰藍</option>
+              </select>
+            </div>
+            <textarea id="pText" rows="4" style="width:100%; margin-bottom:10px;" placeholder="在這裡打字，文字會自動一格一格填入下方稿紙！按 Enter 會自動換行（若要印空白稿紙手寫，這裡保持空白即可）..." oninput="updatePaper()"></textarea>
+            <div class="row" style="justify-content:space-between;">
+              <div class="row">
+                <button class="btn btn-primary btn-sm" onclick="window.print()">🖨️ 列印 A4 稿紙</button>
+                <button class="btn btn-clay btn-sm" onclick="sendPaperToGrade()">🚀 直接送 AI 批改</button>
+                <button class="btn btn-ghost btn-sm" onclick="insertIndent()">↵ 段落空兩格</button>
+                <button class="btn btn-ghost btn-sm" onclick="clearPaperText()">🧹 清空文字</button>
+              </div>
+              <span id="pCount" style="font-size:12px; color:var(--muted); font-weight:600;">目前字數：0 字</span>
+            </div>
+          </div>
+
+          <div class="paper-sheet" id="paperSheet" onclick="document.getElementById('pText').focus()">
+            <div class="paper-header">
+              <div><strong>書名：</strong><span id="outTitle">＿＿＿＿＿＿＿＿＿＿</span>　<strong>作者：</strong><span id="outAuthor">＿＿＿＿</span></div>
+              <div><strong>日期：</strong><span id="outDate"></span>　<strong>喜愛度：</strong>☆ ☆ ☆ ☆ ☆</div>
+            </div>
+            <div class="paper-prompts">
+              <strong>💡 寫作小錦囊：</strong>
+              ① 這本書裡發生了什麼最精彩或最誇張的事？　② 你最喜歡（或最討厭）哪個角色？為什麼？　③ 如果你是主角，你會怎麼做？
+            </div>
+            <div class="grid-wrap" id="gridWrap"></div>
+          </div>
+        </div>
+
+        <div id="mode-grade" style="display:none;">
+          <div class="card">
+            <h2>🤖 心得批改（可打字 Key-in 或拍照上傳）</h2>
+            <div class="row" style="margin-bottom:10px;">
+              <input id="gTitle" class="grow" placeholder="這篇心得的書名（必填）">
+              <input id="gAuthor" placeholder="作者（選填）" style="width:140px;">
+              <input id="gEnergy" type="number" min="0" placeholder="⚡ 獲得能量" style="width:130px;">
+              <select id="gRating">
+                <option value="5">⭐⭐⭐⭐⭐</option>
+                <option value="4">⭐⭐⭐⭐</option>
+                <option value="3">⭐⭐⭐</option>
+              </select>
+            </div>
+            <textarea id="gText" rows="5" style="width:100%; margin-bottom:10px;" placeholder="可以直接在這裡打字輸入心得（若改用拍照手寫稿紙，這裡可留空）..." oninput="checkGradeReady()"></textarea>
+            <div class="row" style="margin-bottom:12px;">
+              <label class="btn btn-slate" style="cursor:pointer;">
+                📷 拍照／選擇手寫稿紙
+                <input type="file" id="essayFile" accept="image/*" capture="environment" style="display:none" onchange="previewEssay(this)">
+              </label>
+              <button class="btn btn-clay" id="btnGrade" onclick="submitGrade()" disabled>🚀 開始 AI 批改</button>
+            </div>
+            <img id="essayPreview" style="max-width:100%; max-height:280px; border-radius:12px; display:none; border:1px solid var(--sand);">
+          </div>
+          <div id="gradeResult"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    var STATE = { records: [], totalEnergy: 0, bookCount: 0, stages: [], domains: [], hasApiKey: false };
+    var qrScanner = null, camActive = false, essayBase64 = '', essayMime = 'image/jpeg';
+    var LAST_SEARCH_BOOKS = [], LAST_REC_BOOKS = [];
+    var PENDING_ADD_BOOK = null;
+    var PENDING_CONFIRM_FN = null;
+
+    function toast(msg) {
+      var el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._t);
+      el._t = setTimeout(function() { el.style.display = 'none'; }, 2800);
+    }
+
+    /* ===== 內建對話框控制 ===== */
+    function openEnergyModal(book) {
+      PENDING_ADD_BOOK = book;
+      document.getElementById('energyModalDesc').textContent = '加入《' + book.title + '》到已讀書單！請問通過測驗獲得多少「布可能量」？';
+      document.getElementById('energyModalInput').value = '20';
+      document.getElementById('energyModal').classList.add('show');
+    }
+    function closeEnergyModal() {
+      PENDING_ADD_BOOK = null;
+      document.getElementById('energyModal').classList.remove('show');
+    }
+    function confirmEnergyModal() {
+      var b = PENDING_ADD_BOOK;
+      if (!b) return;
+      var energy = Number(document.getElementById('energyModalInput').value) || 0;
+      closeEnergyModal();
+      toast('儲存中...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          STATE.records = res.records;
+          STATE.totalEnergy = res.totalEnergy;
+          refreshStats();
+          renderRecords();
+          if (document.getElementById('qInput').value.trim()) doLookup();
+          toast('已加入已讀書單（⚡ +' + energy + ' 能量）！');
+        })
+        .withFailureHandler(function(err) { toast('儲存失敗：' + (err.message || err)); })
+        .booker_saveRecord({
+          title: b.title, author: b.author || '', isbn: b.isbn || '',
+          stage: b.stage || '', domain: b.domain || '',
+          isBooker: (b.isBooker === '是' || b.source === 'SHEET') ? '是' : '否',
+          rating: 5, energy: energy
+        });
+    }
+
+    function openConfirmModal(title, desc, onOk) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalDesc').textContent = desc;
+      PENDING_CONFIRM_FN = onOk;
+      document.getElementById('confirmModal').classList.add('show');
+    }
+    function closeConfirmModal() {
+      PENDING_CONFIRM_FN = null;
+      document.getElementById('confirmModal').classList.remove('show');
+    }
+    document.getElementById('confirmModalOk').addEventListener('click', function() {
+      var fn = PENDING_CONFIRM_FN;
+      closeConfirmModal();
+      if (typeof fn === 'function') fn();
+    });
+
+    function switchTab(id) {
+      document.querySelectorAll('.tab-pane').forEach(function(p) { p.classList.remove('active'); });
+      document.getElementById('tab-' + id).classList.add('active');
+      document.querySelectorAll('[data-tab]').forEach(function(b) {
+        b.classList.toggle('active', b.getAttribute('data-tab') === id);
+      });
+      if (id !== 'explore' && camActive) stopCamera();
+    }
+
+    function switchWriteMode(mode) {
+      document.getElementById('mode-paper').style.display = mode === 'paper' ? 'block' : 'none';
+      document.getElementById('mode-grade').style.display = mode === 'grade' ? 'block' : 'none';
+      document.getElementById('subPaperBtn').className = 'btn btn-sm ' + (mode === 'paper' ? 'btn-primary' : 'btn-ghost');
+      document.getElementById('subGradeBtn').className = 'btn btn-sm ' + (mode === 'grade' ? 'btn-primary' : 'btn-ghost');
+    }
+
+    function refreshStats() {
+      var readN = STATE.records.length;
+      var essayN = STATE.records.filter(function(r) { return r.score !== null && Number(r.score) > 0; }).length;
+      var energy = STATE.totalEnergy || STATE.records.reduce(function(s, r) { return s + (Number(r.energy) || 0); }, 0);
+      document.getElementById('stEnergy').textContent = energy.toLocaleString();
+      document.getElementById('stRead').textContent = readN + ' 本';
+      document.getElementById('stEssay').textContent = essayN + ' 篇';
+      document.getElementById('stBooker').textContent = STATE.bookCount > 0 ? (STATE.bookCount.toLocaleString() + ' 本書庫') : '線上直查';
+      document.getElementById('mStats').textContent = '⚡' + energy.toLocaleString() + '｜已讀 ' + readN + ' 本';
+      document.getElementById('dStats').innerHTML = '⚡ 總能量：<strong>' + energy.toLocaleString() + '</strong><br>📖 已讀：' + readN + ' 本';
+    }
+
+    function populateFilters() {
+      var stagesOpt = (STATE.stages || []).map(function(s) { return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join('');
+      var domainsOpt = (STATE.domains || []).map(function(d) { return '<option value="' + esc(d) + '">' + esc(d) + '</option>'; }).join('');
+      document.getElementById('recStage').innerHTML = '<option value="ALL">全部學習階段</option>' + stagesOpt;
+      document.getElementById('recDomain').innerHTML = '<option value="AUTO">🎯 依 Matthew 喜好自動挑</option><option value="ALL">全部領域主題</option>' + domainsOpt;
+      document.getElementById('fStage').innerHTML = '<option value="">學習階段（選填）</option>' + stagesOpt;
+      document.getElementById('fDomain').innerHTML = '<option value="">領域主題（選填）</option>' + domainsOpt;
+    }
+
+    window.addEventListener('load', function() {
+      document.getElementById('outDate').textContent = new Date().toISOString().slice(0, 10);
+      updatePaper();
+      if (typeof google === 'undefined' || !google.script) {
+        document.getElementById('dStats').textContent = '預覽模式（未連線試算表）';
+        document.getElementById('mStats').textContent = '預覽模式';
+        return;
+      }
+      google.script.run
+        .withSuccessHandler(function(res) {
+          STATE = res || STATE;
+          refreshStats();
+          populateFilters();
+          renderRecords();
+        })
+        .withFailureHandler(function(err) {
+          var msg = '同步失敗：' + (err && err.message ? err.message : err);
+          document.getElementById('dStats').textContent = msg;
+          document.getElementById('mStats').textContent = '同步失敗';
+          toast(msg);
+        })
+        .booker_getInitData();
+    });
+
+    /* ===== 掃碼與查書 ===== */
+    function toggleCamera() {
+      if (camActive) return stopCamera();
+      var box = document.getElementById('qr-reader');
+      box.style.display = 'block';
+      qrScanner = new Html5Qrcode('qr-reader');
+      qrScanner.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 260, height: 120 } },
+        function(code) { document.getElementById('qInput').value = code; stopCamera(); toast('掃描成功：' + code); doLookup(); },
+        function() {}
+      ).then(function() {
+        camActive = true;
+        document.getElementById('btnCam').textContent = '⏹ 關閉鏡頭';
+      }).catch(function() {
+        box.style.display = 'none';
+        toast('無法開啟鏡頭，請改用「拍條碼照片辨識」');
+      });
+    }
+
+    function stopCamera() {
+      if (qrScanner && camActive) qrScanner.stop().then(function() { qrScanner.clear(); }).catch(function() {});
+      camActive = false;
+      document.getElementById('qr-reader').style.display = 'none';
+      document.getElementById('btnCam').textContent = '📷 開啟鏡頭掃碼';
+    }
+
+    function scanBarcodeFile(input) {
+      var file = input.files[0];
+      if (!file) return;
+      toast('正在辨識條碼...');
+      new Html5Qrcode('qr-file-temp').scanFile(file, false)
+        .then(function(code) { document.getElementById('qInput').value = code; toast('辨識成功：' + code); doLookup(); })
+        .catch(function() { toast('找不到條碼，請對準 978 開頭的 ISBN 重拍'); });
+      input.value = '';
+    }
+
+    function openBookerWeb() {
+      var q = document.getElementById('qInput').value.trim();
+      window.open('https://bookerlibrary.com/' + (q ? '?q=' + encodeURIComponent(q) : ''), '_blank');
+    }
+
+    function renderBookCard(b, isOnline, idx, listType) {
+      var coverHtml = b.cover ? '<img class="book-cover" src="' + esc(b.cover) + '" alt="封面">' : '<div class="book-cover">📘</div>';
+      var bookerBadge = (!isOnline || b.isBooker === '是') ? '<span class="tag tag-ok">🪐 布可</span> ' : '';
+      var readBadge = b.isRead ? '<span class="tag tag-online">✅ 已讀過' + (b.readDate ? '（' + esc(b.readDate) + '）' : '') + '</span> ' : '';
+      var energyBadge = b.isRead ? '<span class="tag tag-energy">⚡ 能量 ' + (Number(b.readEnergy) || 0) + '</span>' : '';
+      var badgesHtml = (bookerBadge || readBadge || energyBadge) ? '<div style="margin-bottom:4px;">' + bookerBadge + readBadge + energyBadge + '</div>' : '';
+      return '<div class="book-card">' + coverHtml + '<div class="book-body">' +
+        badgesHtml +
+        '<div class="book-title">' + esc(b.title) + '</div>' +
+        '<div class="book-meta">' +
+          (b.author ? '<span>✍️ ' + esc(b.author) + '</span>' : '') +
+          (b.publisher ? '<span>🏢 ' + esc(b.publisher) + '</span>' : '') +
+          (b.isbn ? '<span>ISBN: ' + esc(b.isbn) + '</span>' : '') +
+          (b.stage ? '<span>' + esc(b.stage) + '</span>' : '') +
+        '</div>' +
+        '<div class="row" style="margin-top:auto;">' +
+          (!b.isRead ? '<button class="btn btn-primary btn-sm" onclick="quickAddByIndex(\'' + listType + '\',' + idx + ')">＋ 加入已讀</button>' : '') +
+          '<button class="btn btn-ghost btn-sm" onclick="prepWriteByIndex(\'' + listType + '\',' + idx + ')">📝 寫心得</button>' +
+          '<button class="btn btn-ghost btn-sm" onclick="window.open(\'https://bookerlibrary.com/?q=' + encodeURIComponent(b.title) + '\',\'_blank\')">🪐 查布可</button>' +
+          '<button class="btn btn-ghost btn-sm" onclick="window.open(\'https://lib.tnml.tn.edu.tw/webpac/search.cfm?m=ss&k0=' + encodeURIComponent(b.title) + '&t0=k\',\'_blank\')">🏛️ 市圖館藏</button>' +
+        '</div></div></div>';
+    }
+
+    function doLookup() {
+      var q = document.getElementById('qInput').value.trim();
+      if (!q) return toast('請先輸入書名或掃描條碼');
+      var box = document.getElementById('lookupResult');
+      box.innerHTML = '<div class="card">🔍 正在查詢試算表與線上書目...</div>';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res.status === 'LIBRARY_BARCODE') {
+            box.innerHTML = '<div class="alert-warn" style="margin-bottom:18px;">⚠️ ' + esc(res.message) + '</div>';
+            return;
+          }
+          if (res.localMatches && res.localMatches.length > 0) {
+            LAST_SEARCH_BOOKS = res.localMatches;
+            box.innerHTML = '<div class="card"><h2>🪐 布可書庫比對結果（' + res.localMatches.length + ' 筆）</h2><div class="books-grid">' +
+              res.localMatches.map(function(b, i) { return renderBookCard(b, false, i, 'search'); }).join('') + '</div></div>';
+          } else if (res.onlineMatches && res.onlineMatches.length > 0) {
+            LAST_SEARCH_BOOKS = res.onlineMatches;
+            box.innerHTML = '<div class="card"><h2>🌐 線上書目查詢結果（' + res.onlineMatches.length + ' 筆）</h2><div class="books-grid">' +
+              res.onlineMatches.map(function(b, i) { return renderBookCard(b, true, i, 'search'); }).join('') + '</div></div>';
+          } else {
+            box.innerHTML = '<div class="card"><p style="margin-top:0;">查無「<strong>' + esc(res.query) + '</strong>」的書目資料。</p>' +
+              (res.directRead ? '<p><span class="tag tag-ok">✅ 已讀過' + (res.directRead.date ? '（' + esc(res.directRead.date) + '）' : '') + '</span> <span class="tag tag-energy">⚡ 能量 ' + (Number(res.directRead.energy) || 0) + '</span></p>' : '') +
+              '<div class="row"><button class="btn btn-slate btn-sm" onclick="openBookerWeb()">🌐 去 bookerlibrary.com 查詢</button>' +
+              '<button class="btn btn-ghost btn-sm" onclick="prefillAdd()">＋ 手動加入已讀</button></div></div>';
+          }
+        })
+        .withFailureHandler(function(err) { box.innerHTML = '<div class="alert-warn">查詢失敗：' + esc(err.message) + '</div>'; })
+        .booker_lookupBook(q);
+    }
+
+    function quickAddByIndex(listType, idx) {
+      var b = (listType === 'rec' ? LAST_REC_BOOKS : LAST_SEARCH_BOOKS)[idx];
+      if (!b) return;
+      openEnergyModal(b);
+    }
+
+    function prepWriteByIndex(listType, idx) {
+      var b = (listType === 'rec' ? LAST_REC_BOOKS : (listType === 'record' ? STATE.records : LAST_SEARCH_BOOKS))[idx];
+      if (!b) return;
+      prepWrite(b.title || '', b.author || '');
+    }
+
+    function prefillAdd() {
+      var q = document.getElementById('qInput').value.trim();
+      switchTab('list');
+      document.getElementById('addForm').style.display = 'block';
+      if (/^[0-9\-]+$/.test(q)) document.getElementById('fIsbn').value = q;
+      else document.getElementById('fTitle').value = q;
+    }
+
+    /* ===== 智慧推薦 ===== */
+    function loadRecs(useAI) {
+      var box = document.getElementById('recBox');
+      box.innerHTML = '<p style="grid-column:1/-1;">' + (useAI ? '✨ AI 正在挑選書單並撰寫故事亮點...' : '🎲 正在篩選未讀好書...') + '</p>';
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (!res.ok) { box.innerHTML = '<div class="alert-warn" style="grid-column:1/-1;">' + esc(res.message) + '</div>'; return; }
+          if (!res.items || res.items.length === 0) { box.innerHTML = '<p style="grid-column:1/-1;">' + esc(res.message) + '</p>'; return; }
+          LAST_REC_BOOKS = res.items;
+          box.innerHTML = res.items.map(function(b, i) {
+            var bookerTag = b.isBooker === '是' ? '<div style="margin-bottom:4px;"><span class="tag tag-ok">🪐 布可</span></div>' : '';
+            return '<div class="book-card"><div class="book-body">' +
+              bookerTag +
+              '<div class="book-title">🌟 ' + esc(b.title) + '</div>' +
+              '<div class="book-meta"><span>作者：' + esc(b.author || '-') + '</span><span>' + esc(b.stage || '推薦') + '</span><span>' + esc(b.domain || '') + '</span></div>' +
+              '<p style="font-size:13px; margin:4px 0 10px; color:#4A453E; line-height:1.5;">💡 ' + esc(b.hook) + '</p>' +
+              '<div class="row" style="margin-top:auto;">' +
+                '<button class="btn btn-primary btn-sm" onclick="quickAddByIndex(\'rec\',' + i + ')">＋ 加入已讀</button>' +
+                '<button class="btn btn-slate btn-sm" onclick="window.open(\'https://lib.tnml.tn.edu.tw/webpac/search.cfm?m=ss&k0=' + encodeURIComponent(b.title) + '&t0=k\',\'_blank\')">🏛️ 查市圖</button>' +
+                '<button class="btn btn-ghost btn-sm" onclick="window.open(\'https://bookerlibrary.com/?q=' + encodeURIComponent(b.title) + '\',\'_blank\')">🪐 查布可</button>' +
+              '</div></div></div>';
+          }).join('');
+        })
+        .withFailureHandler(function(err) { box.innerHTML = '<div class="alert-warn" style="grid-column:1/-1;">' + esc(err.message) + '</div>'; })
+        .booker_getRecommendations(document.getElementById('recStage').value, document.getElementById('recDomain').value, useAI);
+    }
+
+    /* ===== 已讀書單 ===== */
+    function toggleAddForm() {
+      var f = document.getElementById('addForm');
+      f.style.display = f.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function saveManualRecord() {
+      var title = document.getElementById('fTitle').value.trim();
+      if (!title) return toast('請填寫書名');
+      var energy = Number(document.getElementById('fEnergy').value) || 0;
+      toast('儲存中...');
+      google.script.run.withSuccessHandler(function(res) {
+        STATE.records = res.records; STATE.totalEnergy = res.totalEnergy;
+        refreshStats(); renderRecords(); toggleAddForm();
+        ['fTitle','fAuthor','fIsbn','fEnergy'].forEach(function(id) { document.getElementById(id).value = ''; });
+        toast('已儲存到試算表（⚡ +' + energy + ' 能量）！');
+      }).booker_saveRecord({
+        title: title,
+        author: document.getElementById('fAuthor').value.trim(),
+        isbn: document.getElementById('fIsbn').value.trim(),
+        stage: document.getElementById('fStage').value,
+        domain: document.getElementById('fDomain').value,
+        rating: Number(document.getElementById('fRating').value),
+        energy: energy,
+        isBooker: '是'
+      });
+    }
+
+    function renderRecords() {
+      var kw = (document.getElementById('listFilter').value || '').trim().toLowerCase();
+      var box = document.getElementById('recordsBox');
+      var html = [];
+      STATE.records.forEach(function(r, idx) {
+        if (kw && r.title.toLowerCase().indexOf(kw) === -1 && r.author.toLowerCase().indexOf(kw) === -1) return;
+        html.push(
+          '<div class="book-card"><div class="book-body">' +
+          '<div class="row" style="justify-content:space-between; margin-bottom:4px;">' +
+            '<div class="book-title">' + esc(r.title) + '</div>' +
+            '<div>' + (r.energy > 0 ? '<span class="tag tag-energy">⚡ ' + r.energy + '</span> ' : '') +
+            (r.rating > 0 ? '<span style="font-size:12px;">' + '⭐'.repeat(r.rating) + '</span>' : '') + '</div>' +
+          '</div>' +
+          '<div class="book-meta">' +
+            (r.date ? '<span>📅 ' + esc(r.date) + '</span>' : '') +
+            (r.author ? '<span>✍️ ' + esc(r.author) + '</span>' : '') +
+            (r.isBooker === '是' ? '<span class="tag tag-ok">🪐 布可</span>' : '') +
+            (r.stage ? '<span class="tag tag-online">' + esc(r.stage) + '</span>' : '') +
+            (r.score ? '<span class="tag tag-new">AI心得 ' + r.score + '分</span>' : '') +
+          '</div>' +
+          '<div class="row" style="margin-top:auto;">' +
+            '<button class="btn btn-ghost btn-sm" onclick="prepWriteByIndex(\'record\',' + idx + ')">📝 寫心得 / 批改</button>' +
+            '<button class="btn btn-ghost btn-sm" onclick="delRecord(' + idx + ')">🗑️ 刪除</button>' +
+          '</div></div></div>'
+        );
+      });
+      box.innerHTML = html.length ? html.join('') : '<p style="color:var(--muted);font-size:14px;grid-column:1/-1;">目前尚無符合的閱讀紀錄。</p>';
+    }
+
+    function delRecord(idx) {
+      var r = STATE.records[idx];
+      if (!r) return;
+      openConfirmModal('🗑️ 刪除閱讀紀錄', '確定要刪除《' + r.title + '》的閱讀紀錄嗎？刪除後無法復原。', function() {
+        google.script.run.withSuccessHandler(function(res) {
+          STATE.records = res.records; STATE.totalEnergy = res.totalEnergy;
+          refreshStats(); renderRecords(); toast('已刪除');
+        }).booker_deleteRecord(r.id, r.rowNum);
+      });
+    }
+
+    /* ===== 可打字稿紙邏輯 ===== */
+    function prepWrite(title, author) {
+      switchTab('write');
+      document.getElementById('pTitle').value = title;
+      document.getElementById('gTitle').value = title;
+      document.getElementById('pAuthor').value = author;
+      document.getElementById('gAuthor').value = author;
+      updatePaper();
+    }
+
+    function insertIndent() {
+      var ta = document.getElementById('pText');
+      var pos = ta.selectionStart || ta.value.length;
+      var before = ta.value.slice(0, pos);
+      var after = ta.value.slice(pos);
+      var prefix = (before.length > 0 && !before.endsWith('\n')) ? '\n　　' : '　　';
+      ta.value = before + prefix + after;
+      ta.focus();
+      updatePaper();
+    }
+
+    function clearPaperText() {
+      if (!document.getElementById('pText').value) return;
+      openConfirmModal('🧹 清空稿紙文字', '確定要清空目前稿紙上已輸入的文字嗎？', function() {
+        document.getElementById('pText').value = '';
+        updatePaper();
+      });
+    }
+
+    function updatePaper() {
+      var t = document.getElementById('pTitle').value.trim();
+      var a = document.getElementById('pAuthor').value.trim();
+      var minCells = Number(document.getElementById('pCells').value) || 300;
+      var c = document.getElementById('pColor').value;
+      var rawText = document.getElementById('pText').value || '';
+
+      document.getElementById('outTitle').textContent = t || '＿＿＿＿＿＿＿＿＿＿';
+      document.getElementById('outAuthor').textContent = a || '＿＿＿＿';
+      document.getElementById('paperSheet').style.setProperty('--grid-color', c);
+
+      var cells = [];
+      var lines = rawText.split('\n');
+      for (var i = 0; i < lines.length; i++) {
+        var chars = Array.from(lines[i]);
+        for (var j = 0; j < chars.length; j++) cells.push(chars[j]);
+        if (i < lines.length - 1) {
+          var rem = cells.length % 20;
+          if (rem !== 0) {
+            for (var k = 0; k < 20 - rem; k++) cells.push('');
+          } else if (chars.length === 0) {
+            for (var k = 0; k < 20; k++) cells.push('');
+          }
+        }
+      }
+
+      var totalCells = Math.max(minCells, Math.ceil(cells.length / 20) * 20);
+      var realCount = rawText.replace(/\s/g, '').length;
+      document.getElementById('pCount').textContent = '目前字數：' + realCount + ' 字（共 ' + totalCells + ' 格）';
+
+      var html = [];
+      for (var idx = 0; idx < totalCells; idx++) {
+        html.push('<div class="grid-cell">' + esc(cells[idx] || '') + '</div>');
+      }
+      document.getElementById('gridWrap').innerHTML = html.join('');
+    }
+
+    function sendPaperToGrade() {
+      var title = document.getElementById('pTitle').value.trim();
+      var author = document.getElementById('pAuthor').value.trim();
+      var text = (document.getElementById('pText').value || '').trim();
+      if (!title) return toast('請先在上方填入書名');
+      if (!text) return toast('請先在稿紙輸入框打字寫心得喔！');
+      document.getElementById('gTitle').value = title;
+      document.getElementById('gAuthor').value = author;
+      document.getElementById('gText').value = text;
+      switchWriteMode('grade');
+      checkGradeReady();
+      submitGrade();
+    }
+
+    /* ===== AI 批改 ===== */
+    function checkGradeReady() {
+      var hasText = (document.getElementById('gText').value || '').trim().length > 0;
+      document.getElementById('btnGrade').disabled = !(hasText || essayBase64);
+    }
+
+    function previewEssay(input) {
+      var file = input.files[0];
+      if (!file) return;
+      essayMime = file.type || 'image/jpeg';
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        essayBase64 = e.target.result;
+        var img = document.getElementById('essayPreview');
+        img.src = essayBase64; img.style.display = 'block';
+        checkGradeReady();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function submitGrade() {
+      var title = document.getElementById('gTitle').value.trim();
+      var essayText = (document.getElementById('gText').value || '').trim();
+      if (!title) return toast('請先填入書名');
+      if (!essayBase64 && !essayText) return toast('請輸入心得文字，或拍照上傳手寫稿紙');
+      var btn = document.getElementById('btnGrade');
+      btn.disabled = true; btn.textContent = '⏳ AI 批改中...';
+      var box = document.getElementById('gradeResult');
+      box.innerHTML = '<div class="card">🤖 正在閱讀 Matthew 的心得並產出批改報告，請稍候...</div>';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false; btn.textContent = '🚀 開始 AI 批改';
+          if (!res.ok) { box.innerHTML = '<div class="alert-warn">' + esc(res.message) + '</div>'; return; }
+          STATE.records = res.records; STATE.totalEnergy = res.totalEnergy;
+          refreshStats(); renderRecords();
+          var r = res.result || {};
+          var sc = r.scores || {};
+          var typosHtml = (r.typos && r.typos.length)
+            ? r.typos.map(function(t) { return '<li><span style="color:#B85440;text-decoration:line-through;">' + esc(t.wrong) + '</span> → <strong>' + esc(t.right) + '</strong>（' + esc(t.context) + '）</li>'; }).join('')
+            : '<li>太棒了！這篇沒有抓到錯別字喔！</li>';
+          box.innerHTML = '<div class="card">' +
+            '<div class="row" style="justify-content:space-between; margin-bottom:12px;">' +
+              '<div><h2 style="margin:0;">🏆 AI 作文教練批改報告</h2><div style="font-size:12px;color:var(--muted);">已自動存檔至《3C記錄V33》</div></div>' +
+              '<div class="score-pill">' + (r.totalScore || 0) + '</div>' +
+            '</div>' +
+            '<div class="book-meta"><span>內容：' + '★'.repeat(sc.content || 4) + '</span><span>語詞：' + '★'.repeat(sc.vocab || 4) + '</span><span>通順：' + '★'.repeat(sc.fluency || 4) + '</span><span>創意：' + '★'.repeat(sc.creativity || 4) + '</span></div>' +
+            '<p><strong>🌟 寫得最棒的地方：</strong><br>' + esc(r.praise) + '</p>' +
+            '<p><strong>🔍 錯字小偵探：</strong></p><ul style="margin-top:4px;font-size:13px;">' + typosHtml + '</ul>' +
+            (r.magic ? '<div class="magic-box"><strong>🪄 句子變身魔法（' + esc(r.magic.technique) + '）</strong><br>原本：' + esc(r.magic.before) + '<br><strong style="color:var(--sage-dark);">升級：' + esc(r.magic.after) + '</strong></div>' : '') +
+            '<p style="margin-top:12px;"><strong>🎯 下次小挑戰：</strong>' + esc(r.nextChallenge) + '</p>' +
+            '<details style="margin-top:10px;font-size:13px;color:var(--muted);"><summary>查看心得全文</summary><p style="white-space:pre-wrap;color:var(--ink);">' + esc(r.ocrText) + '</p></details>' +
+            '</div>';
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false; btn.textContent = '🚀 開始 AI 批改';
+          box.innerHTML = '<div class="alert-warn">批改失敗：' + esc(err.message) + '</div>';
+        })
+        .booker_gradeEssay({
+          title: title, author: document.getElementById('gAuthor').value.trim(),
+          rating: Number(document.getElementById('gRating').value),
+          energy: Number(document.getElementById('gEnergy').value) || 0,
+          essayText: essayText,
+          imageBase64: essayBase64, mimeType: essayMime
+        });
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+  </script>
+
+  <!-- 獨立託管共用懸浮列 (Dock v5) -->
+  <script src="/dock.js"></script>
+</body>
+</html>

@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>EduLab 自學庫 - 進階螢光筆版</title>
+  <!-- PWA 與獨立託管設定 -->
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Matthew學習">
+  <meta name="theme-color" content="#0f1322">
+  <script src="/gas-client.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans TC', system-ui, sans-serif; background-color: #0f1322; background-attachment: fixed; color: #e2e8f0; padding-bottom: 90px !important; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 3px; }
+    .glass-panel { background: #151a2d; border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2); }
+    
+    /* 隱藏與顯示控制 */
+    .view-section, .right-content-view { display: none; }
+    .active-view { display: flex; flex-direction: column; width: 100%; height: 100%; }
+    .active-block { display: block; }
+    
+    .mode-btn { background: transparent; color: #94a3b8; border: 1px solid transparent; transition: all 0.2s; }
+    .mode-btn:hover { background: rgba(255,255,255,0.05); color: #fff; }
+    .mode-btn.active-mode { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: white; border-color: #818cf8; box-shadow: 0 2px 10px rgba(99, 102, 241, 0.3); }
+
+    /* RWD 響應式佈局控制 */
+    @media (max-width: 1023px) {
+       #listPanel { width: 100% !important; max-width: 100% !important; border-radius: 1rem !important; }
+       #previewPanel { border-radius: 1rem !important; }
+    }
+
+    /* 單欄網格模式佈局 */
+    .grid-view-layout { flex-direction: column !important; height: auto !important; min-height: 500px; }
+    .grid-view-layout #listPanel { width: 100% !important; max-width: 100% !important; overflow: visible !important; }
+    .grid-view-layout #cardsGrid { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; flex-direction: unset; overflow: visible !important; }
+    .grid-view-layout #previewPanel { display: none !important; } 
+
+    /* 畫筆專屬設定（筆記區 + 教具預覽區共用） */
+    .canvas-container { position: relative; width: 100%; min-height: 100%; }
+    #drawCanvas, #unitDrawCanvas { position: absolute; inset: 0; pointer-events: none; z-index: 20; touch-action: none; width: 100%; height: 100%; }
+    .drawing-mode #drawCanvas, .unit-drawing-mode #unitDrawCanvas { pointer-events: auto; cursor: crosshair; }
+    .drawing-mode .no-select, .unit-drawing-mode .rich-content { user-select: none; -webkit-user-select: none; }
+    .unit-drawing-mode .rich-content img { pointer-events: none; user-select: none; -webkit-user-drag: none; }
+    [contenteditable="true"]:empty:before { content: attr(placeholder); color: #64748b; cursor: text; }
+
+    /* 教具重點整理內容樣式（支援圖文混排） */
+    .rich-content { line-height: 1.85; word-break: break-word; user-select: text; -webkit-user-select: text; }
+    .rich-content ul { list-style-type: disc; padding-left: 1.5rem; margin: 0.5rem 0; }
+    .rich-content ol { list-style-type: decimal; padding-left: 1.5rem; margin: 0.5rem 0; }
+    .rich-content li { margin-bottom: 0.25rem; }
+    .rich-content hr { border: none; border-top: 1px solid #334155; margin: 1rem 0; }
+    .rich-content blockquote { border-left: 3px solid #818cf8; padding-left: 0.85rem; color: #cbd5e1; margin: 0.5rem 0; background: rgba(99, 102, 241, 0.08); padding-top: 0.25rem; padding-bottom: 0.25rem; border-radius: 0 0.5rem 0.5rem 0; }
+    .rich-content img { display: block; max-width: 100%; max-height: 520px; width: auto; height: auto; margin: 0.75rem auto; border-radius: 0.75rem; border: 1px solid rgba(148, 163, 184, 0.25); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); background: rgba(0, 0, 0, 0.2); object-fit: contain; }
+    #inputRichText img { max-height: 240px; }
+
+    /* 預覽面板滿版全螢幕模式 */
+    .panel-fullscreen { position: fixed !important; inset: 0 !important; z-index: 9999 !important; width: 100vw !important; height: 100vh !important; border-radius: 0 !important; max-width: none !important; }
+
+    /* 嵌入分頁按鈕 */
+    .embed-tab { background: transparent; color: #94a3b8; transition: all 0.2s; }
+    .embed-tab.active-embed-tab { background: #4f46e5; color: #ffffff; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35); }
+
+    /* 輕量通知條（取代原生 alert） */
+    .edu-toast {
+      position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-16px);
+      z-index: 12000; padding: 10px 18px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.96); border: 1px solid rgba(129, 140, 248, 0.5);
+      color: #f8fafc; font-size: 13px; font-weight: 700; box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: min(92vw, 440px); text-align: center;
+    }
+    .edu-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .edu-toast.warn { border-color: rgba(251, 113, 133, 0.65); color: #fecdd3; }
+  </style>
+</head>
+<body class="antialiased select-none relative" data-dock-page="edulab">
+
+  <!-- 輕量提示條 -->
+  <div id="eduToast" class="edu-toast" role="status" aria-live="polite"></div>
+
+  <!-- 內建確認視窗（取代原生 confirm） -->
+  <div id="eduConfirmModal" class="fixed inset-0 z-[11000] bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-[#12192b] border border-slate-700 rounded-2xl max-w-sm w-full p-5 text-slate-200 shadow-2xl">
+      <h3 id="eduConfirmTitle" class="font-bold text-white text-base mb-2">確認操作</h3>
+      <p id="eduConfirmMessage" class="text-sm text-slate-300 leading-relaxed mb-5"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="window.closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">取消</button>
+        <button type="button" id="eduConfirmOkBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow">確定刪除</button>
+      </div>
+    </div>
+  </div>
+
+  <header class="sticky top-0 z-30 bg-[#0f1322]/95 backdrop-blur border-b border-slate-800 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-500 text-white flex items-center justify-center font-bold text-xl shadow-lg">🎒</div>
+      <div>
+        <h1 class="text-lg font-bold text-white tracking-tight flex items-center gap-2">EduLab 自學庫 <span class="text-[11px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full hidden sm:inline-block">進階螢光筆版</span></h1>
+      </div>
+    </div>
+    
+    <div class="flex items-center gap-2 bg-[#1a1f35] p-1.5 rounded-xl border border-slate-700/50 overflow-x-auto no-scrollbar">
+      <button onclick="window.switchMode('unit')" id="btn-mode-unit" class="mode-btn active-mode px-4 py-2 rounded-lg font-bold text-xs whitespace-nowrap">🎒 教具庫</button>
+      <button onclick="window.switchMode('plan')" id="btn-mode-plan" class="mode-btn px-4 py-2 rounded-lg font-bold text-xs whitespace-nowrap">📅 計畫 <span class="bg-amber-500 text-slate-900 px-1.5 py-0.5 rounded-md ml-1" id="planCountBadge">0</span></button>
+      <button onclick="window.switchMode('notes')" id="btn-mode-notes" class="mode-btn px-4 py-2 rounded-lg font-bold text-xs whitespace-nowrap">🔖 重點筆記</button>
+      <button onclick="window.switchMode('analysis')" id="btn-mode-analysis" class="mode-btn px-4 py-2 rounded-lg font-bold text-xs whitespace-nowrap">🎯 弱點分析</button>
+    </div>
+  </header>
+
+  <main class="max-w-[1440px] w-full mx-auto p-4 sm:p-6 space-y-4">
+    
+    <section id="unitFilterBar" class="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-sm view-section active-block">
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2 bg-[#1a1f35] rounded-xl border border-slate-700/80 px-2 py-1">
+          <span class="text-lg pl-2">🎓</span>
+          <select id="gradeFilter" onchange="window.filterResources()" class="bg-transparent border-none py-1.5 text-slate-300 outline-none font-bold text-xs cursor-pointer"><option value="all">全學年階段</option><option value="三年級">三年級</option><option value="四年級">四年級</option><option value="五年級">五年級</option><option value="六年級">六年級</option></select>
+        </div>
+        <div class="flex bg-[#1a1f35] rounded-xl p-1 border border-slate-700/80 font-bold text-xs flex-wrap">
+          <button onclick="window.setSubject('all')" class="sub-tab bg-indigo-600 text-white px-4 py-2 rounded-lg" data-sub="all">全部</button>
+          <button onclick="window.setSubject('mandarin')" class="sub-tab px-4 py-2 text-slate-400 hover:text-white" data-sub="mandarin">🌸 國語</button>
+          <button onclick="window.setSubject('math')" class="sub-tab px-4 py-2 text-slate-400 hover:text-white" data-sub="math">📐 數學</button>
+          <button onclick="window.setSubject('science')" class="sub-tab px-4 py-2 text-slate-400 hover:text-white" data-sub="science">🧪 自然</button>
+          <button onclick="window.setSubject('social')" class="sub-tab px-4 py-2 text-slate-400 hover:text-white" data-sub="social">🗺️ 社會</button>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <button id="toggleLayoutBtn" onclick="window.toggleLayout()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-2 transition-colors">▤ 切換網格模式</button>
+      </div>
+    </section>
+
+    <!-- 核心雙欄佈局區 -->
+    <div id="mainLayout" class="flex flex-col lg:flex-row gap-4 h-[calc(100vh-220px)] min-h-[600px] transition-all">
+      
+      <!-- 左側：清單面板 -->
+      <div id="listPanel" class="w-full lg:w-[380px] glass-panel flex flex-col shrink-0 relative bg-[#131726] transition-all rounded-2xl overflow-hidden">
+        <div class="p-4 border-b border-slate-800 flex justify-between items-center bg-[#1a1f35]">
+          <span id="listTitle" class="font-bold text-sm text-white">📚 教學資源庫</span>
+          <span id="leftHeaderAction"><button onclick="window.openAddModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-3 py-1.5 rounded-lg font-bold shadow-md">+ 嵌入教具</button></span>
+        </div>
+        <div id="cardsGrid" class="flex-1 overflow-y-auto p-3 flex flex-col gap-3 pb-20"></div>
+      </div>
+
+      <!-- 右側：多功能預覽面板 -->
+      <div id="previewPanel" class="flex-1 glass-panel flex flex-col overflow-hidden relative min-w-[300px] border border-slate-700/50 hidden lg:flex rounded-2xl">
+        
+        <!-- 1. 教具預覽 -->
+        <div id="view-unit" class="right-content-view active-view bg-[#0c101c]">
+          <div class="p-4 border-b border-slate-800 flex flex-wrap justify-between items-center gap-2 bg-[#1a1f35] shrink-0">
+            <div class="flex items-center gap-3 overflow-hidden min-w-0 flex-1">
+              <button onclick="window.backToList()" class="lg:hidden shrink-0 px-3 py-1.5 bg-slate-700 text-white rounded-lg text-xs font-bold">🔙 返回清單</button>
+              <h2 class="text-lg font-bold text-white truncate" id="previewTitle">請選擇單元進行預覽</h2>
+            </div>
+            <div class="flex gap-2 shrink-0 items-center flex-wrap">
+              <button id="unitDrawModeBtn" onclick="window.toggleUnitDrawMode()" class="hidden px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-amber-500 text-white font-bold text-xs border border-slate-600 transition-colors">🖍️ 螢光筆</button>
+              <button id="previewEditBtn" onclick="window.editResource(null, window.activeResourceId)" class="hidden px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-sky-600 text-slate-200 hover:text-white font-bold text-xs border border-slate-600 transition-colors">✏️ 編輯</button>
+              <button id="previewPlanBtn" onclick="window.togglePlanStatus(null, window.activeResourceId)" class="hidden px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-400 font-bold text-xs">排入計畫</button>
+              <button id="previewFullscreenBtn" onclick="window.openPreviewFullscreen()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition-colors">全螢幕</button>
+            </div>
+          </div>
+
+          <!-- 教具預覽專屬：螢光筆進階工具列 -->
+          <div id="unitDrawSubBar" class="hidden shrink-0 bg-[#12172a] border-b border-slate-700/80 px-4 py-2 items-center justify-between gap-3 flex-wrap z-10">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span class="text-[11px] text-amber-300 font-bold">🖍️ 螢光筆標記中</span>
+              <div class="w-px h-4 bg-slate-700"></div>
+              <div class="flex gap-1.5 items-center">
+                <button onclick="window.setUnitPenColor('253, 224, 71', this)" class="w-5 h-5 rounded-full bg-yellow-400 border-2 border-white unit-color-btn shadow-[0_0_6px_rgba(253,224,71,0.6)]" title="黃色"></button>
+                <button onclick="window.setUnitPenColor('74, 222, 128', this)" class="w-5 h-5 rounded-full bg-green-400 border-2 border-transparent unit-color-btn" title="綠色"></button>
+                <button onclick="window.setUnitPenColor('96, 165, 250', this)" class="w-5 h-5 rounded-full bg-blue-400 border-2 border-transparent unit-color-btn" title="藍色"></button>
+                <button onclick="window.setUnitPenColor('251, 146, 60', this)" class="w-5 h-5 rounded-full bg-orange-400 border-2 border-transparent unit-color-btn" title="暖橘"></button>
+              </div>
+              <div class="w-px h-4 bg-slate-700"></div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] text-slate-400 font-bold">粗細</span>
+                <input type="range" id="unitPenSizeSlider" min="5" max="35" value="18" oninput="window.setUnitPenSize(this.value)" class="w-16 sm:w-20 accent-amber-500 cursor-pointer">
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] text-slate-400 font-bold">濃淡</span>
+                <input type="range" id="unitPenOpacitySlider" min="0.1" max="1.0" step="0.05" value="0.35" oninput="window.setUnitPenOpacity(this.value)" class="w-16 sm:w-20 accent-sky-500 cursor-pointer">
+              </div>
+            </div>
+            <button onclick="window.clearUnitCanvas()" class="px-3 py-1 bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-bold rounded-lg transition-colors border border-rose-500">🧹 清除筆跡</button>
+          </div>
+          
+          <!-- 預覽內容區（支援網址、多張圖片+畫布、文字重點圖文混排+畫布） -->
+          <div class="flex-1 relative flex flex-col overflow-hidden bg-[#0c101c]">
+            <!-- 另開視窗提醒橫幅 -->
+            <div id="iframeWarningBanner" class="hidden shrink-0 bg-amber-500/10 border-b border-amber-500/30 px-4 py-2 text-amber-400 text-xs justify-between items-center z-10 shadow-md">
+                <div class="flex items-center gap-2">
+                    <span class="text-base">⚠️</span>
+                    <span>外部網站若畫面空白/拒絕連線，請點擊「全螢幕/另開」觀看。</span>
+                </div>
+                <button onclick="window.openPreviewFullscreen()" class="shrink-0 bg-amber-500 hover:bg-amber-400 text-slate-900 px-3 py-1.5 rounded-lg font-bold transition-colors ml-2">↗ 另開</button>
+            </div>
+            
+            <div class="flex-1 relative">
+                <div class="text-slate-500 text-center absolute inset-0 flex flex-col items-center justify-center" id="previewEmptyState"><div class="text-5xl mb-3">🧩</div><p class="text-sm">點擊左側卡片以載入教具</p></div>
+                <iframe id="previewIframe" src="" class="w-full h-full border-none absolute inset-0 bg-white hidden" allowfullscreen></iframe>
+                
+                <!-- 圖片與文字重點專用預覽容器（含疊加畫布） -->
+                <div id="previewCustomScroll" class="hidden absolute inset-0 overflow-y-auto bg-[#0f1322] p-5 sm:p-8">
+                  <div id="unitCanvasContainer" class="canvas-container relative min-h-full">
+                    <canvas id="unitDrawCanvas"></canvas>
+                    <div id="previewCustomInner" class="relative z-0 min-h-full"></div>
+                  </div>
+                </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 學習計畫區 -->
+        <div id="view-plan" class="right-content-view bg-[#111827]">
+          <div class="p-4 sm:p-5 border-b border-slate-800 bg-[#1a1f35] flex items-center gap-3 shrink-0">
+             <button onclick="window.backToList()" class="lg:hidden shrink-0 px-3 py-1.5 bg-slate-700 text-white rounded-lg text-xs font-bold">🔙 返回清單</button>
+             <h2 class="text-lg font-bold text-white">📅 計畫內容調整</h2>
+          </div>
+          <div class="flex-1 flex items-center justify-center text-slate-500 text-sm p-6 text-center">👈 請由左側選擇計畫項目進行實作。</div>
+        </div>
+
+        <!-- 3. 重點筆記區 -->
+        <div id="view-notes" class="right-content-view bg-[#111524]">
+          <div class="p-4 border-b border-slate-800 flex flex-col xl:flex-row justify-between xl:items-center bg-[#1a1f35] shrink-0 gap-3">
+            <div class="flex items-center gap-3 overflow-hidden">
+              <button onclick="window.backToList()" class="lg:hidden shrink-0 px-3 py-1.5 bg-slate-700 text-white rounded-lg text-xs font-bold">🔙 返回</button>
+              <h2 class="text-lg font-bold text-white truncate" id="noteRightTitle">📝 新增重點筆記</h2>
+            </div>
+            
+            <div class="flex gap-2 shrink-0 items-center flex-wrap" id="noteToolbar" style="display:none;">
+              <a id="btnExternalNotebook" href="#" target="_blank" class="hidden px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-lg transition-colors shadow mr-1">📖 外部 NotebookLM ↗</a>
+              
+              <!-- 進階畫筆控制列 -->
+              <div id="drawSubToolbar" class="hidden items-center gap-2 bg-[#0f1322] border border-slate-700 px-3 py-1.5 rounded-lg">
+                <span class="text-[10px] text-slate-400 font-bold hidden sm:inline">顏色:</span>
+                <div class="flex gap-1.5 items-center">
+                  <button onclick="window.setPenColor('253, 224, 71', this)" class="w-5 h-5 rounded-full bg-yellow-400 border-2 border-white color-btn shadow-[0_0_6px_rgba(253,224,71,0.6)]" title="黃色"></button>
+                  <button onclick="window.setPenColor('74, 222, 128', this)" class="w-5 h-5 rounded-full bg-green-400 border-2 border-transparent color-btn" title="綠色"></button>
+                  <button onclick="window.setPenColor('96, 165, 250', this)" class="w-5 h-5 rounded-full bg-blue-400 border-2 border-transparent color-btn" title="藍色"></button>
+                  <button onclick="window.setPenColor('251, 146, 60', this)" class="w-5 h-5 rounded-full bg-orange-400 border-2 border-transparent color-btn" title="暖橘"></button>
+                </div>
+                <div class="w-px h-4 bg-slate-700 mx-1"></div>
+                <span class="text-[10px] text-slate-400 font-bold hidden sm:inline">粗細:</span>
+                <input type="range" id="penSizeSlider" min="5" max="35" value="18" oninput="window.setPenSize(this.value)" class="w-16 sm:w-20 accent-amber-500 cursor-pointer">
+                <div class="w-px h-4 bg-slate-700 mx-1"></div>
+                <span class="text-[10px] text-slate-400 font-bold hidden sm:inline">濃淡:</span>
+                <input type="range" id="penOpacitySlider" min="0.1" max="1.0" step="0.05" value="0.35" oninput="window.setPenOpacity(this.value)" class="w-16 sm:w-20 accent-sky-500 cursor-pointer">
+              </div>
+
+              <button onclick="window.toggleDrawMode()" id="drawModeBtn" class="px-3 py-1.5 bg-slate-700 hover:bg-amber-500 text-white text-xs font-bold rounded-lg transition-colors border border-slate-600 shadow-sm shrink-0">🖍️ 螢光筆</button>
+              <button onclick="window.clearCanvas()" id="clearDrawBtn" class="hidden px-3 py-1.5 bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-bold rounded-lg transition-colors border border-rose-500 shadow-sm shrink-0">🧹 清除筆跡</button>
+            </div>
+          </div>
+
+          <div class="flex-1 overflow-y-auto relative p-4 sm:p-6 no-scrollbar bg-[#0f1322]" id="notesScrollArea">
+            
+            <!-- 新增筆記表單 -->
+            <div id="noteEditorForm" class="max-w-3xl mx-auto">
+                <div class="bg-[#181d33] p-5 sm:p-6 rounded-2xl border border-slate-700 shadow-md">
+                  <h3 class="font-bold text-amber-300 text-base mb-4">📝 建立學習筆記</h3>
+                  
+                  <label class="text-xs text-slate-400 font-bold ml-1">筆記標題 (必填)：</label>
+                  <input type="text" id="newNoteTitle" placeholder="例如：三年級自然重點整理" class="w-full bg-[#0f1322] border border-slate-700 p-3 rounded-xl text-sm text-white outline-none focus:border-emerald-500 mb-4">
+                  
+                  <label class="text-xs text-slate-400 font-bold ml-1">綁定外部 NotebookLM 連結 (選填)：</label>
+                  <input type="text" id="newNoteUrl" placeholder="https://notebook.google.com/..." class="w-full bg-[#0f1322] border border-slate-700 p-3 rounded-xl text-sm text-slate-300 outline-none focus:border-emerald-500 mb-4">
+
+                  <label class="text-xs text-slate-400 font-bold ml-1 mb-1 block">筆記內容 (選填，支援貼上格式化文本)：</label>
+                  <div id="newNoteContent" contenteditable="true" class="w-full bg-[#0f1322] border border-slate-700 p-4 rounded-xl text-sm text-slate-200 min-h-[250px] outline-none leading-relaxed overflow-y-auto focus:border-emerald-500"></div>
+                  
+                  <div class="flex gap-3 pt-4 mt-6 border-t border-slate-800">
+                    <button onclick="document.getElementById('newNoteTitle').value=''; document.getElementById('newNoteContent').innerHTML=''; document.getElementById('newNoteUrl').value='';" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-3 px-6 rounded-xl text-sm hidden sm:block transition-colors">清空</button>
+                    <button onclick="window.saveNewNote()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl text-sm transition-colors shadow-lg">💾 儲存至我的筆記本</button>
+                  </div>
+                </div>
+            </div>
+
+            <!-- 閱讀筆記與精準疊加畫布 -->
+            <div id="noteViewerArea" class="hidden relative max-w-3xl mx-auto h-full pb-8">
+              <div class="canvas-container relative min-h-[400px]" id="canvasContainer">
+                <canvas id="drawCanvas"></canvas>
+                <div class="relative z-0 p-6 bg-[#181d33] border border-slate-700 rounded-2xl shadow-xl min-h-[400px]">
+                  <h1 id="viewNoteTitle" class="text-xl sm:text-2xl font-bold text-white mb-6 pb-3 border-b border-slate-700"></h1>
+                  <div id="viewNoteContent" class="text-slate-200 text-base leading-loose whitespace-pre-wrap font-kai"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. 弱點分析區 -->
+        <div id="view-analysis" class="right-content-view bg-[#111524]">
+          <div class="p-4 border-b border-slate-800 flex items-center gap-3 bg-[#1a1f35] shrink-0">
+             <button onclick="window.backToList()" class="lg:hidden shrink-0 px-3 py-1.5 bg-slate-700 text-white rounded-lg text-xs font-bold">🔙 返回清單</button>
+             <h2 class="text-lg font-bold text-white">🎯 弱點分析系統</h2>
+          </div>
+          <div class="p-4 sm:p-6 flex-1 overflow-y-auto">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow">
+                  <h3 class="font-bold text-rose-400 text-sm mb-3">🖼️ 上傳考卷照片</h3>
+                  <label class="block border-2 border-dashed border-slate-600 rounded-xl p-8 text-center cursor-pointer">
+                      <input type="file" accept="image/*" class="hidden" onchange="window.handleUploadExam(this)">
+                      <span class="text-3xl" id="examUploadIcon">📤</span>
+                      <div class="font-bold text-slate-300 text-sm mt-2" id="examUploadText">點此上傳考卷或錯題照片</div>
+                      <div id="examUploadSub" class="text-xs text-slate-500 mt-1"></div>
+                  </label>
+              </div>
+              <div class="bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow">
+                  <h3 class="font-bold text-amber-400 text-sm mb-3">📝 錯題內容 / 作答紀錄</h3>
+                  <textarea class="w-full h-32 bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-slate-300 outline-none focus:border-amber-500 resize-none" placeholder="可直接貼上考卷錯題內容..."></textarea>
+              </div>
+            </div>
+            <button onclick="window.startAnalysis()" id="btnStartAnalysis" class="mt-6 w-full bg-gradient-to-r from-rose-600 to-orange-500 text-white font-bold py-3 rounded-xl shadow-lg">✨ 開始分析弱點</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal: 新增 / 編輯教學資源 (支援 網址、多張 Google Drive 圖片上傳、圖文重點整理) -->
+  <div id="addExternalModal" class="fixed inset-0 z-[10000] bg-black/85 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div id="embedModalBox" class="bg-[#12192b] border border-slate-700 rounded-2xl max-w-2xl w-full p-5 sm:p-6 text-slate-200 shadow-2xl my-auto max-h-[92vh] flex flex-col">
+      <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-800 shrink-0">
+        <h3 id="embedModalTitle" class="font-bold text-white text-base">🧩 嵌入教學資源</h3>
+        <button onclick="window.closeModal('addExternalModal')" class="text-slate-400 hover:text-white text-xl leading-none px-1">✕</button>
+      </div>
+
+      <!-- 模式切換分頁 -->
+      <div class="grid grid-cols-3 gap-1.5 bg-[#0f1322] p-1 rounded-xl border border-slate-800 mb-4 shrink-0 text-xs font-bold">
+        <button type="button" onclick="window.switchEmbedType('url')" id="tab-embed-url" class="embed-tab active-embed-tab py-2 rounded-lg">🔗 網址 / 嵌入碼</button>
+        <button type="button" onclick="window.switchEmbedType('image')" id="tab-embed-image" class="embed-tab py-2 rounded-lg">🖼️ 上傳圖片</button>
+        <button type="button" onclick="window.switchEmbedType('richtext')" id="tab-embed-richtext" class="embed-tab py-2 rounded-lg">📝 文字重點整理</button>
+      </div>
+
+      <div class="space-y-3 text-sm overflow-y-auto pr-1 flex-1">
+        <!-- 共用欄位：標題、科目、年級 -->
+        <input id="inputTitle" type="text" placeholder="單元名稱 (必填，例如：分數的加減重點)..." class="w-full bg-[#18233a] border border-slate-700 p-2.5 rounded-xl text-white outline-none focus:border-indigo-500" />
+        <div class="grid grid-cols-2 gap-2">
+          <select id="inputSubject" class="w-full bg-[#18233a] border border-slate-700 p-2.5 rounded-xl text-slate-200"><option value="other">✨ 跨領域</option><option value="math">📐 數學</option><option value="science">🧪 自然</option><option value="mandarin">🌸 國語</option><option value="social">🗺️ 社會</option></select>
+          <select id="inputGrade" class="w-full bg-[#18233a] border border-slate-700 p-2.5 rounded-xl text-slate-200"><option value="三年級">三年級</option><option value="四年級">四年級</option><option value="五年級">五年級</option><option value="六年級">六年級</option></select>
+        </div>
+
+        <!-- 1. 網址 / 嵌入碼面板 -->
+        <div id="embedPanel-url" class="space-y-2 pt-1">
+          <label class="text-xs text-slate-400 font-bold block">網頁連結或 iframe 嵌入碼：</label>
+          <input id="inputUrl" type="text" placeholder="https://... 或貼上 <iframe ...>" class="w-full bg-[#18233a] border border-slate-700 p-2.5 rounded-xl text-white outline-none focus:border-indigo-500" />
+        </div>
+
+        <!-- 2. 多張圖片上傳面板（自動存入 Google Drive） -->
+        <div id="embedPanel-image" class="hidden space-y-3 pt-1">
+          <label class="block border-2 border-dashed border-slate-600 hover:border-indigo-400 rounded-xl p-4 text-center cursor-pointer transition-colors bg-[#18233a]/50">
+            <input type="file" id="inputImageFile" accept="image/*" multiple class="hidden" onchange="window.handleEmbedImageUpload(this)">
+            <div class="flex flex-col items-center justify-center gap-1">
+              <div class="text-2xl">🖼️</div>
+              <div class="font-bold text-slate-200 text-xs">+ 選擇／追加多張圖片（可一次多選 JPG / PNG / WebP）</div>
+              <div class="text-[11px] text-slate-400">圖片將自動存至 Google 雲端硬碟，支援多頁排序與單張移除</div>
+            </div>
+          </label>
+
+          <!-- 多圖縮圖清單區 -->
+          <div id="embedImagesHeader" class="hidden justify-between items-center text-xs px-1">
+            <span id="embedImagesCountText" class="font-bold text-emerald-400"></span>
+            <button type="button" onclick="window.clearAllPendingImages()" class="text-slate-400 hover:text-rose-400 text-[11px] font-bold">🗑️ 清空全部圖片</button>
+          </div>
+          <div id="embedImagesGrid" class="hidden grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[250px] overflow-y-auto p-1"></div>
+
+          <input id="inputImageCaption" type="text" placeholder="圖片補充說明 (選填)..." class="w-full bg-[#18233a] border border-slate-700 p-2.5 rounded-xl text-white outline-none focus:border-indigo-500 text-xs" />
+        </div>
+
+        <!-- 3. 文字重點整理面板（支援游標插入 Google Drive 圖片） -->
+        <div id="embedPanel-richtext" class="hidden space-y-2 pt-1">
+          <div class="bg-[#0f1322] border border-slate-700 rounded-xl p-2 flex flex-wrap items-center gap-1.5 text-xs">
+            <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('bold')" class="px-2.5 py-1 bg-slate-800 hover:bg-indigo-600 rounded font-bold text-white" title="粗體">B</button>
+            <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('underline')" class="px-2.5 py-1 bg-slate-800 hover:bg-indigo-600 rounded underline text-white" title="底線">U</button>
+            
+            <div class="w-px h-4 bg-slate-700 mx-0.5"></div>
+            
+            <select onchange="window.execRichCmd('fontSize', this.value); this.value='';" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-slate-200 outline-none cursor-pointer" title="文字大小">
+              <option value="">大小 ▾</option>
+              <option value="5">大標題</option>
+              <option value="4">小標題</option>
+              <option value="3">一般內文</option>
+              <option value="2">補充小字</option>
+            </select>
+
+            <div class="w-px h-4 bg-slate-700 mx-0.5"></div>
+
+            <div class="flex items-center gap-1" title="文字顏色">
+              <span class="text-[10px] text-slate-400">字色</span>
+              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('foreColor', '#e2e8f0')" class="w-4 h-4 rounded-full bg-slate-200 border border-slate-500" title="預設白"></button>
+              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('foreColor', '#fde047')" class="w-4 h-4 rounded-full bg-yellow-300 border border-slate-500" title="重點鵝黃"></button>
+              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('foreColor', '#7dd3fc')" class="w-4 h-4 rounded-full bg-sky-300 border border-slate-500" title="概念湖水藍"></button>
+              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('foreColor', '#86efac')" class="w-4 h-4 rounded-full bg-emerald-300 border border-slate-500" title="範例薄荷綠"></button>
+              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('foreColor', '#fda4af')" class="w-4 h-4 rounded-full bg-rose-300 border border-slate-500" title="易錯珊瑚紅"></button>
+            </div>
+
+            <div class="w-px h-4 bg-slate-700 mx-0.5"></div>
+
+            <div class="flex items-center gap-1" title="螢光底色">
+              <span class="text-[10px] text-slate-400">底色</span>
+              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('hiliteColor', 'transparent')" class="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 rounded text-[10px] text-slate-300" title="無底色">無</button>
+              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('hiliteColor', 'rgba(234, 179, 8, 0.35)')" class="w-4 h-4 rounded bg-amber-500/60 border border-amber-400/50" title="柔和黃底"></button>
+              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('hiliteColor', 'rgba(56, 189, 248, 0.3)')" class="w-4 h-4 rounded bg-sky-500/60 border border-sky-400/50" title="柔和藍底"></button>
+              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('hiliteColor', 'rgba(52, 211, 153, 0.3)')" class="w-4 h-4 rounded bg-emerald-500/60 border border-emerald-400/50" title="柔和綠底"></button>
+            </div>
+
+            <div class="w-px h-4 bg-slate-700 mx-0.5"></div>
+
+            <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('insertUnorderedList')" class="px-2 py-1 bg-slate-800 hover:bg-indigo-600 rounded text-slate-200" title="項目符號">• 清單</button>
+            <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('insertOrderedList')" class="px-2 py-1 bg-slate-800 hover:bg-indigo-600 rounded text-slate-200" title="編號清單">1. 編號</button>
+            <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('insertHorizontalRule')" class="px-2 py-1 bg-slate-800 hover:bg-indigo-600 rounded text-slate-200" title="插入分隔線">― 分隔</button>
+
+            <div class="w-px h-4 bg-slate-700 mx-0.5"></div>
+
+            <input type="file" id="richTextImageInput" accept="image/*" class="hidden" onchange="window.handleRichTextImageInsert(this)">
+            <button type="button" id="btnInsertRichImg" onmousedown="window.saveRichSelection()" onclick="document.getElementById('richTextImageInput').click()" class="px-2.5 py-1 bg-emerald-600/80 hover:bg-emerald-500 rounded text-white font-bold transition-colors" title="在游標位置插入圖片並存至 Google Drive">🖼️ 插入圖片</button>
+
+            <button type="button" onclick="window.cleanRichEditorPaste()" class="px-2 py-1 bg-slate-800 hover:bg-amber-600 rounded text-amber-300 hover:text-white ml-auto" title="清除外部貼上的雜亂底色與字體，保留分行與已插入圖片">🧹 清除貼上格式</button>
+          </div>
+
+          <div id="inputRichText" contenteditable="true" placeholder="請直接貼上或輸入教材文字（亦支援 Ctrl+V 直接貼上截圖），選取文字即可套用上方重點顏色、大小、粗細、分行清單或插入圖片..." class="rich-content w-full bg-[#18233a] border border-slate-700 p-4 rounded-xl text-sm text-slate-200 min-h-[220px] max-h-[340px] overflow-y-auto outline-none focus:border-indigo-500"></div>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 mt-5 pt-3 border-t border-slate-800 shrink-0">
+        <button onclick="window.closeModal('addExternalModal')" class="px-4 py-2 text-slate-400 hover:text-white text-sm font-bold">取消</button>
+        <button id="btnSubmitEmbed" onclick="window.submitNewLink()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-sm shadow transition-colors">嵌入並儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function sanitizeHtml(html) {
+    return String(html || '')
+      .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+      .replace(/ on\w+="[^"]*"/gi, '')
+      .replace(/ on\w+='[^']*'/gi, '')
+      .replace(/ on\w+=\w+/gi, '');
+  }
+
+  // 內建輕量通知條與確認對話框（取代 alert / confirm）
+  var toastTimer = null;
+  window.showToast = function(msg, isWarn) {
+      var el = document.getElementById('eduToast');
+      if (!el) return;
+      el.textContent = String(msg || '');
+      el.classList.toggle('warn', !!isWarn);
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function() { el.classList.remove('show'); }, 3200);
+  };
+
+  var pendingConfirmAction = null;
+  window.openConfirmModal = function(title, message, onOk) {
+      document.getElementById('eduConfirmTitle').textContent = title || '確認操作';
+      document.getElementById('eduConfirmMessage').textContent = message || '';
+      pendingConfirmAction = onOk;
+      window.openModal('eduConfirmModal');
+  };
+  window.closeConfirmModal = function() {
+      pendingConfirmAction = null;
+      window.closeModal('eduConfirmModal');
+  };
+  document.getElementById('eduConfirmOkBtn').addEventListener('click', function() {
+      var fn = pendingConfirmAction;
+      window.closeConfirmModal();
+      if (typeof fn === 'function') fn();
+  });
+
+  // 相容舊版單圖與新版多圖的取得輔助函式
+  function getResourceImages(res) {
+    if (!res) return [];
+    if (Array.isArray(res.images) && res.images.length > 0) {
+      return res.images.map(img => (typeof img === 'string' ? { url: img, fileId: '' } : { url: img.url || '', fileId: img.fileId || '' })).filter(x => x.url);
+    }
+    if (res.imageData) {
+      return [{ url: res.imageData, fileId: res.driveFileId || '' }];
+    }
+    return [];
+  }
+
+  window.cloudReady = false;
+  window.resources = [];
+  window.planItems = [];
+  window.savedNotes = [];
+  window.currentMode = 'unit';
+  window.currentSubject = 'all';
+  window.currentGrade = 'all';
+  window.activeResourceId = null;
+  window.isGridLayout = false;
+
+  // 嵌入 / 編輯視窗狀態
+  window.currentEmbedType = 'url';
+  window.editingResourceId = null;
+  window.pendingEmbedImages = []; // Array<{ src, name, isNew, fileId, info }>
+  window.savedRichRange = null;
+
+  var saveT = null;
+  window.saveToCloud = function() {
+      var payload = { resources: window.resources, planList: window.planItems, notesList: window.savedNotes };
+      if (window.google && window.google.script) {
+          if (!window.cloudReady) return;
+          clearTimeout(saveT);
+          saveT = setTimeout(function () {
+              google.script.run
+                  .withSuccessHandler(function (r) { if (r && r.status === 'error') window.showToast('雲端儲存失敗：' + r.error, true); })
+                  .withFailureHandler(function (e) { window.showToast('雲端儲存失敗：' + (e && e.message), true); })
+                  .saveUserData(JSON.stringify(payload));
+          }, 800);
+      } else { 
+          try {
+              localStorage.setItem('edulabCloudData', JSON.stringify(payload));
+          } catch (e) {
+              window.showToast('本機暫存空間不足，請確認雲端連線設定。', true);
+          }
+      }
+  };
+
+  window.openModal = function(id) { document.getElementById(id).classList.remove('hidden'); document.getElementById(id).classList.add('flex'); };
+  window.closeModal = function(id) { document.getElementById(id).classList.remove('flex'); document.getElementById(id).classList.add('hidden'); };
+
+  window.openAddModal = function() {
+      window.editingResourceId = null;
+      window.resetEmbedModal();
+      window.switchEmbedType('url');
+      document.getElementById('embedModalTitle').innerText = '🧩 嵌入教學資源';
+      document.getElementById('btnSubmitEmbed').innerText = '嵌入並儲存';
+      window.openModal('addExternalModal');
+  };
+
+  window.editResource = function(e, id) {
+      if (e && e.stopPropagation) e.stopPropagation();
+      const targetId = id || window.activeResourceId;
+      const res = window.resources.find(r => r.id === targetId);
+      if (!res || res.sourceType === 'code') return;
+
+      window.editingResourceId = res.id;
+      window.resetEmbedModal();
+
+      document.getElementById('embedModalTitle').innerText = '✏️ 編輯教學資源';
+      document.getElementById('btnSubmitEmbed').innerText = '💾 儲存變更';
+      document.getElementById('inputTitle').value = res.title || '';
+      document.getElementById('inputSubject').value = res.subject || 'other';
+      document.getElementById('inputGrade').value = res.gradeLevel || '三年級';
+
+      const targetType = (res.sourceType === 'image' || res.sourceType === 'richtext') ? res.sourceType : 'url';
+      window.switchEmbedType(targetType);
+
+      if (targetType === 'url') {
+          document.getElementById('inputUrl').value = res.url || '';
+      } else if (targetType === 'image') {
+          const existingImgs = getResourceImages(res);
+          window.pendingEmbedImages = existingImgs.map((img, i) => ({
+              src: img.url,
+              name: '已存圖片_' + (i + 1),
+              isNew: false,
+              fileId: img.fileId || '',
+              info: '已存雲端'
+          }));
+          window.renderEmbedImagesList();
+          document.getElementById('inputImageCaption').value = res.caption || '';
+      } else if (targetType === 'richtext') {
+          document.getElementById('inputRichText').innerHTML = sanitizeHtml(res.richHtml || '');
+      }
+
+      window.openModal('addExternalModal');
+  };
+
+  window.backToList = function() {
+      const panel = document.getElementById('previewPanel');
+      panel.classList.remove('panel-fullscreen');
+      document.getElementById('previewFullscreenBtn').innerText = '全螢幕';
+      if(window.innerWidth < 1024) {
+          panel.classList.add('hidden');
+          panel.classList.remove('flex');
+          document.getElementById('listPanel').classList.remove('hidden');
+          document.getElementById('listPanel').classList.add('flex');
+      }
+  };
+
+  window.switchMode = function(mode) {
+      window.currentMode = mode;
+      document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active-mode'));
+      document.getElementById('btn-mode-' + mode).classList.add('active-mode');
+
+      const filterBar = document.getElementById('unitFilterBar');
+      const leftTitle = document.getElementById('listTitle');
+      const leftAction = document.getElementById('leftHeaderAction');
+      
+      if (mode === 'unit') {
+          filterBar.classList.add('active-block'); leftTitle.innerHTML = '📚 教學資源庫'; leftAction.innerHTML = `<button onclick="window.openAddModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-3 py-1.5 rounded-lg font-bold shadow-md">+ 嵌入教具</button>`;
+      } else {
+          filterBar.classList.remove('active-block');
+          if (mode === 'plan') { leftTitle.innerHTML = '📅 學習計畫清單'; leftAction.innerHTML = ''; }
+          if (mode === 'notes') { leftTitle.innerHTML = '🔖 我的筆記本'; leftAction.innerHTML = `<button onclick="window.showNoteEditor()" class="bg-purple-600 hover:bg-purple-500 text-white text-xs px-3 py-1.5 rounded-lg shadow transition-colors font-bold">+ 新增筆記</button>`; }
+          if (mode === 'analysis') { leftTitle.innerHTML = '🎯 弱點分析報告'; leftAction.innerHTML = ''; }
+      }
+
+      window.renderLeftList();
+      window.openRightPanel(mode);
+      window.backToList(); 
+  };
+
+  window.openRightPanel = function(viewName) {
+      document.querySelectorAll('.right-content-view').forEach(el => el.classList.remove('active-view'));
+      const target = document.getElementById('view-' + viewName);
+      if (target) target.classList.add('active-view');
+  };
+
+  window.renderLeftList = function() {
+      const grid = document.getElementById('cardsGrid');
+      grid.innerHTML = '';
+      document.getElementById('planCountBadge').innerText = window.planItems.length;
+      let itemsToRender = [];
+      
+      if (window.currentMode === 'unit') { itemsToRender = window.resources.filter(r => (window.currentSubject === 'all' || r.subject === window.currentSubject) && (window.currentGrade === 'all' || r.gradeLevel === window.currentGrade)); } 
+      else if (window.currentMode === 'plan') { itemsToRender = window.planItems; } 
+      else if (window.currentMode === 'notes') { itemsToRender = window.savedNotes; }
+
+      if (itemsToRender.length === 0) { grid.innerHTML = `<div class="text-center text-slate-500 text-xs mt-10">目前沒有資料</div>`; return; }
+
+      itemsToRender.forEach(item => {
+          const card = document.createElement('div');
+          
+          if (window.currentMode === 'unit') {
+              const editBtn = item.sourceType !== 'code'
+                ? `<button onclick="window.editResource(event, '${esc(item.id)}')" class="text-slate-400 hover:text-sky-400 text-xs z-10 px-1" title="重新編輯">✏️</button>`
+                : '';
+              const delBtn = `<button onclick="window.deleteResource(event, '${esc(item.id)}')" class="text-slate-500 hover:text-rose-400 text-xs z-10 px-1" title="刪除">🗑️</button>`;
+              const inPlan = window.planItems.some(p => p.id === item.id);
+              const planBtnHtml = inPlan 
+                ? `<span class="bg-emerald-500/20 text-emerald-400 font-bold z-10 px-2 py-0.5 rounded border border-emerald-500/30 cursor-pointer" onclick="window.togglePlanStatus(event, '${esc(item.id)}')">✅ 已排入</span>`
+                : `<span class="hover:text-amber-400 font-bold z-10 cursor-pointer" onclick="window.togglePlanStatus(event, '${esc(item.id)}')">➕ 排入計畫</span>`;
+
+              let typeBadge = '';
+              if (item.sourceType === 'url') {
+                  typeBadge = '<span class="text-[10px] text-sky-300 bg-sky-500/15 px-1.5 py-0.5 rounded">🔗 網頁</span>';
+              } else if (item.sourceType === 'image') {
+                  const imgCount = getResourceImages(item).length;
+                  const imgLabel = imgCount > 1 ? `🖼️ ${imgCount} 張` : '🖼️ 圖片';
+                  typeBadge = `<span class="text-[10px] text-emerald-300 bg-emerald-500/15 px-1.5 py-0.5 rounded">${imgLabel}</span>`;
+              } else if (item.sourceType === 'richtext') {
+                  typeBadge = '<span class="text-[10px] text-amber-300 bg-amber-500/15 px-1.5 py-0.5 rounded">📝 重點</span>';
+              } else if (item.sourceType === 'code') {
+                  typeBadge = '<span class="text-[10px] text-purple-300 bg-purple-500/15 px-1.5 py-0.5 rounded">🧩 互動</span>';
+              }
+
+              const isActive = (!window.isGridLayout && item.id === window.activeResourceId) ? 'border-l-4 border-l-indigo-500 bg-slate-800' : 'border-slate-700/80 hover:border-indigo-500/50';
+              card.className = `bg-[#151d2f] border ${isActive} rounded-xl p-4 shadow mb-3 cursor-pointer transition-colors relative flex flex-col justify-between`;
+              card.onclick = () => window.openUnit(item.id);
+              
+              card.innerHTML = `
+                  <div class="flex items-center justify-between mb-2 text-[11px]">
+                    <div class="flex items-center gap-1.5"><span class="font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded">${esc(item.gradeLevel)}</span>${typeBadge}</div>
+                    <div class="flex items-center gap-1">${editBtn}${delBtn}</div>
+                  </div>
+                  <h3 class="text-sm font-bold text-white mb-2 leading-snug">${esc(item.title)}</h3>
+                  <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400 mt-1">${planBtnHtml}<span class="text-indigo-400 font-bold">▶ 預覽</span></div>`;
+          } 
+          else if (window.currentMode === 'plan') {
+              const isActive = (!window.isGridLayout && item.id === window.activeResourceId) ? 'border-l-4 border-l-amber-500 bg-slate-800' : 'border-slate-700/80 hover:border-amber-500/50';
+              card.className = `bg-[#151d2f] border ${isActive} rounded-xl p-4 shadow mb-3 cursor-pointer transition-colors relative`;
+              card.onclick = () => { window.switchMode('unit'); window.openUnit(item.id); };
+              card.innerHTML = `
+                  <button onclick="window.removeFromPlan(event, '${esc(item.id)}')" class="absolute top-3 right-3 text-slate-500 hover:text-rose-400 z-10">🗑️</button>
+                  <h3 class="text-sm font-bold text-white pr-6 mb-2 leading-snug">${esc(item.title)}</h3>
+                  <div class="text-[11px] text-slate-400 mb-3">${esc(item.gradeLevel)}</div>
+                  <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs"><span class="text-slate-400 font-bold">目標日:</span><input type="date" value="${esc(item.targetDate)}" class="bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-white z-10 outline-none" onclick="event.stopPropagation()" onchange="window.updatePlanDate('${esc(item.id)}', this.value)"></div>`;
+          } 
+          else if (window.currentMode === 'notes') {
+              card.className = `bg-[#151d2f] border border-slate-700/80 rounded-xl p-4 shadow mb-3 cursor-pointer transition-colors relative hover:border-sky-500/50`;
+              card.onclick = () => window.viewNote(item.id);
+              const plainText = String(item.content || '').replace(/<[^>]*>?/gm, '');
+              card.innerHTML = `
+                  <button onclick="window.deleteNote(event, '${esc(item.id)}')" class="absolute top-3 right-3 text-slate-500 hover:text-rose-400 z-10">🗑️</button>
+                  <h3 class="text-sm font-bold text-white pr-6 mb-2 leading-snug">${esc(item.title)}</h3>
+                  <div class="text-xs text-slate-400 line-clamp-2 leading-relaxed">${esc(plainText)}</div>`;
+          }
+          grid.appendChild(card);
+      });
+  };
+
+  window.openUnit = function(id) {
+      window.activeResourceId = id;
+      const res = window.resources.find(r => r.id === id);
+      if (!res) return;
+
+      window.renderLeftList(); 
+      document.getElementById('previewTitle').innerText = res.title;
+      document.getElementById('previewEmptyState').style.display = 'none';
+      
+      const editBtn = document.getElementById('previewEditBtn');
+      if (res.sourceType !== 'code') editBtn.classList.remove('hidden');
+      else editBtn.classList.add('hidden');
+
+      const planBtn = document.getElementById('previewPlanBtn');
+      planBtn.classList.remove('hidden');
+      const inPlan = window.planItems.some(p => p.id === id);
+      if(inPlan) {
+          planBtn.innerHTML = '✅ 已排入'; planBtn.className = 'px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/50 font-bold text-xs';
+      } else {
+          planBtn.innerHTML = '➕ 排入計畫'; planBtn.className = 'px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/50 font-bold text-xs cursor-pointer hover:bg-amber-500/40';
+      }
+      
+      const iframe = document.getElementById('previewIframe');
+      const customScroll = document.getElementById('previewCustomScroll');
+      const customInner = document.getElementById('previewCustomInner');
+      const warningBanner = document.getElementById('iframeWarningBanner');
+      const unitDrawBtn = document.getElementById('unitDrawModeBtn');
+
+      iframe.classList.add('hidden');
+      customScroll.classList.add('hidden');
+      customInner.innerHTML = '';
+      warningBanner.classList.add('hidden');
+      warningBanner.classList.remove('flex');
+      window.resetUnitDrawMode();
+
+      if (res.sourceType === 'url') { 
+          unitDrawBtn.classList.add('hidden');
+          warningBanner.classList.remove('hidden');
+          warningBanner.classList.add('flex');
+          iframe.classList.remove('hidden');
+          iframe.removeAttribute('sandbox');
+          iframe.removeAttribute('srcdoc'); 
+          iframe.src = res.url; 
+      } else if (res.sourceType === 'image') {
+          unitDrawBtn.classList.remove('hidden');
+          customScroll.classList.remove('hidden');
+          const imgs = getResourceImages(res);
+          const total = imgs.length;
+          const captionHtml = res.caption ? `<p class="mb-5 text-sm text-slate-300 bg-[#181d33] border border-slate-700/80 rounded-xl px-4 py-3 text-center max-w-3xl w-full">${esc(res.caption)}</p>` : '';
+          const imgsHtml = imgs.map((img, idx) => `
+              <div class="w-full max-w-4xl flex flex-col items-center">
+                ${total > 1 ? `<div class="self-start mb-1.5 text-[11px] font-bold text-indigo-300 bg-indigo-500/15 border border-indigo-500/30 px-2.5 py-0.5 rounded-full">第 ${idx + 1} / ${total} 張</div>` : ''}
+                <img src="${esc(img.url)}" alt="${esc(res.title)} - ${idx + 1}" class="max-w-full rounded-2xl border border-slate-700/80 shadow-2xl object-contain bg-black/20 select-none pointer-events-none">
+              </div>
+          `).join('');
+          customInner.innerHTML = `
+              <div class="min-h-full flex flex-col items-center gap-6 pb-8">
+                ${captionHtml}
+                ${imgsHtml}
+              </div>`;
+          customInner.querySelectorAll('img').forEach(img => {
+              img.addEventListener('load', () => window.resizeUnitCanvas(false));
+          });
+          setTimeout(() => window.resizeUnitCanvas(true), 250);
+      } else if (res.sourceType === 'richtext') {
+          unitDrawBtn.classList.remove('hidden');
+          customScroll.classList.remove('hidden');
+          customInner.innerHTML = `
+              <div class="max-w-3xl mx-auto bg-[#181d33] border border-slate-700/80 rounded-2xl p-6 sm:p-8 shadow-xl mb-6">
+                <div class="flex items-center gap-2 mb-4 pb-3 border-b border-slate-700/80">
+                  <span class="text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-full">📝 重點整理</span>
+                  <span class="text-xs font-bold text-indigo-300">${esc(res.gradeLevel)}</span>
+                </div>
+                <div class="rich-content text-slate-200 text-base">${sanitizeHtml(res.richHtml)}</div>
+              </div>`;
+          customInner.querySelectorAll('img').forEach(img => {
+              img.addEventListener('load', () => window.resizeUnitCanvas(false));
+          });
+          setTimeout(() => window.resizeUnitCanvas(true), 250);
+      } else { 
+          unitDrawBtn.classList.add('hidden');
+          iframe.classList.remove('hidden');
+          iframe.setAttribute('sandbox', 'allow-scripts');
+          iframe.removeAttribute('src'); 
+          iframe.srcdoc = `<!DOCTYPE html><html><head><style>${res.code.css}</style></head><body style="margin:0;padding:20px;background:#f8fafc;">${res.code.html}<script>${res.code.js}<\/script></body></html>`; 
+      }
+      
+      window.openRightPanel('unit');
+
+      if(window.innerWidth < 1024) {
+          document.getElementById('listPanel').classList.add('hidden');
+          document.getElementById('listPanel').classList.remove('flex');
+          document.getElementById('previewPanel').classList.remove('hidden');
+          document.getElementById('previewPanel').classList.add('flex');
+      }
+  };
+
+  window.openPreviewFullscreen = function() {
+      const res = window.resources.find(r => r.id === window.activeResourceId);
+      if (!res) return;
+
+      if (res.sourceType === 'url' && res.url) {
+          window.open(res.url, '_blank');
+      } else {
+          const panel = document.getElementById('previewPanel');
+          const btn = document.getElementById('previewFullscreenBtn');
+          const isFs = panel.classList.toggle('panel-fullscreen');
+          btn.innerText = isFs ? '✕ 退出全螢幕' : '全螢幕';
+          if (res.sourceType === 'image' || res.sourceType === 'richtext') {
+              setTimeout(() => window.resizeUnitCanvas(false), 180);
+          }
+      }
+  };
+
+  window.toggleLayout = function() {
+      window.isGridLayout = !window.isGridLayout;
+      const layout = document.getElementById('mainLayout');
+      const btn = document.getElementById('toggleLayoutBtn');
+      if (window.isGridLayout) {
+          layout.classList.add('grid-view-layout');
+          btn.innerHTML = '◫ 雙開預覽模式';
+      } else {
+          layout.classList.remove('grid-view-layout');
+          btn.innerHTML = '▤ 切換網格模式';
+          if(window.activeResourceId) window.openUnit(window.activeResourceId);
+      }
+      window.renderLeftList();
+  };
+
+  window.togglePlanStatus = function(e, id) {
+      if(e && e.stopPropagation) e.stopPropagation();
+      const targetId = id || window.activeResourceId;
+      if(!targetId) return;
+      const res = window.resources.find(r => r.id === targetId);
+      if(!res) return;
+      const planIndex = window.planItems.findIndex(p => p.id === targetId);
+      if (planIndex > -1) { window.planItems.splice(planIndex, 1); } 
+      else { window.planItems.push({ id: res.id, title: res.title, subject: res.subject, gradeLevel: res.gradeLevel, targetDate: '' }); }
+      window.saveToCloud();
+      if(window.currentMode === 'unit' || window.currentMode === 'plan') window.renderLeftList();
+      if(window.activeResourceId === targetId && window.currentMode === 'unit') window.openUnit(targetId);
+  };
+  window.removeFromPlan = function(e, id) { e.stopPropagation(); window.planItems = window.planItems.filter(p => p.id !== id); window.saveToCloud(); window.renderLeftList(); };
+  window.updatePlanDate = function(id, dateStr) { const item = window.planItems.find(p => p.id === id); if(item) { item.targetDate = dateStr; window.saveToCloud(); } };
+
+  // ==========================================
+  // 教具預覽區：進階螢光筆畫布（多張圖片 & 圖文重點共用）
+  // ==========================================
+  window.isUnitDrawing = false;
+  window.unitPenBaseColor = '253, 224, 71';
+  window.unitPenOpacity = 0.35;
+  window.unitPenSize = 18;
+
+  const unitCanvas = document.getElementById('unitDrawCanvas');
+  const unitCtx = unitCanvas.getContext('2d');
+
+  window.updateUnitPenStyle = function() {
+      unitCtx.strokeStyle = `rgba(${window.unitPenBaseColor}, ${window.unitPenOpacity})`;
+      unitCtx.lineWidth = window.unitPenSize;
+      unitCtx.lineCap = 'round';
+      unitCtx.lineJoin = 'round';
+  };
+
+  window.setUnitPenColor = function(rgb, btn) {
+      window.unitPenBaseColor = rgb;
+      window.updateUnitPenStyle();
+      document.querySelectorAll('.unit-color-btn').forEach(b => {
+          b.classList.remove('border-white', 'shadow-[0_0_6px_rgba(253,224,71,0.6)]', 'shadow-[0_0_6px_rgba(74,222,128,0.6)]', 'shadow-[0_0_6px_rgba(96,165,250,0.6)]', 'shadow-[0_0_6px_rgba(251,146,60,0.6)]');
+          b.classList.add('border-transparent');
+      });
+      btn.classList.remove('border-transparent');
+      btn.classList.add('border-white');
+      if(rgb.includes('253')) btn.classList.add('shadow-[0_0_6px_rgba(253,224,71,0.6)]');
+      else if(rgb.includes('74')) btn.classList.add('shadow-[0_0_6px_rgba(74,222,128,0.6)]');
+      else if(rgb.includes('96')) btn.classList.add('shadow-[0_0_6px_rgba(96,165,250,0.6)]');
+      else btn.classList.add('shadow-[0_0_6px_rgba(251,146,60,0.6)]');
+  };
+
+  window.setUnitPenSize = function(size) { window.unitPenSize = size; window.updateUnitPenStyle(); };
+  window.setUnitPenOpacity = function(opacity) { window.unitPenOpacity = opacity; window.updateUnitPenStyle(); };
+
+  window.resizeUnitCanvas = function(forceClear) {
+      const container = document.getElementById('unitCanvasContainer');
+      if (!container) return;
+      const targetW = container.offsetWidth;
+      const targetH = container.offsetHeight;
+      if (targetW === 0 || targetH === 0) return;
+      if (forceClear || unitCanvas.width !== targetW || unitCanvas.height !== targetH) {
+          unitCanvas.width = targetW;
+          unitCanvas.height = targetH;
+      }
+      window.updateUnitPenStyle();
+  };
+
+  window.resetUnitDrawMode = function() {
+      window.isUnitDrawing = false;
+      const btn = document.getElementById('unitDrawModeBtn');
+      const subBar = document.getElementById('unitDrawSubBar');
+      const scrollArea = document.getElementById('previewCustomScroll');
+      btn.classList.remove('bg-amber-500');
+      btn.classList.add('bg-slate-700');
+      btn.innerText = '🖍️ 螢光筆';
+      subBar.classList.add('hidden');
+      subBar.classList.remove('flex');
+      scrollArea.classList.remove('unit-drawing-mode');
+      unitCtx.clearRect(0, 0, unitCanvas.width, unitCanvas.height);
+  };
+
+  window.toggleUnitDrawMode = function() {
+      window.isUnitDrawing = !window.isUnitDrawing;
+      const btn = document.getElementById('unitDrawModeBtn');
+      const subBar = document.getElementById('unitDrawSubBar');
+      const scrollArea = document.getElementById('previewCustomScroll');
+
+      if (window.isUnitDrawing) {
+          btn.classList.replace('bg-slate-700', 'bg-amber-500');
+          btn.innerText = '🖍️ 退出畫筆';
+          subBar.classList.remove('hidden');
+          subBar.classList.add('flex');
+          scrollArea.classList.add('unit-drawing-mode');
+          window.resizeUnitCanvas(false);
+      } else {
+          btn.classList.replace('bg-amber-500', 'bg-slate-700');
+          btn.innerText = '🖍️ 螢光筆';
+          subBar.classList.add('hidden');
+          subBar.classList.remove('flex');
+          scrollArea.classList.remove('unit-drawing-mode');
+      }
+  };
+
+  window.clearUnitCanvas = function() {
+      unitCtx.clearRect(0, 0, unitCanvas.width, unitCanvas.height);
+  };
+
+  function getUnitPos(evt) {
+      const rect = unitCanvas.getBoundingClientRect();
+      return { x: evt.clientX - rect.left, y: evt.clientY - rect.top };
+  }
+
+  let unitDrawing = false;
+  function startUnitDraw(e) {
+      if (!window.isUnitDrawing) return;
+      unitDrawing = true;
+      const pos = getUnitPos(e.touches ? e.touches[0] : e);
+      unitCtx.beginPath();
+      unitCtx.moveTo(pos.x, pos.y);
+      if (e.cancelable) e.preventDefault();
+  }
+  function moveUnitDraw(e) {
+      if (!unitDrawing || !window.isUnitDrawing) return;
+      const pos = getUnitPos(e.touches ? e.touches[0] : e);
+      unitCtx.lineTo(pos.x, pos.y);
+      unitCtx.stroke();
+      if (e.cancelable) e.preventDefault();
+  }
+  function endUnitDraw() { unitDrawing = false; }
+
+  unitCanvas.addEventListener('mousedown', startUnitDraw);
+  unitCanvas.addEventListener('mousemove', moveUnitDraw);
+  unitCanvas.addEventListener('mouseup', endUnitDraw);
+  unitCanvas.addEventListener('mouseleave', endUnitDraw);
+  unitCanvas.addEventListener('touchstart', startUnitDraw, { passive: false });
+  unitCanvas.addEventListener('touchmove', moveUnitDraw, { passive: false });
+  unitCanvas.addEventListener('touchend', endUnitDraw);
+
+  // ==========================================
+  // 圖片壓縮與多圖管理
+  // ==========================================
+  window.compressImageFile = function(file, maxW, quality, callback) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+          const img = new Image();
+          img.onload = function() {
+              let w = img.width, h = img.height;
+              if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+              const c = document.createElement('canvas');
+              c.width = w; c.height = h;
+              c.getContext('2d').drawImage(img, 0, 0, w, h);
+              callback(c.toDataURL('image/jpeg', quality), w, h);
+          };
+          img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+  };
+
+  window.switchEmbedType = function(type) {
+      window.currentEmbedType = type;
+      ['url', 'image', 'richtext'].forEach(t => {
+          document.getElementById('tab-embed-' + t).classList.toggle('active-embed-tab', t === type);
+          document.getElementById('embedPanel-' + t).classList.toggle('hidden', t !== type);
+      });
+  };
+
+  window.renderEmbedImagesList = function() {
+      const grid = document.getElementById('embedImagesGrid');
+      const header = document.getElementById('embedImagesHeader');
+      const countText = document.getElementById('embedImagesCountText');
+
+      if (!window.pendingEmbedImages.length) {
+          header.classList.add('hidden');
+          header.classList.remove('flex');
+          grid.classList.add('hidden');
+          grid.classList.remove('grid');
+          grid.innerHTML = '';
+          return;
+      }
+
+      header.classList.remove('hidden');
+      header.classList.add('flex');
+      grid.classList.remove('hidden');
+      grid.classList.add('grid');
+      countText.innerText = `✅ 已選擇 ${window.pendingEmbedImages.length} 張圖片`;
+
+      grid.innerHTML = window.pendingEmbedImages.map((img, idx) => `
+          <div class="relative bg-[#18233a] border border-slate-700 rounded-xl p-1.5 flex flex-col gap-1.5">
+            <div class="relative h-28 rounded-lg overflow-hidden bg-black/30 flex items-center justify-center">
+              <img src="${esc(img.src)}" alt="預覽 ${idx + 1}" class="max-h-full max-w-full object-contain">
+              <span class="absolute top-1 left-1 bg-indigo-600/90 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">${idx + 1}</span>
+              <button type="button" onclick="window.removeEmbedImage(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600/90 hover:bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow" title="移除此張">✕</button>
+            </div>
+            <div class="flex items-center justify-between gap-1 px-0.5">
+              <span class="text-[10px] truncate ${img.isNew ? 'text-amber-300' : 'text-emerald-400'}">${esc(img.info || (img.isNew ? '待上傳' : '已存雲端'))}</span>
+              <div class="flex gap-1 shrink-0">
+                <button type="button" onclick="window.moveEmbedImage(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 disabled:opacity-30" title="往前移">◀</button>
+                <button type="button" onclick="window.moveEmbedImage(${idx}, 1)" ${idx === window.pendingEmbedImages.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 disabled:opacity-30" title="往後移">▶</button>
+              </div>
+            </div>
+          </div>
+      `).join('');
+  };
+
+  window.removeEmbedImage = function(idx) {
+      window.pendingEmbedImages.splice(idx, 1);
+      window.renderEmbedImagesList();
+  };
+
+  window.moveEmbedImage = function(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= window.pendingEmbedImages.length) return;
+      const tmp = window.pendingEmbedImages[idx];
+      window.pendingEmbedImages[idx] = window.pendingEmbedImages[target];
+      window.pendingEmbedImages[target] = tmp;
+      window.renderEmbedImagesList();
+  };
+
+  window.clearAllPendingImages = function() {
+      window.pendingEmbedImages = [];
+      window.renderEmbedImagesList();
+  };
+
+  window.handleEmbedImageUpload = function(input) {
+      const files = Array.from(input.files || []);
+      if (!files.length) return;
+
+      let idx = 0;
+      function processNext() {
+          if (idx >= files.length) {
+              input.value = '';
+              window.renderEmbedImagesList();
+              return;
+          }
+          const file = files[idx++];
+          const fileName = file.name || ('edulab_' + Date.now() + '_' + idx + '.jpg');
+          window.compressImageFile(file, 1280, 0.82, function(compressed) {
+              const kb = Math.round((compressed.length * 3) / 4 / 1024);
+              window.pendingEmbedImages.push({
+                  src: compressed,
+                  name: fileName,
+                  isNew: true,
+                  fileId: '',
+                  info: `待上傳 (${kb} KB)`
+              });
+              window.renderEmbedImagesList();
+              processNext();
+          });
+      }
+      processNext();
+  };
+
+  // ==========================================
+  // 文字重點整理：游標插入圖片與格式清理
+  // ==========================================
+  window.saveRichSelection = function() {
+      const editor = document.getElementById('inputRichText');
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0) {
+          const range = sel.getRangeAt(0);
+          if (editor.contains(range.commonAncestorContainer)) {
+              window.savedRichRange = range.cloneRange();
+          }
+      }
+  };
+
+  window.insertHtmlAtRichCursor = function(html) {
+      const editor = document.getElementById('inputRichText');
+      editor.focus();
+      const sel = window.getSelection();
+      if (window.savedRichRange && editor.contains(window.savedRichRange.commonAncestorContainer)) {
+          sel.removeAllRanges();
+          sel.addRange(window.savedRichRange);
+      } else {
+          const range = document.createRange();
+          range.selectNodeContents(editor);
+          range.collapse(false);
+          sel.removeAllRanges();
+          sel.addRange(range);
+      }
+      document.execCommand('insertHTML', false, html);
+      window.saveRichSelection();
+  };
+
+  window.uploadAndInsertRichImage = function(file) {
+      const btn = document.getElementById('btnInsertRichImg');
+      const origText = btn.innerText;
+      btn.disabled = true;
+      btn.innerText = '⏳ 上傳圖片...';
+
+      const fileName = file.name || ('edulab_inline_' + Date.now() + '.jpg');
+
+      window.compressImageFile(file, 1280, 0.82, function(compressed) {
+          const doneInsert = function(imgSrc) {
+              btn.disabled = false;
+              btn.innerText = origText;
+              const imgHtml = `<div class="my-2"><img src="${esc(imgSrc)}" alt="${esc(fileName)}"></div><div><br></div>`;
+              window.insertHtmlAtRichCursor(imgHtml);
+          };
+
+          if (window.google && window.google.script) {
+              google.script.run
+                  .withSuccessHandler(function(res) {
+                      if (res && res.status === 'success' && res.url) {
+                          doneInsert(res.url);
+                      } else {
+                          btn.disabled = false;
+                          btn.innerText = origText;
+                          window.showToast('圖片上傳至 Google Drive 失敗：' + (res && res.error ? res.error : '未知錯誤'), true);
+                      }
+                  })
+                  .withFailureHandler(function(err) {
+                      btn.disabled = false;
+                      btn.innerText = origText;
+                      window.showToast('圖片上傳失敗：' + (err && err.message ? err.message : '請檢查網路與後端部署'), true);
+                  })
+                  .uploadEduLabImage(compressed, fileName);
+          } else {
+              doneInsert(compressed);
+          }
+      });
+  };
+
+  window.handleRichTextImageInsert = function(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      window.uploadAndInsertRichImage(file);
+      input.value = '';
+  };
+
+  document.getElementById('inputRichText').addEventListener('paste', function(e) {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+          if (items[i].type && items[i].type.indexOf('image/') === 0) {
+              e.preventDefault();
+              window.saveRichSelection();
+              const file = items[i].getAsFile();
+              if (file) window.uploadAndInsertRichImage(file);
+              return;
+          }
+      }
+  });
+
+  window.execRichCmd = function(cmd, val) {
+      const editor = document.getElementById('inputRichText');
+      editor.focus();
+      document.execCommand(cmd, false, val || null);
+  };
+
+  window.cleanRichEditorPaste = function() {
+      const editor = document.getElementById('inputRichText');
+      function walk(node) {
+          if (node.nodeType === 3) return esc(node.nodeValue);
+          if (node.nodeType !== 1) return '';
+          const tag = node.tagName.toUpperCase();
+          if (tag === 'IMG') return `<div class="my-2">${node.outerHTML}</div>`;
+          if (tag === 'BR') return '<br>';
+          let inner = '';
+          node.childNodes.forEach(child => { inner += walk(child); });
+          if (['DIV', 'P', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'TR'].includes(tag)) {
+              return inner.endsWith('<br>') || inner.endsWith('</div>') ? inner : inner + '<br>';
+          }
+          return inner;
+      }
+      const cleaned = walk(editor).replace(/(<br>){3,}/g, '<br><br>').replace(/^(<br>)+|(<br>)+$/g, '');
+      editor.innerHTML = cleaned;
+      editor.focus();
+  };
+
+  window.resetEmbedModal = function() {
+      document.getElementById('inputTitle').value = '';
+      document.getElementById('inputUrl').value = '';
+      document.getElementById('inputImageFile').value = '';
+      document.getElementById('inputImageCaption').value = '';
+      document.getElementById('inputRichText').innerHTML = '';
+      document.getElementById('richTextImageInput').value = '';
+      window.pendingEmbedImages = [];
+      window.renderEmbedImagesList();
+      window.savedRichRange = null;
+  };
+
+  window.finalizeSaveResource = function(unitData) {
+      if (window.editingResourceId) {
+          const idx = window.resources.findIndex(r => r.id === window.editingResourceId);
+          if (idx > -1) {
+              unitData.id = window.editingResourceId;
+              window.resources[idx] = unitData;
+          }
+          const planItem = window.planItems.find(p => p.id === window.editingResourceId);
+          if (planItem) {
+              planItem.title = unitData.title;
+              planItem.subject = unitData.subject;
+              planItem.gradeLevel = unitData.gradeLevel;
+          }
+      } else {
+          unitData.id = 'user-embed-' + Date.now();
+          window.resources.unshift(unitData);
+      }
+
+      const savedId = unitData.id;
+      window.editingResourceId = null;
+      window.saveToCloud();
+      window.resetEmbedModal();
+      window.closeModal('addExternalModal');
+      window.switchMode('unit');
+      window.openUnit(savedId);
+      window.showToast('✅ 已儲存教學資源');
+  };
+
+  window.submitNewLink = function() {
+      const title = document.getElementById('inputTitle').value.trim();
+      const subject = document.getElementById('inputSubject').value;
+      const gradeLevel = document.getElementById('inputGrade').value;
+
+      if (!title) { window.showToast('請填寫單元名稱！', true); return; }
+
+      let newUnit = {
+          title: title,
+          subject: subject,
+          gradeLevel: gradeLevel
+      };
+
+      if (window.currentEmbedType === 'url') {
+          let raw = document.getElementById('inputUrl').value.trim();
+          if (!raw) { window.showToast('請填寫網址或嵌入碼！', true); return; }
+          let extractedUrl = raw;
+          const match = raw.match(/<iframe\b[^>]*\bsrc=["']([^"']+)["']/i);
+          if (match && match[1]) extractedUrl = match[1];
+          newUnit.sourceType = 'url';
+          newUnit.url = extractedUrl;
+          newUnit.description = '自訂匯入的互動教具';
+          window.finalizeSaveResource(newUnit);
+      } else if (window.currentEmbedType === 'image') {
+          if (!window.pendingEmbedImages.length) { window.showToast('請至少選擇一張要上傳的圖片！', true); return; }
+          newUnit.sourceType = 'image';
+          newUnit.caption = document.getElementById('inputImageCaption').value.trim();
+          newUnit.description = `圖片教具 (${window.pendingEmbedImages.length} 張)`;
+
+          const isGas = !!(window.google && window.google.script);
+          const newUploadItems = window.pendingEmbedImages.filter(img => img.isNew && img.src.indexOf('data:image/') === 0);
+
+          if (!isGas || newUploadItems.length === 0) {
+              const finalImgs = window.pendingEmbedImages.map(img => ({ url: img.src, fileId: img.fileId || '' }));
+              newUnit.images = finalImgs;
+              newUnit.imageData = finalImgs[0].url;
+              window.finalizeSaveResource(newUnit);
+              return;
+          }
+
+          // 逐張上傳至 Google Drive 並即時顯示進度
+          const btn = document.getElementById('btnSubmitEmbed');
+          const origText = btn.innerText;
+          btn.disabled = true;
+
+          const totalToUpload = newUploadItems.length;
+          let uploadedCount = 0;
+          const finalImages = new Array(window.pendingEmbedImages.length);
+
+          function uploadStep(i) {
+              if (i >= window.pendingEmbedImages.length) {
+                  btn.disabled = false;
+                  btn.innerText = origText;
+                  newUnit.images = finalImages;
+                  newUnit.imageData = finalImages[0].url;
+                  window.finalizeSaveResource(newUnit);
+                  return;
+              }
+
+              const item = window.pendingEmbedImages[i];
+              if (!item.isNew || item.src.indexOf('data:image/') !== 0) {
+                  finalImages[i] = { url: item.src, fileId: item.fileId || '' };
+                  uploadStep(i + 1);
+                  return;
+              }
+
+              uploadedCount++;
+              btn.innerText = `⏳ 上傳圖片中 (${uploadedCount}/${totalToUpload})...`;
+
+              google.script.run
+                  .withSuccessHandler(function(res) {
+                      if (res && res.status === 'success' && res.url) {
+                          finalImages[i] = { url: res.url, fileId: res.fileId || '' };
+                          item.src = res.url;
+                          item.fileId = res.fileId || '';
+                          item.isNew = false;
+                          item.info = '已存雲端';
+                          uploadStep(i + 1);
+                      } else {
+                          btn.disabled = false;
+                          btn.innerText = origText;
+                          window.renderEmbedImagesList();
+                          window.showToast(`第 ${i + 1} 張圖片上傳失敗：` + (res && res.error ? res.error : '未知錯誤'), true);
+                      }
+                  })
+                  .withFailureHandler(function(err) {
+                      btn.disabled = false;
+                      btn.innerText = origText;
+                      window.renderEmbedImagesList();
+                      window.showToast(`第 ${i + 1} 張圖片上傳失敗：` + (err && err.message ? err.message : '連線異常'), true);
+                  })
+                  .uploadEduLabImage(item.src, item.name || `${title}_${i + 1}.jpg`);
+          }
+
+          uploadStep(0);
+      } else if (window.currentEmbedType === 'richtext') {
+          const editor = document.getElementById('inputRichText');
+          const richHtml = sanitizeHtml(editor.innerHTML.trim());
+          const hasText = editor.innerText.trim().length > 0;
+          const hasImg = editor.querySelector('img') !== null;
+          if (!hasText && !hasImg) { window.showToast('請輸入重點整理文字或插入圖片！', true); return; }
+          newUnit.sourceType = 'richtext';
+          newUnit.richHtml = richHtml;
+          newUnit.description = '文字重點整理';
+          window.finalizeSaveResource(newUnit);
+      }
+  };
+
+  // ==========================================
+  // 筆記編輯器與進階螢光筆
+  // ==========================================
+  window.penBaseColor = '253, 224, 71';
+  window.penOpacity = 0.35;
+  window.penSize = 18;
+
+  window.showNoteEditor = function() {
+      document.getElementById('noteViewerArea').classList.add('hidden');
+      document.getElementById('noteEditorForm').classList.remove('hidden');
+      document.getElementById('noteRightTitle').innerText = '📝 建立學習筆記';
+      document.getElementById('noteToolbar').style.display = 'none'; 
+      window.openRightPanel('notes');
+      
+      if(window.innerWidth < 1024) {
+          document.getElementById('listPanel').classList.add('hidden');
+          document.getElementById('listPanel').classList.remove('flex');
+          document.getElementById('previewPanel').classList.remove('hidden');
+          document.getElementById('previewPanel').classList.add('flex');
+      }
+  };
+
+  window.viewNote = function(id) {
+      const note = window.savedNotes.find(n => String(n.id) === String(id));
+      if(!note) return;
+      
+      document.getElementById('noteEditorForm').classList.add('hidden');
+      document.getElementById('noteViewerArea').classList.remove('hidden');
+      document.getElementById('noteRightTitle').innerText = '🔖 閱讀筆記';
+      document.getElementById('viewNoteTitle').innerText = note.title || '';
+      
+      document.getElementById('viewNoteContent').innerHTML = sanitizeHtml(note.content);
+      
+      const extBtn = document.getElementById('btnExternalNotebook');
+      document.getElementById('noteToolbar').style.display = 'flex';
+      
+      if(note.url) { 
+          extBtn.href = note.url; 
+          extBtn.classList.remove('hidden'); 
+      } else { 
+          extBtn.classList.add('hidden'); 
+      }
+      
+      window.isDrawing = false;
+      const drawModeBtn = document.getElementById('drawModeBtn');
+      const drawSub = document.getElementById('drawSubToolbar');
+      const clearBtn = document.getElementById('clearDrawBtn');
+      
+      drawModeBtn.classList.replace('bg-amber-500', 'bg-slate-700');
+      drawModeBtn.innerText = '🖍️ 螢光筆';
+      document.getElementById('notesScrollArea').classList.remove('drawing-mode');
+      
+      drawSub.classList.add('hidden'); drawSub.classList.remove('flex');
+      clearBtn.classList.add('hidden');
+      
+      window.openRightPanel('notes');
+      
+      window.clearCanvas();
+      setTimeout(window.resizeCanvas, 300);
+      
+      if(window.innerWidth < 1024) {
+          document.getElementById('listPanel').classList.add('hidden');
+          document.getElementById('listPanel').classList.remove('flex');
+          document.getElementById('previewPanel').classList.remove('hidden');
+          document.getElementById('previewPanel').classList.add('flex');
+      }
+  };
+
+  window.saveNewNote = function() {
+      const title = document.getElementById('newNoteTitle').value.trim();
+      let content = sanitizeHtml(document.getElementById('newNoteContent').innerHTML.trim()); 
+      const url = document.getElementById('newNoteUrl').value.trim();
+      
+      if(!title) { window.showToast('請填寫筆記標題！', true); return; }
+      if(!content && !url) { window.showToast('筆記內容與外部連結不能同時為空！', true); return; }
+      
+      const newId = Date.now();
+      window.savedNotes.unshift({ id: newId, title: title, content: content, url: url });
+      window.saveToCloud();
+      
+      document.getElementById('newNoteTitle').value = '';
+      document.getElementById('newNoteContent').innerHTML = '';
+      document.getElementById('newNoteUrl').value = '';
+      
+      window.renderLeftList(); 
+      window.viewNote(newId); 
+      window.showToast('✅ 筆記已儲存');
+  };
+
+  window.deleteNote = function(e, id) {
+      e.stopPropagation();
+      window.openConfirmModal('🗑️ 刪除筆記', '確定要刪除這則筆記嗎？刪除後無法復原。', function() {
+          window.savedNotes = window.savedNotes.filter(n => String(n.id) !== String(id));
+          window.saveToCloud();
+          window.renderLeftList();
+          window.showNoteEditor();
+          window.showToast('已刪除筆記');
+      });
+  };
+
+  // 筆記區進階畫筆功能
+  const canvas = document.getElementById('drawCanvas');
+  const ctx = canvas.getContext('2d');
+
+  window.updatePenStyle = function() {
+      ctx.strokeStyle = `rgba(${window.penBaseColor}, ${window.penOpacity})`;
+      ctx.lineWidth = window.penSize;
+  };
+
+  window.setPenColor = function(rgb, btn) {
+      window.penBaseColor = rgb;
+      window.updatePenStyle();
+      
+      document.querySelectorAll('.color-btn').forEach(b => {
+          b.classList.remove('border-white', 'shadow-[0_0_6px_rgba(253,224,71,0.6)]', 'shadow-[0_0_6px_rgba(74,222,128,0.6)]', 'shadow-[0_0_6px_rgba(96,165,250,0.6)]', 'shadow-[0_0_6px_rgba(251,146,60,0.6)]');
+          b.classList.add('border-transparent');
+      });
+      btn.classList.remove('border-transparent');
+      btn.classList.add('border-white');
+      
+      if(rgb.includes('253')) btn.classList.add('shadow-[0_0_6px_rgba(253,224,71,0.6)]');
+      else if(rgb.includes('74')) btn.classList.add('shadow-[0_0_6px_rgba(74,222,128,0.6)]');
+      else if(rgb.includes('96')) btn.classList.add('shadow-[0_0_6px_rgba(96,165,250,0.6)]');
+      else btn.classList.add('shadow-[0_0_6px_rgba(251,146,60,0.6)]');
+  };
+
+  window.setPenSize = function(size) { window.penSize = size; window.updatePenStyle(); };
+  window.setPenOpacity = function(opacity) { window.penOpacity = opacity; window.updatePenStyle(); };
+
+  window.resizeCanvas = function() {
+      const container = document.getElementById('canvasContainer');
+      canvas.width = container.offsetWidth; 
+      canvas.height = container.offsetHeight;
+      ctx.lineCap = 'round'; 
+      ctx.lineJoin = 'round';
+      window.updatePenStyle();
+  };
+
+  window.toggleDrawMode = function() {
+      window.isDrawing = !window.isDrawing;
+      const btn = document.getElementById('drawModeBtn');
+      const contentArea = document.getElementById('notesScrollArea');
+      const subToolbar = document.getElementById('drawSubToolbar');
+      const clearBtn = document.getElementById('clearDrawBtn');
+      
+      if (window.isDrawing) { 
+          btn.classList.replace('bg-slate-700', 'bg-amber-500'); 
+          btn.innerText = '🖍️ 退出畫筆'; 
+          contentArea.classList.add('drawing-mode'); 
+          subToolbar.classList.remove('hidden'); subToolbar.classList.add('flex');
+          clearBtn.classList.remove('hidden');
+          window.resizeCanvas(); 
+      } else { 
+          btn.classList.replace('bg-amber-500', 'bg-slate-700'); 
+          btn.innerText = '🖍️ 畫筆模式'; 
+          contentArea.classList.remove('drawing-mode'); 
+          subToolbar.classList.add('hidden'); subToolbar.classList.remove('flex');
+          clearBtn.classList.add('hidden');
+      }
+  };
+
+  window.clearCanvas = function() { ctx.clearRect(0, 0, canvas.width, canvas.height); };
+  
+  function getMousePos(evt) { 
+      const rect = canvas.getBoundingClientRect(); 
+      return { x: evt.clientX - rect.left, y: evt.clientY - rect.top }; 
+  }
+  
+  let drawing = false;
+  function startDraw(e) { if (!window.isDrawing) return; drawing = true; const pos = getMousePos(e.touches ? e.touches[0] : e); ctx.beginPath(); ctx.moveTo(pos.x, pos.y); if(e.cancelable) e.preventDefault(); }
+  function drawMove(e) { if (!drawing || !window.isDrawing) return; const pos = getMousePos(e.touches ? e.touches[0] : e); ctx.lineTo(pos.x, pos.y); ctx.stroke(); if(e.cancelable) e.preventDefault(); }
+  function endDraw() { drawing = false; }
+  
+  canvas.addEventListener('mousedown', startDraw); canvas.addEventListener('mousemove', drawMove); canvas.addEventListener('mouseup', endDraw); canvas.addEventListener('mouseleave', endDraw);
+  canvas.addEventListener('touchstart', startDraw, {passive: false}); canvas.addEventListener('touchmove', drawMove, {passive: false}); canvas.addEventListener('touchend', endDraw);
+
+  window.setSubject = function(sub) { window.currentSubject = sub; document.querySelectorAll('.sub-tab').forEach(b => { b.className = (b.dataset.sub === sub) ? 'sub-tab bg-indigo-600 text-white px-4 py-2 rounded-lg shadow-md' : 'sub-tab px-4 py-2 text-slate-400 hover:text-white transition-colors'; }); window.renderLeftList(); };
+  window.filterResources = function() { window.currentGrade = document.getElementById('gradeFilter').value; window.renderLeftList(); };
+
+  window.deleteResource = function(e, id) {
+      e.stopPropagation();
+      window.openConfirmModal('🗑️ 刪除教具', '確定要刪除這個教具嗎？（將同步從學習計畫中移除）', function() {
+          const idx = window.resources.findIndex(r => r.id === id);
+          if (idx > -1) window.resources.splice(idx, 1);
+          window.planItems = window.planItems.filter(p => p.id !== id);
+          window.saveToCloud();
+          window.renderLeftList();
+          window.showToast('已刪除教具');
+      });
+  };
+
+  // 弱點分析
+  window.handleUploadExam = function(input) {
+      if(input.files && input.files[0]) {
+          document.getElementById('examUploadIcon').innerText = '✅';
+          document.getElementById('examUploadText').innerText = '照片已就緒：' + input.files[0].name;
+          document.getElementById('examUploadText').className = 'font-bold text-emerald-400 text-sm mb-1';
+          const sub = document.getElementById('examUploadSub');
+          if (sub) sub.innerText = '準備好進行 AI 診斷！';
+      }
+  };
+  window.startAnalysis = function() {
+      const btn = document.getElementById('btnStartAnalysis');
+      btn.innerText = '⏳ 分析功能需後端 API 支援...'; btn.disabled = true;
+      setTimeout(() => { btn.innerText = '✨ 重新上傳考卷'; btn.disabled = false; }, 2000);
+  };
+
+  // 初始化
+  window.initApp = function() {
+      const defaultUnits = [
+          { "id": "res-math-1", "title": "數學幾何探險：動態三角形內角和", "subject": "math", "gradeLevel": "五年級", "sourceType": "code", "code": { "html": "<div style=\"padding:20px;text-align:center;\"><h2>📐 動態三角形內角和</h2><canvas id=\"geoCanvas\" width=\"400\" height=\"200\" style=\"background:#f8fafc;border:1px solid #e2e8f0;margin:0 auto;\"></canvas></div>", "css": "", "js": "const c=document.getElementById('geoCanvas');const ctx=c.getContext('2d');ctx.fillStyle='#3b82f6';ctx.fillRect(150,50,100,100);" } },
+          { "id": "res-science-1", "title": "水溶液酸鹼性與石蕊試驗模擬", "subject": "science", "gradeLevel": "六年級", "sourceType": "code", "code": { "html": "<div style=\"padding:20px;text-align:center;\"><h2>🧪 酸鹼試紙實驗室</h2><button style=\"padding:10px;background:#ef4444;color:#fff;border:none;border-radius:6px;\">點擊測試酸性</button></div>", "css": "", "js": "" } },
+          { "id": "res-mandarin-1", "title": "國語成語造句與字義辨析大考驗", "subject": "mandarin", "gradeLevel": "三年級", "sourceType": "code", "code": { "html": "<div style=\"padding:20px;text-align:center;\"><h2>📖 國語成語造句與字形辨析</h2><p>互動式成語配對闖關！</p></div>", "css": "", "js": "" } }
+      ];
+
+      if (window.google && window.google.script) {
+          google.script.run
+            .withSuccessHandler(function(response) {
+                if(response && response.status === 'success' && response.data) {
+                    try {
+                        let cloudData = JSON.parse(response.data);
+                        if (cloudData.resources && cloudData.resources.length > 0) { window.resources = cloudData.resources; } else if (!cloudData.resources) { window.resources = defaultUnits; }
+                        if (cloudData.planList) window.planItems = cloudData.planList;
+                        if (cloudData.notesList) window.savedNotes = cloudData.notesList;
+                    } catch(e) {}
+                } else { window.resources = defaultUnits; }
+                window.cloudReady = true;
+                window.switchMode('unit');
+            })
+            .withFailureHandler(function() {
+                window.resources = defaultUnits; 
+                window.switchMode('unit');
+                window.showToast('雲端載入失敗，目前為預設資料，請重新整理再試。', true);
+            })
+            .loadUserData();
+      } else {
+          try {
+              let saved = JSON.parse(localStorage.getItem('edulabCloudData'));
+              if(saved) {
+                  if(saved.resources && saved.resources.length > 0) window.resources = saved.resources; else window.resources = defaultUnits;
+                  if(saved.planList) window.planItems = saved.planList;
+                  if(saved.notesList) window.savedNotes = saved.notesList;
+              } else { window.resources = defaultUnits; }
+          } catch(err){ window.resources = defaultUnits; }
+          window.cloudReady = true;
+          window.switchMode('unit');
+      }
+  };
+
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', window.initApp); } 
+  else { window.initApp(); }
+  </script>
+  
+  <script src="/dock.js"></script>
+</body>
+</html>
