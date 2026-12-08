@@ -14,7 +14,7 @@
 <script src="/gas-client.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700;800&family=Plus+Jakarta+Sans:wght@600;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <script>
 window.onerror = function(msg, url, lineNo, columnNo, error) {
   var app = document.getElementById('app');
@@ -132,6 +132,26 @@ button { cursor: pointer; color: inherit; border: none; outline: none; }
 .toolbar-action { min-height:34px; border-radius:12px; padding:7px 12px; font-size:12px; font-weight:900; white-space:nowrap; }
 .toolbar-add { color:#fff; background:linear-gradient(100deg,#ec4899,#f97316); }
 .toolbar-cn { color:#7dd3fc; background:rgba(8,47,73,.48); border:1px solid rgba(14,165,233,.45); }
+.toolbar-bionic { color:#cbd5e1; background:rgba(30,41,59,.65); border:1px solid rgba(148,163,184,.35); }
+.toolbar-bionic.active { color:#fde68a; background:rgba(245,158,11,.18); border-color:rgba(250,176,5,.6); }
+
+/* Bionic Reading 仿生閱讀字型與對比樣式 */
+.bionic-en {
+  font-family: 'Lexend', 'Plus Jakarta Sans', 'Noto Sans TC', system-ui, sans-serif;
+  letter-spacing: 0.015em;
+}
+body.bionic-on .bionic-en {
+  font-weight: 400 !important;
+  letter-spacing: 0.025em !important;
+}
+.bionic-b {
+  font-weight: 800;
+  opacity: 1;
+}
+.bionic-r {
+  font-weight: 400;
+  opacity: 0.68;
+}
 .card-stage { max-width:760px; margin:0 auto; }
 .flash-card { min-height:420px; border:1px solid rgba(250,176,5,.38); border-radius:28px; padding:26px 30px 20px; background:linear-gradient(150deg,rgba(15,23,42,.98),rgba(2,6,23,.98)); box-shadow:0 20px 55px rgba(0,0,0,.4); display:flex; flex-direction:column; justify-content:space-between; cursor:pointer; transition:border-color .25s,transform .2s; }
 .flash-card.back { border-color:rgba(56,189,248,.6); }
@@ -209,7 +229,7 @@ button { cursor: pointer; color: inherit; border: none; outline: none; }
   .speed-segment { gap:1px; padding:2px; }
   .speed-btn { padding:6px 8px; font-size:10px; }
   .toolbar select, .toolbar button.filter-select { max-width:190px; min-height:30px; padding:5px 8px; font-size:11px; }
-  .toolbar-filters { display:grid; grid-template-columns:minmax(125px,1.2fr) minmax(110px,1fr) repeat(3,minmax(105px,1fr)); gap:6px; }
+  .toolbar-filters { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
   .toolbar-action { min-height:30px; padding:5px 8px; font-size:11px; }
   .filter-select { min-width:0; width:100%; }
   .flash-card { min-height:330px; padding:15px 17px 12px; border-radius:21px; }
@@ -314,6 +334,7 @@ button { cursor: pointer; color: inherit; border: none; outline: none; }
     <div class="toolbar-filters">
       <button class="toolbar-action toolbar-add" onclick="openAddModal()">＋新增</button>
       <button class="toolbar-action toolbar-cn" id="btnToggleCn" onclick="toggleChinese()">隱藏</button>
+      <button class="toolbar-action toolbar-bionic active" id="btnToggleBionic" onclick="toggleBionic()" title="切換仿生閱讀 (Bionic Reading)">👁️ 仿生：開</button>
       <button class="filter-select" id="btnCategoryModal" onclick="openCategoryModal()" style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.2); color:#fff; padding:6px 10px; border-radius:12px; font-size:12px; font-weight:800; min-height:34px; min-width:115px; text-align:left;">
           <span id="currentCategoryText" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📚 全部課別</span>
           <span style="font-size:10px; margin-left:4px;">▼</span>
@@ -391,7 +412,7 @@ button { cursor: pointer; color: inherit; border: none; outline: none; }
 <div id="pronunciationModal" class="modal-overlay" style="z-index: 9999;">
   <div class="modal-box" style="text-align: center; max-width: 320px;">
      <h3 style="color:var(--accent-sky); margin-top:0; border-bottom:1px solid rgba(255,255,255,0.2); padding-bottom:10px;">🎤 發音教練</h3>
-     <div id="pronounceTargetWord" style="font-size: 38px; font-weight: 950; margin: 20px 0; color:#fff;">Apple</div>
+     <div id="pronounceTargetWord" class="bionic-en" style="font-size: 38px; font-weight: 950; margin: 20px 0; color:#fff;">Apple</div>
      
      <button id="btnPronounceRecord" class="st-btn btn-live-record" style="background:#0f766e; color:#fff; width:100%; justify-content:center; padding:16px; font-size:16px; margin-bottom:10px;" onclick="window.startPronunciationTest()">點擊開始測驗</button>
      
@@ -443,6 +464,18 @@ var soundFx = {
 
 function escapeHtml(value) {
     return String(value || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+
+// 仿生閱讀 (Bionic Reading) 轉換函式：加粗每個英文單字前半段以輔助視覺定錨
+function formatBionicEn(text) {
+  var str = String(text || '');
+  if (!bionicMode) return escapeHtml(str);
+  return str.split(/([A-Za-z']+)/).map(function(part) {
+    if (!/^[A-Za-z']+$/.test(part)) return escapeHtml(part);
+    var len = part.length;
+    var splitAt = len <= 2 ? 1 : (len <= 4 ? 2 : Math.ceil(len * 0.45));
+    return '<b class="bionic-b">' + escapeHtml(part.slice(0, splitAt)) + '</b><span class="bionic-r">' + escapeHtml(part.slice(splitAt)) + '</span>';
+  }).join('');
 }
 
 function showVisualFeedback(container, isCorrect, callback) {
@@ -559,6 +592,7 @@ function loadSelectedWords() {
 }
 
 var mode = 'learn', index = 0, flipped = false, speedMode = 'normal', showChinese = true;
+var bionicMode = (function() { try { return localStorage.getItem('matthewBionicReading') !== 'false'; } catch(e) { return true; } })();
 var rushTimer = null, rushLeft = 60, rushScore = 0, rushQueue = [], rushStarted = false, rushFinished = false, rushCurrentWord = null;
 var currentVoiceLang = 'en-US', searchQuery = '';
 var SPEED_VALS = { slow: 0.7, normal: 0.95, fast: 1.25 };
@@ -773,6 +807,22 @@ function toggleChinese() {
   render(); 
 }
 
+function applyBionicUI() {
+  document.body.classList.toggle('bionic-on', bionicMode);
+  var btn = document.getElementById('btnToggleBionic');
+  if (btn) {
+    btn.textContent = bionicMode ? '👁️ 仿生：開' : '👁️ 仿生：關';
+    btn.classList.toggle('active', bionicMode);
+  }
+}
+
+function toggleBionic() {
+  bionicMode = !bionicMode;
+  try { localStorage.setItem('matthewBionicReading', bionicMode ? 'true' : 'false'); } catch(e) {}
+  applyBionicUI();
+  render();
+}
+
 function getFiltered() {
   if(!words) return [];
   var dEl = document.getElementById('diffFilter');
@@ -897,10 +947,10 @@ window.searchDict = function() {
             (m.definitions || []).forEach(function(d, i) {
                 meaningsHtml += '<div style="margin-bottom:12px; background:rgba(255,255,255,0.05); padding:12px; border-radius:12px;">';
                 meaningsHtml += '<div style="font-size:15px; color:#f8fafc; font-weight:bold; margin-bottom:4px;">🎯 意思：' + escapeHtml(d.zhDef) + '</div>';
-                meaningsHtml += '<div style="font-size:12px; color:#94a3b8; margin-bottom:10px;">(' + escapeHtml(d.enDef) + ')</div>';
+                meaningsHtml += '<div class="bionic-en" style="font-size:13px; color:#94a3b8; margin-bottom:10px;">(' + formatBionicEn(d.enDef) + ')</div>';
 
                 if (d.enEx) {
-                    meaningsHtml += '<div style="font-size:14px; color:#10b981; font-weight:bold; margin-bottom:4px;">💬 例句：' + escapeHtml(d.enEx) + '</div>';
+                    meaningsHtml += '<div class="bionic-en" style="font-size:15px; color:#10b981; font-weight:bold; margin-bottom:4px;">💬 例句：' + formatBionicEn(d.enEx) + '</div>';
                     meaningsHtml += '<div style="font-size:13px; color:#a7f3d0;">💡 翻譯：' + escapeHtml(d.zhEx) + '</div>';
                 }
                 meaningsHtml += '</div>';
@@ -912,7 +962,7 @@ window.searchDict = function() {
     resArea.innerHTML = 
       '<div style="display:flex; justify-content:space-between; align-items:flex-start;">' +
         '<div>' +
-          '<div style="font-size:36px; font-weight:950; color:#fff; line-height:1.2;">' + escapeHtml(res.word) + '</div>' +
+          '<div class="bionic-en" style="font-size:36px; font-weight:950; color:#fff; line-height:1.2;">' + formatBionicEn(res.word) + '</div>' +
           '<div style="font-size:20px; font-family:monospace; color:var(--accent-sky); margin-top:4px;">' + escapeHtml(res.phonetic || '') + '</div>' +
         '</div>' +
         '<button class="st-btn" style="background:transparent; border:2px solid var(--accent); color:var(--accent); font-size:24px; padding:8px 14px; border-radius:16px;" onclick="speak(\'' + escapeHtml(res.word).replace(/'/g, "\\'") + '\')">🔊</button>' +
@@ -1003,7 +1053,7 @@ function renderList(app, list) {
     '<div class="list-row" style="padding:14px; gap:12px;" onclick="index=' + i + '; setMode(\'learn\');">' +
       '<div style="font-size:28px; flex-shrink:0;">' + escapeHtml(w.emoji||'💡') + '</div>' +
       '<div style="flex:1; min-width:0;">' +
-        '<div style="font-size:17px;font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escapeHtml(w.word) + '</div>' +
+        '<div class="bionic-en" style="font-size:18px;font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + formatBionicEn(w.word) + '</div>' +
         '<div style="font-size:13px;color:var(--text-muted);margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escapeHtml(showChinese ? w.translation : '••••••') + '</div>' +
       '</div>' +
       '<div style="display:flex; flex-direction:column; align-items:flex-end; gap:8px; flex-shrink:0;">' +
@@ -1022,8 +1072,8 @@ function renderLearn(app, w, list) {
   var innerStatus = w.status === 'mastered' ? '已學會' : (w.status === 'learning' ? '學習中' : '未學');
   var dl = {beginner:'初級',intermediate:'中級',advanced:'進階'};
   var difficultyLabel = dl[w.difficulty] || '初級';
-  var backContent = !flipped ? '<div class="flash-center"><div class="flash-word">' + escapeHtml(w.word) + '</div><div class="flash-phonetic">' + escapeHtml(w.phonetic||'') + '</div><div class="flash-prompt">點擊卡片或按空白鍵查看詳細釋義與例句</div></div>' :
-        '<div class="flash-center"><div class="flash-word">' + escapeHtml(w.word) + '</div><div class="flash-phonetic">' + escapeHtml(w.phonetic||'') + '</div><div class="flash-translation">' + escapeHtml(showChinese ? (w.translation || '尚未填寫翻譯') : '••••••') + '</div>' + (w.sentence ? '<div class="flash-example"><strong style="color:var(--accent)">✨ 例句</strong><div>' + escapeHtml(w.sentence) + '</div>' + (w.sentenceTranslation && showChinese ? '<small>' + escapeHtml(w.sentenceTranslation) + '</small>' : '') + '</div>' : '') + '</div>';
+  var backContent = !flipped ? '<div class="flash-center"><div class="flash-word bionic-en">' + formatBionicEn(w.word) + '</div><div class="flash-phonetic">' + escapeHtml(w.phonetic||'') + '</div><div class="flash-prompt">點擊卡片或按空白鍵查看詳細釋義與例句</div></div>' :
+        '<div class="flash-center"><div class="flash-word bionic-en">' + formatBionicEn(w.word) + '</div><div class="flash-phonetic">' + escapeHtml(w.phonetic||'') + '</div><div class="flash-translation">' + escapeHtml(showChinese ? (w.translation || '尚未填寫翻譯') : '••••••') + '</div>' + (w.sentence ? '<div class="flash-example"><strong style="color:var(--accent)">✨ 例句</strong><div class="bionic-en">' + formatBionicEn(w.sentence) + '</div>' + (w.sentenceTranslation && showChinese ? '<small>' + escapeHtml(w.sentenceTranslation) + '</small>' : '') + '</div>' : '') + '</div>';
 
   app.innerHTML = 
     '<div class="card-stage">' +
@@ -1055,7 +1105,7 @@ window.testPronunciation = function(targetWord) {
     var modal = document.getElementById('pronunciationModal');
     if(!modal) return;
     modal.style.display = 'flex';
-    document.getElementById('pronounceTargetWord').textContent = targetWord;
+    document.getElementById('pronounceTargetWord').innerHTML = formatBionicEn(targetWord);
     document.getElementById('pronounceResult').style.display = 'none';
     
     var btn = document.getElementById('btnPronounceRecord');
@@ -1130,7 +1180,7 @@ function renderChoice(app, w, list) {
       var selectIdStr = escapeHtml(o.id||o.word).replace(/'/g, "\\'");
       choicesHtml += '<button class="choice" onclick="window.ansChoice(\'' + targetIdStr + '\',\'' + selectIdStr + '\',this)">' + escapeHtml(showChinese ? o.translation : '••••••') + '</button>'; 
   });
-  app.innerHTML = '<div id="choice-container" style="text-align:center;padding:24px;border-radius:22px;background:var(--panel-glass)"><div style="font-size:36px;font-weight:950;margin:15px 0">' + escapeHtml(w.word) + '</div><button class="btn" onclick="speak(\'' + escapeHtml(w.word).replace(/'/g, "\\'") + '\')">🔊 播放發音</button><div class="choices">' + choicesHtml + '</div></div>';
+  app.innerHTML = '<div id="choice-container" style="text-align:center;padding:24px;border-radius:22px;background:var(--panel-glass)"><div class="bionic-en" style="font-size:38px;font-weight:950;margin:15px 0">' + formatBionicEn(w.word) + '</div><button class="btn" onclick="speak(\'' + escapeHtml(w.word).replace(/'/g, "\\'") + '\')">🔊 播放發音</button><div class="choices">' + choicesHtml + '</div></div>';
 }
 
 window.ansChoice = function(targetId, selectId, btn) {
@@ -1167,7 +1217,7 @@ function renderSpelling(app, w, list) {
     '</div>' +
     '<div id="spellAnswerBox" style="display:none; padding:15px; background:rgba(0,0,0,0.5); border-radius:12px;">' +
         '<div id="recognizeResult" style="font-size:14px; margin-bottom:10px; color:#cbd5e1; line-height:1.5;"></div>' +
-        '<div style="font-size:36px; font-weight:900; color:var(--accent); margin-bottom:10px;">' + escapeHtml(w.word) + '</div>' +
+        '<div class="bionic-en" style="font-size:36px; font-weight:900; color:var(--accent); margin-bottom:10px;">' + formatBionicEn(w.word) + '</div>' +
         '<div style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">※ 若 AI 辨識失敗，但實際上拼寫正確，可手動給分。</div>' +
         '<button class="btn" style="background:#ef4444; color:#fff;" onclick="window.checkHandwriting(\'' + safeId + '\', false)">❌ 寫錯</button>' +
         '<button class="btn" style="background:#10b981; color:#fff;" onclick="window.checkHandwriting(\'' + safeId + '\', true)">🟢 寫對 (+15XP)</button>' +
@@ -1439,7 +1489,7 @@ window.translateMySentence = function() {
           if (res.breakdown && res.breakdown.length > 0) {
               var bHtml = res.breakdown.map(function(b) {
                   return '<span style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); padding:6px 12px; border-radius:12px; font-size:13px; color:#cbd5e1; cursor:pointer;" onclick="speak(\'' + escapeHtml(b.word).replace(/'/g, "\\'") + '\')">' + 
-                         '<strong style="color:var(--accent-sky); font-size:14px; margin-right:4px;">' + escapeHtml(b.word) + '</strong>' + escapeHtml(b.translation) + 
+                         '<strong class="bionic-en" style="color:var(--accent-sky); font-size:14px; margin-right:4px;">' + formatBionicEn(b.word) + '</strong>' + escapeHtml(b.translation) + 
                          '</span>';
               }).join('');
               breakdownBox.innerHTML = '<div style="width:100%; font-size:12px; color:var(--text-muted); margin-bottom:6px;">💡 句中單字解析 (點擊發音)：</div>' + bHtml;
@@ -1459,7 +1509,7 @@ function renderSentence(app, w, list) {
   var safeId = escapeHtml(w.id||w.word).replace(/'/g, "\\'");
   app.innerHTML = 
   '<div class="sentence-layout">' +
-    '<div class="ui-panel sentence-prompt"><div>靈感單字：<strong style="color:#fff;">' + targetWord + '</strong> <span style="color:var(--text-muted)">(' + escapeHtml(showChinese ? w.translation : '••••••') + ')</span></div></div>' +
+    '<div class="ui-panel sentence-prompt"><div>靈感單字：<strong class="bionic-en" style="color:#fff;font-size:18px;">' + formatBionicEn(w.word || '') + '</strong> <span style="color:var(--text-muted)">(' + escapeHtml(showChinese ? w.translation : '••••••') + ')</span></div></div>' +
     '<div class="ui-panel" style="border:2px solid #0f766e;">' +
       '<label for="mySentence" style="color:#5eead4;font-weight:900;">✍️ 我的英文造句</label>' +
       '<textarea id="mySentence" class="sentence-input" placeholder="請輸入包含 ' + targetWord + ' 的英文句子...">' + escapeHtml(w.sentence || '') + '</textarea>' +
@@ -1691,12 +1741,14 @@ function renderRushQuestion(app) {
     '</div>';
     setTimeout(window.initCanvas, 150);
   } else {
+    var promptHtml = q.type === 'en_to_zh' ? formatBionicEn(q.prompt) : escapeHtml(q.prompt);
+    var isChoiceEn = q.type !== 'en_to_zh';
     app.innerHTML = 
     '<div id="rush-container" class="ui-panel rush-panel">' +
       '<div class="rush-topline"><span class="rush-timer" id="rushTimerText">' + rushLeft + 's</span><span class="rush-score">⭐ 答對 ' + rushScore + ' 題</span></div>' +
-      '<div class="rush-question">' + escapeHtml(q.prompt) + '</div>' +
+      '<div class="rush-question ' + (q.type === 'en_to_zh' ? 'bionic-en' : '') + '">' + promptHtml + '</div>' +
       (q.type === 'listening' ? '<button class="btn" style="margin-bottom:15px;" onclick="speak(\'' + escapeHtml(q.audio).replace(/'/g, "\\'") + '\')">🔊 再聽一次</button>' : '') +
-      '<div class="choices">' + q.choices.map(function(c) { return '<button class="choice" onclick="window.answerRush(\'' + String(q.correctId).replace(/'/g, "\\'") + '\',\'' + String(c.id).replace(/'/g, "\\'") + '\',this)">' + escapeHtml(c.text) + '</button>'; }).join('') + '</div>' +
+      '<div class="choices">' + q.choices.map(function(c) { return '<button class="choice ' + (isChoiceEn ? 'bionic-en' : '') + '" onclick="window.answerRush(\'' + String(q.correctId).replace(/'/g, "\\'") + '\',\'' + String(c.id).replace(/'/g, "\\'") + '\',this)">' + (isChoiceEn ? formatBionicEn(c.text) : escapeHtml(c.text)) + '</button>'; }).join('') + '</div>' +
     '</div>';
   }
 }
@@ -1876,6 +1928,7 @@ function initApp() {
   if (window.appInitialized) return;
   window.appInitialized = true;
   
+  applyBionicUI();
   loadSelectedWords();
   
   window.loadVocabApp();

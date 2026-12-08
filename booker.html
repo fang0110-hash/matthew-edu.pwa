@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Matthew學習">
-  <meta name="theme-color" content="#546B5E">
+  <meta name="theme-color" content="#6C8476">
   <script src="/gas-client.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
@@ -506,6 +506,14 @@
       el._t = setTimeout(function() { el.style.display = 'none'; }, 2800);
     }
 
+    function hasGasBackend() {
+      if (typeof google === 'undefined' || !google.script || !google.script.run) {
+        toast('目前為預覽模式或尚未連線至後端試算表');
+        return false;
+      }
+      return true;
+    }
+
     /* ===== 內建對話框控制 ===== */
     function openEnergyModal(book) {
       PENDING_ADD_BOOK = book;
@@ -522,17 +530,20 @@
       if (!b) return;
       var energy = Number(document.getElementById('energyModalInput').value) || 0;
       closeEnergyModal();
+      if (!hasGasBackend()) return;
       toast('儲存中...');
       google.script.run
         .withSuccessHandler(function(res) {
-          STATE.records = res.records;
-          STATE.totalEnergy = res.totalEnergy;
+          if (res && Array.isArray(res.records)) {
+            STATE.records = res.records;
+            STATE.totalEnergy = res.totalEnergy || 0;
+          }
           refreshStats();
           renderRecords();
           if (document.getElementById('qInput').value.trim()) doLookup();
           toast('已加入已讀書單（⚡ +' + energy + ' 能量）！');
         })
-        .withFailureHandler(function(err) { toast('儲存失敗：' + (err.message || err)); })
+        .withFailureHandler(function(err) { toast('儲存失敗：' + (err && err.message ? err.message : err)); })
         .booker_saveRecord({
           title: b.title, author: b.author || '', isbn: b.isbn || '',
           stage: b.stage || '', domain: b.domain || '',
@@ -594,7 +605,7 @@
       document.getElementById('fDomain').innerHTML = '<option value="">領域主題（選填）</option>' + domainsOpt;
     }
 
-    window.addEventListener('load', function() {
+    window.onload = function() {
       document.getElementById('outDate').textContent = new Date().toISOString().slice(0, 10);
       updatePaper();
       if (typeof google === 'undefined' || !google.script) {
@@ -616,11 +627,12 @@
           toast(msg);
         })
         .booker_getInitData();
-    });
+    };
 
     /* ===== 掃碼與查書 ===== */
     function toggleCamera() {
       if (camActive) return stopCamera();
+      if (typeof Html5Qrcode === 'undefined') return toast('條碼掃描元件尚未載入，請確認網路連線');
       var box = document.getElementById('qr-reader');
       box.style.display = 'block';
       qrScanner = new Html5Qrcode('qr-reader');
@@ -648,6 +660,7 @@
     function scanBarcodeFile(input) {
       var file = input.files[0];
       if (!file) return;
+      if (typeof Html5Qrcode === 'undefined') { input.value = ''; return toast('條碼掃描元件尚未載入，請確認網路連線'); }
       toast('正在辨識條碼...');
       new Html5Qrcode('qr-file-temp').scanFile(file, false)
         .then(function(code) { document.getElementById('qInput').value = code; toast('辨識成功：' + code); doLookup(); })
@@ -686,11 +699,13 @@
     function doLookup() {
       var q = document.getElementById('qInput').value.trim();
       if (!q) return toast('請先輸入書名或掃描條碼');
+      if (!hasGasBackend()) return;
       var box = document.getElementById('lookupResult');
       box.innerHTML = '<div class="card">🔍 正在查詢試算表與線上書目...</div>';
 
       google.script.run
         .withSuccessHandler(function(res) {
+          res = res || {};
           if (res.status === 'LIBRARY_BARCODE') {
             box.innerHTML = '<div class="alert-warn" style="margin-bottom:18px;">⚠️ ' + esc(res.message) + '</div>';
             return;
@@ -704,13 +719,13 @@
             box.innerHTML = '<div class="card"><h2>🌐 線上書目查詢結果（' + res.onlineMatches.length + ' 筆）</h2><div class="books-grid">' +
               res.onlineMatches.map(function(b, i) { return renderBookCard(b, true, i, 'search'); }).join('') + '</div></div>';
           } else {
-            box.innerHTML = '<div class="card"><p style="margin-top:0;">查無「<strong>' + esc(res.query) + '</strong>」的書目資料。</p>' +
+            box.innerHTML = '<div class="card"><p style="margin-top:0;">查無「<strong>' + esc(res.query || q) + '</strong>」的書目資料。</p>' +
               (res.directRead ? '<p><span class="tag tag-ok">✅ 已讀過' + (res.directRead.date ? '（' + esc(res.directRead.date) + '）' : '') + '</span> <span class="tag tag-energy">⚡ 能量 ' + (Number(res.directRead.energy) || 0) + '</span></p>' : '') +
               '<div class="row"><button class="btn btn-slate btn-sm" onclick="openBookerWeb()">🌐 去 bookerlibrary.com 查詢</button>' +
               '<button class="btn btn-ghost btn-sm" onclick="prefillAdd()">＋ 手動加入已讀</button></div></div>';
           }
         })
-        .withFailureHandler(function(err) { box.innerHTML = '<div class="alert-warn">查詢失敗：' + esc(err.message) + '</div>'; })
+        .withFailureHandler(function(err) { box.innerHTML = '<div class="alert-warn">查詢失敗：' + esc(err && err.message ? err.message : err) + '</div>'; })
         .booker_lookupBook(q);
     }
 
@@ -736,10 +751,12 @@
 
     /* ===== 智慧推薦 ===== */
     function loadRecs(useAI) {
+      if (!hasGasBackend()) return;
       var box = document.getElementById('recBox');
       box.innerHTML = '<p style="grid-column:1/-1;">' + (useAI ? '✨ AI 正在挑選書單並撰寫故事亮點...' : '🎲 正在篩選未讀好書...') + '</p>';
       google.script.run
         .withSuccessHandler(function(res) {
+          res = res || {};
           if (!res.ok) { box.innerHTML = '<div class="alert-warn" style="grid-column:1/-1;">' + esc(res.message) + '</div>'; return; }
           if (!res.items || res.items.length === 0) { box.innerHTML = '<p style="grid-column:1/-1;">' + esc(res.message) + '</p>'; return; }
           LAST_REC_BOOKS = res.items;
@@ -757,7 +774,7 @@
               '</div></div></div>';
           }).join('');
         })
-        .withFailureHandler(function(err) { box.innerHTML = '<div class="alert-warn" style="grid-column:1/-1;">' + esc(err.message) + '</div>'; })
+        .withFailureHandler(function(err) { box.innerHTML = '<div class="alert-warn" style="grid-column:1/-1;">' + esc(err && err.message ? err.message : err) + '</div>'; })
         .booker_getRecommendations(document.getElementById('recStage').value, document.getElementById('recDomain').value, useAI);
     }
 
@@ -770,23 +787,29 @@
     function saveManualRecord() {
       var title = document.getElementById('fTitle').value.trim();
       if (!title) return toast('請填寫書名');
+      if (!hasGasBackend()) return;
       var energy = Number(document.getElementById('fEnergy').value) || 0;
       toast('儲存中...');
-      google.script.run.withSuccessHandler(function(res) {
-        STATE.records = res.records; STATE.totalEnergy = res.totalEnergy;
-        refreshStats(); renderRecords(); toggleAddForm();
-        ['fTitle','fAuthor','fIsbn','fEnergy'].forEach(function(id) { document.getElementById(id).value = ''; });
-        toast('已儲存到試算表（⚡ +' + energy + ' 能量）！');
-      }).booker_saveRecord({
-        title: title,
-        author: document.getElementById('fAuthor').value.trim(),
-        isbn: document.getElementById('fIsbn').value.trim(),
-        stage: document.getElementById('fStage').value,
-        domain: document.getElementById('fDomain').value,
-        rating: Number(document.getElementById('fRating').value),
-        energy: energy,
-        isBooker: '是'
-      });
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && Array.isArray(res.records)) {
+            STATE.records = res.records; STATE.totalEnergy = res.totalEnergy || 0;
+          }
+          refreshStats(); renderRecords(); toggleAddForm();
+          ['fTitle','fAuthor','fIsbn','fEnergy'].forEach(function(id) { document.getElementById(id).value = ''; });
+          toast('已儲存到試算表（⚡ +' + energy + ' 能量）！');
+        })
+        .withFailureHandler(function(err) { toast('儲存失敗：' + (err && err.message ? err.message : err)); })
+        .booker_saveRecord({
+          title: title,
+          author: document.getElementById('fAuthor').value.trim(),
+          isbn: document.getElementById('fIsbn').value.trim(),
+          stage: document.getElementById('fStage').value,
+          domain: document.getElementById('fDomain').value,
+          rating: Number(document.getElementById('fRating').value),
+          energy: energy,
+          isBooker: '是'
+        });
     }
 
     function renderRecords() {
@@ -822,10 +845,16 @@
       var r = STATE.records[idx];
       if (!r) return;
       openConfirmModal('🗑️ 刪除閱讀紀錄', '確定要刪除《' + r.title + '》的閱讀紀錄嗎？刪除後無法復原。', function() {
-        google.script.run.withSuccessHandler(function(res) {
-          STATE.records = res.records; STATE.totalEnergy = res.totalEnergy;
-          refreshStats(); renderRecords(); toast('已刪除');
-        }).booker_deleteRecord(r.id, r.rowNum);
+        if (!hasGasBackend()) return;
+        google.script.run
+          .withSuccessHandler(function(res) {
+            if (res && Array.isArray(res.records)) {
+              STATE.records = res.records; STATE.totalEnergy = res.totalEnergy || 0;
+            }
+            refreshStats(); renderRecords(); toast('已刪除');
+          })
+          .withFailureHandler(function(err) { toast('刪除失敗：' + (err && err.message ? err.message : err)); })
+          .booker_deleteRecord(r.id, r.rowNum);
       });
     }
 
@@ -934,6 +963,7 @@
       var essayText = (document.getElementById('gText').value || '').trim();
       if (!title) return toast('請先填入書名');
       if (!essayBase64 && !essayText) return toast('請輸入心得文字，或拍照上傳手寫稿紙');
+      if (!hasGasBackend()) return;
       var btn = document.getElementById('btnGrade');
       btn.disabled = true; btn.textContent = '⏳ AI 批改中...';
       var box = document.getElementById('gradeResult');
@@ -942,8 +972,9 @@
       google.script.run
         .withSuccessHandler(function(res) {
           btn.disabled = false; btn.textContent = '🚀 開始 AI 批改';
-          if (!res.ok) { box.innerHTML = '<div class="alert-warn">' + esc(res.message) + '</div>'; return; }
-          STATE.records = res.records; STATE.totalEnergy = res.totalEnergy;
+          res = res || {};
+          if (!res.ok) { box.innerHTML = '<div class="alert-warn">' + esc(res.message || '批改失敗') + '</div>'; return; }
+          STATE.records = res.records || STATE.records; STATE.totalEnergy = res.totalEnergy || STATE.totalEnergy;
           refreshStats(); renderRecords();
           var r = res.result || {};
           var sc = r.scores || {};
@@ -965,7 +996,7 @@
         })
         .withFailureHandler(function(err) {
           btn.disabled = false; btn.textContent = '🚀 開始 AI 批改';
-          box.innerHTML = '<div class="alert-warn">批改失敗：' + esc(err.message) + '</div>';
+          box.innerHTML = '<div class="alert-warn">批改失敗：' + esc(err && err.message ? err.message : err) + '</div>';
         })
         .booker_gradeEssay({
           title: title, author: document.getElementById('gAuthor').value.trim(),
@@ -981,7 +1012,7 @@
     }
   </script>
 
-  <!-- 獨立託管共用懸浮列 (Dock v5) -->
+  <!-- 載入全站獨立託管共用懸浮列 -->
   <script src="/dock.js"></script>
 </body>
 </html>

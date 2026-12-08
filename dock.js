@@ -169,7 +169,7 @@
         ]
       },
       {
-        id: 'booker', svg: SVG.booker, name: '布可', color: '#705247', dark: '#F1D49D',
+        id: 'booker', svg: SVG.booker, name: '布可星球', color: '#705247', dark: '#F1D49D',
         direct: { id: 'booker', icon: '🪐', name: '布可星球', page: 'booker' }
       }
     ];

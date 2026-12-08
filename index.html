@@ -19,7 +19,7 @@
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lexend:wght@400;500;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 
 <script>
     try {
@@ -249,11 +249,20 @@
     .upcoming-view-controls { display:flex; gap:4px; }
     .upcoming-view-btn { border:1px solid var(--card-sub-border); border-radius:8px; padding:4px 7px; background:var(--card-sub); color:var(--text-muted); font-size:.65rem; font-weight:800; cursor:pointer; }
     .upcoming-view-btn.active { background:var(--accent-primary); border-color:var(--accent-primary); color:#fff; }
+
+    /* Bionic Reading 仿生閱讀樣式（套用於 Weekly English 區塊） */
+    .bionic-en { font-family: 'Lexend', var(--font-main); letter-spacing: 0.02em; }
+    .bionic-en.bionic-active { font-weight: 400 !important; }
+    .bionic-b { font-weight: 800; opacity: 1; }
+    .bionic-r { font-weight: 400; opacity: 0.68; }
+    .idx-toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%) translateY(-12px); z-index: 12000; padding: 9px 18px; border-radius: 999px; background: rgba(15, 23, 42, 0.95); color: #F8FAFC; font-size: 0.82rem; font-weight: 800; border: 1px solid rgba(6, 182, 212, 0.5); box-shadow: 0 10px 26px rgba(0,0,0,0.35); opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; white-space: nowrap; }
+    .idx-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     @media (max-width: 360px) { .reminder-grid { grid-template-columns:1fr; } }
 </style>
 
 </head>
 <body data-dock-page="index">
+<div id="idxToast" class="idx-toast" role="status" aria-live="polite"></div>
 
 <div class="container">
     <div class="glass-panel" id="profileHeader" style="padding: 14px 20px; margin-bottom: 15px;">
@@ -418,11 +427,12 @@
     </div>
 
     <div>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 6px; flex-wrap: wrap;">
             <div style="display: flex; align-items: center; gap: 8px;">
                 <span style="font-size: 1.2rem;">🌐</span>
                 <span style="font-size: 0.9rem; font-weight: 900; color: var(--accent-primary);">Weekly English</span>
                 <button onclick="speakText(currentEnglishText)" class="btn-bounce" style="background: none; border: none; cursor: pointer; font-size: 1rem;">🔊</button>
+                <button id="btnIndexBionic" onclick="toggleIndexBionic()" class="btn-bounce" style="background: var(--card-sub); border: 1px solid var(--card-sub-border); padding: 3px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: 800; color: var(--accent-primary);" title="切換仿生閱讀 (Bionic Reading)">👁️ 仿生：開</button>
             </div>
             
             <label id="labelEnglish" class="btn-bounce" style="display: flex; align-items: center; gap: 4px; font-size: 0.75rem; font-weight: 900; cursor: pointer; background: var(--card-sub); padding: 4px 10px; border-radius: 12px; border: 1px solid var(--card-sub-border);">
@@ -431,7 +441,7 @@
             </label>
         </div>
 
-        <div id="englishContent" style="font-size: 1.2rem; font-weight: 800; color: var(--text-title); margin: 4px 0;">Loading...</div>
+        <div id="englishContent" class="bionic-en" style="font-size: 1.25rem; font-weight: 800; line-height: 1.5; color: var(--text-title); margin: 4px 0;">Loading...</div>
         <div id="englishWords" style="display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0;"></div>
         <div id="englishDesc" style="font-size: 0.8rem; color: var(--text-muted);"></div>
     </div>
@@ -907,6 +917,7 @@
     let timerInterval = null, timerRemaining = 0, isTimerRunning = false;
     let spoken5m = false, spoken1m = false;
     let currentEnglishText = "";
+    let bionicReadingEnabled = (function() { try { return localStorage.getItem('matthewBionicReading') !== 'false'; } catch(e) { return true; } })();
     let currentDiaryMood = '🌟 超棒';
     let calendarCursor = new Date();
     let upcomingCalendarView = 'cards';
@@ -1726,30 +1737,63 @@
         appData.daily[todayStr].score = val;
         appData.transactions.push({ type: 'score_log', amount: 0, note: `分數: ${val}`, ts: Date.now() });
         saveData();
-        alert("今日分數儲存成功！");
+        showIndexToast('✅ 今日分數儲存成功！');
     }
 
-    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
-    
+    let idxToastTimer = null;
+    function showIndexToast(msg) {
+        const el = document.getElementById('idxToast');
+        if (!el) return;
+        el.textContent = String(msg || '');
+        el.classList.add('show');
+        clearTimeout(idxToastTimer);
+        idxToastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+    }
+
+    // 🔒 家長共用認證系統
     let pendingParentAction = null;
     function parentAction(callback) {
         pendingParentAction = callback;
-        document.getElementById('pwdInput').value = '';
+        const input = document.getElementById('pwdInput');
+        if (input) input.value = '';
         document.getElementById('pwdModal').style.display = 'flex';
     }
 
-    function checkPwd() { 
-        if (document.getElementById('pwdInput').value === PASSWORD) { 
-            closeModal('pwdModal'); 
+    function checkPwd() {
+        if (document.getElementById('pwdInput').value === PASSWORD) {
+            closeModal('pwdModal');
             if (pendingParentAction) {
-                pendingParentAction();
+                const fn = pendingParentAction;
                 pendingParentAction = null;
+                fn();
             } else {
                 openParentDashboard();
             }
         } else {
-            alert("密碼錯誤"); 
+            showIndexToast('❌ 密碼錯誤，請再試一次');
         }
+    }
+
+    function formatBionicEn(text) {
+        const str = String(text || '');
+        if (!bionicReadingEnabled) return esc(str);
+        return str.split(/([A-Za-z']+)/).map(part => {
+            if (!/^[A-Za-z']+$/.test(part)) return esc(part);
+            const len = part.length;
+            const splitAt = len <= 2 ? 1 : (len <= 4 ? 2 : Math.ceil(len * 0.45));
+            return `<b class="bionic-b">${esc(part.slice(0, splitAt))}</b><span class="bionic-r">${esc(part.slice(splitAt))}</span>`;
+        }).join('');
+    }
+
+    function toggleIndexBionic() {
+        bionicReadingEnabled = !bionicReadingEnabled;
+        try { localStorage.setItem('matthewBionicReading', bionicReadingEnabled ? 'true' : 'false'); } catch(e) {}
+        updateLearningContent();
     }
 
     function updateLearningContent() {
@@ -1770,7 +1814,16 @@
         document.getElementById('idiomDesc').textContent = idiomData.desc || "";
         document.getElementById('idiomExample').textContent = idiomData.example || "";
         
-        document.getElementById('englishContent').textContent = `"${dbData.en}"`;
+        const btnBionic = document.getElementById('btnIndexBionic');
+        if (btnBionic) {
+            btnBionic.textContent = bionicReadingEnabled ? '👁️ 仿生：開' : '👁️ 仿生：關';
+            btnBionic.style.borderColor = bionicReadingEnabled ? 'var(--accent-primary)' : 'var(--card-sub-border)';
+        }
+        const enEl = document.getElementById('englishContent');
+        if (enEl) {
+            enEl.classList.toggle('bionic-active', bionicReadingEnabled);
+            enEl.innerHTML = `"${formatBionicEn(dbData.en)}"`;
+        }
         currentEnglishText = dbData.en;
         
         let wordsHtml = '';
@@ -1778,7 +1831,8 @@
             dbData.en_w.split('/').forEach(part => {
                 const match = part.trim().match(/^([a-zA-Z\s\-']+)(.*)/);
                 if (match) {
-                    wordsHtml += `<button onclick="speakText('${match[1].trim()}')" class="btn-bounce" style="background: var(--card-sub); border: 1px solid var(--card-sub-border); padding: 4px 10px; border-radius: 12px; font-size: 0.75rem;"><span style="color:var(--accent-primary); font-weight:900;">🔊 ${match[1].trim()}</span> <span style="color:var(--text-muted);">${match[2].trim()}</span></button>`;
+                    const cleanEn = match[1].trim();
+                    wordsHtml += `<button onclick="speakText('${cleanEn.replace(/'/g, "\\'")}')" class="btn-bounce" style="background: var(--card-sub); border: 1px solid var(--card-sub-border); padding: 4px 10px; border-radius: 12px; font-size: 0.78rem;"><span class="bionic-en ${bionicReadingEnabled ? 'bionic-active' : ''}" style="color:var(--accent-primary); font-weight:900;">🔊 ${formatBionicEn(cleanEn)}</span> <span style="color:var(--text-muted);">${esc(match[2].trim())}</span></button>`;
                 }
             });
         }
