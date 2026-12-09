@@ -58,16 +58,26 @@
       '}',
       '.dock-root.dock-hidden { transform: translateX(-160%); opacity: 0; }',
       '.dock-fab {',
-      '  display: flex; align-items: center; width: 100%; height: 56px; padding: 0; border: 0;',
-      '  border-radius: 28px; background: var(--c, #355F63); color: var(--dk-bar);',
-      '  font: inherit; cursor: pointer;',
-      '  box-shadow: 0 0 0 3px var(--dk-bg), 0 8px 18px rgba(33,43,44,.3);',
-      '  transition: box-shadow .2s;',
+      '  position: relative; display: flex; align-items: center; width: 100%; height: 56px; padding: 0;',
+      '  border: 2.5px solid rgba(255, 255, 255, .95); border-radius: 28px;',
+      '  background: linear-gradient(145deg, color-mix(in srgb, var(--c, #0EA5E9) 82%, #ffffff), var(--c, #0EA5E9));',
+      '  color: #FFFFFF; font: inherit; cursor: pointer;',
+      '  box-shadow: 0 0 0 3px rgba(255, 255, 255, .22), 0 0 18px rgba(255, 255, 255, .52), 0 8px 22px rgba(0, 0, 0, .45);',
+      '  transition: box-shadow .2s, transform .15s, border-color .2s;',
       '}',
-      '.dock-root.open .dock-fab { box-shadow: none; }',
-      '.dock-fi { width: 56px; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; }',
-      '.dock-fi .dock-ico { width: 34px; height: 34px; }',
-      '.dock-fab .dock-ico svg { --dock-bar: var(--c, #355F63); }',
+      '.dock-fab:active { transform: scale(.93); }',
+      '.dock-root.open .dock-fab { border-color: rgba(255, 255, 255, .45); box-shadow: none; }',
+      '.dock-fab-tag {',
+      '  position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%);',
+      '  padding: 1px 7px; border-radius: 99px; background: #FFFFFF; color: #0F172A;',
+      '  font-size: 10px; font-weight: 900; line-height: 1.35; letter-spacing: .5px;',
+      '  box-shadow: 0 2px 8px rgba(0, 0, 0, .35); pointer-events: none; white-space: nowrap;',
+      '  transition: opacity .16s;',
+      '}',
+      '.dock-root.open .dock-fab-tag { opacity: 0; }',
+      '.dock-fi { width: 51px; height: 51px; flex: none; display: flex; align-items: center; justify-content: center; }',
+      '.dock-fi .dock-ico { width: 32px; height: 32px; }',
+      '.dock-fab .dock-ico svg { --dock-bar: var(--c, #0EA5E9); }',
       '.dock-ft {',
       '  font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;',
       '  padding-right: 12px; opacity: 0; transition: opacity .2s;',
@@ -145,7 +155,7 @@
 
     var GROUPS = [
       {
-        id: 'mission', svg: SVG.mission, name: '任務', color: '#355F63', dark: '#91ACAD',
+        id: 'mission', svg: SVG.mission, name: '任務', color: '#0E7490', dark: '#0EA5E9',
         items: [
           { id: 'tasks',        icon: '🎯', name: '任務', tab: 'tasks' },
           { id: 'wallet',       icon: '🪙', name: '存摺', tab: 'wallet' },
@@ -153,7 +163,7 @@
         ]
       },
       {
-        id: 'study', svg: SVG.study, name: '學習', color: '#766895', dark: '#C5C3DF',
+        id: 'study', svg: SVG.study, name: '學習', color: '#6D28D9', dark: '#8B5CF6',
         items: [
           { id: 'mandarin', icon: '⛩️', name: '國語',   page: 'mandarin' },
           { id: 'vocab',    icon: '🔤', name: '單字',   page: 'vocab' },
@@ -161,7 +171,7 @@
         ]
       },
       {
-        id: 'life', svg: SVG.life, name: '生活', color: '#8C3D51', dark: '#E3ACB3',
+        id: 'life', svg: SVG.life, name: '生活', color: '#BE123C', dark: '#F43F5E',
         items: [
           { id: 'calendar', icon: '🗓️', name: '行事曆', tab: 'calendar' },
           { id: 'schedule', icon: '🎒', name: '課表',   page: 'schedule' },
@@ -169,7 +179,7 @@
         ]
       },
       {
-        id: 'booker', svg: SVG.booker, name: '布可星球', color: '#705247', dark: '#F1D49D',
+        id: 'booker', svg: SVG.booker, name: '布可', color: '#B45309', dark: '#F59E0B',
         direct: { id: 'booker', icon: '🪐', name: '布可星球', page: 'booker' }
       }
     ];
@@ -254,8 +264,11 @@
 
     var fabIco = el('span', 'dock-fi');
     var fabTxt = el('span', 'dock-ft');
+    var fabTag = el('span', 'dock-fab-tag');
+    fabTag.textContent = '選單';
     fab.appendChild(fabIco);
     fab.appendChild(fabTxt);
+    fab.appendChild(fabTag);
 
     var list = el('div', 'dock-fl');
     root.appendChild(fab);
