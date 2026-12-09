@@ -335,7 +335,7 @@
 
     var GROUPS = [
       {
-        id: 'mission', svg: SVG.mission, name: '任務',
+        id: 'mission', svg: SVG.mission, name: '冒險',
         colors: { cream_sky: '#334057', forest_adventure: '#51334F', starry_night: '#4E6380' },
         items: [
           { id: 'tasks',        icon: '🎯', name: '任務', tab: 'tasks' },
