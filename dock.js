@@ -1,8 +1,9 @@
 /**
  * =========================================================================
  * dock.js — GitHub + Vercel 獨立託管專用導覽列 (Dock v5)
- * 樣式：左下角浮動圓形按鈕 + 展開長膠囊 + 圓胖雙色小臉圖示
- * 配色：自動跟隨系統淺色 / 深色模式
+ * 樣式：左下角浮動圓形按鈕（含高辨識外圍光圈）+ 展開長膠囊 + 圓胖雙色小臉圖示
+ * 配色：自動連動三組自訂主題（晴空奶油手帳 / 森林小探險 / 星空夜讀）與系統深淺色
+ * 字型：支援閱讀障礙友善字型（Lexend / Atkinson Hyperlegible / Noto Sans TC）
  * =========================================================================
  */
 (function () {
@@ -17,25 +18,88 @@
     booker:   '/booker.html'
   };
 
+  var VALID_THEMES = ['cream_sky', 'forest_adventure', 'starry_night'];
+
+  // 從 localStorage 讀取主頁儲存的主題設定，讓其他子頁面也能自動同步色系
+  function applySavedThemeIfNeeded() {
+    var html = document.documentElement;
+    if (html.getAttribute('data-theme')) return;
+    try {
+      var cached = JSON.parse(localStorage.getItem('matthewTheme_V38') || 'null');
+      if (cached) {
+        var themeId = VALID_THEMES.indexOf(cached.themeId) !== -1
+          ? cached.themeId
+          : (cached.isDark === false ? 'cream_sky' : 'starry_night');
+        html.setAttribute('data-theme', themeId);
+        if (themeId === 'starry_night') html.classList.add('dark');
+        else html.classList.remove('dark');
+      }
+    } catch (e) {}
+  }
+
+  // 判斷目前是否為深色主題（優先依照 data-theme / .dark，其次才參考系統設定）
+  function isDarkTheme() {
+    var html = document.documentElement;
+    var attr = html.getAttribute('data-theme');
+    if (attr === 'starry_night') return true;
+    if (attr === 'cream_sky' || attr === 'forest_adventure') return false;
+    if (html.classList.contains('dark')) return true;
+    return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+
   // 動態注入 Dock v5 完整樣式（避免重複注入）
   function injectStyles() {
     if (document.getElementById('dock-v5-style')) return;
     var style = document.createElement('style');
     style.id = 'dock-v5-style';
     style.textContent = [
-      ':root {',
+      /* 預設與晴空奶油手帳 */
+      ':root, html[data-theme="cream_sky"] {',
       '  --dk-bg:   #F5F2EB;',
-      '  --dk-bar:  #F4EBDD;',
-      '  --dk-ink:  #212B2C;',
-      '  --dk-mute: #5E605C;',
-      '  --dk-line: #DDD0B9;',
+      '  --dk-bar:  #EFE8DC;',
+      '  --dk-ink:  #334057;',
+      '  --dk-mute: #68778F;',
+      '  --dk-line: #D4C6B4;',
       '  --dk-blush:#E3ACB3;',
       '  --dock-bar: var(--dk-bar);',
+      '  --dock-halo-inner: rgba(255, 255, 255, .92);',
+      '  --dock-halo-outer: color-mix(in srgb, var(--c, #5D87A1) 34%, transparent);',
+      '  --dock-halo-glow:  color-mix(in srgb, var(--c, #5D87A1) 48%, #ffffff);',
       '  --dock-spring: cubic-bezier(.34, 1.45, .64, 1);',
       '  --dock-ease: cubic-bezier(.22, 1, .36, 1);',
       '}',
+      /* 森林小探險 */
+      'html[data-theme="forest_adventure"] {',
+      '  --dk-bg:   #F4EBDD;',
+      '  --dk-bar:  #ECE2D1;',
+      '  --dk-ink:  #355F63;',
+      '  --dk-mute: #667C74;',
+      '  --dk-line: #C4BBA9;',
+      '  --dk-blush:#E3ACB3;',
+      '  --dock-halo-inner: rgba(255, 255, 255, .92);',
+      '  --dock-halo-outer: color-mix(in srgb, var(--c, #355F63) 34%, transparent);',
+      '  --dock-halo-glow:  color-mix(in srgb, var(--c, #355F63) 48%, #ffffff);',
+      '}',
+      /* 星空夜讀 */
+      'html[data-theme="starry_night"], html.dark {',
+      '  --dk-bg:   #263145;',
+      '  --dk-bar:  #334057;',
+      '  --dk-ink:  #F5F2EB;',
+      '  --dk-mute: #B6C6D1;',
+      '  --dk-line: #4E6280;',
+      '  --dk-blush:#C9AAA8;',
+      '  --dock-halo-inner: rgba(255, 255, 255, .32);',
+      '  --dock-halo-outer: color-mix(in srgb, var(--c, #6891AA) 42%, transparent);',
+      '  --dock-halo-glow:  rgba(255, 255, 255, .58);',
+      '}',
+      /* 若子頁面未設定 data-theme，則回退跟隨系統深色模式 */
       '@media (prefers-color-scheme: dark) {',
-      '  :root { --dk-bg:#212B2C; --dk-bar:#334057; --dk-ink:#E9DDCF; --dk-mute:#B7C7D3; --dk-line:#4E6380; --dk-blush:#C9AAA8; }',
+      '  html:not([data-theme]) {',
+      '    --dk-bg: #263145; --dk-bar: #334057; --dk-ink: #F5F2EB; --dk-mute: #B6C6D1; --dk-line: #4E6280; --dk-blush: #C9AAA8;',
+      '    --dock-halo-inner: rgba(255, 255, 255, .32);',
+      '    --dock-halo-outer: color-mix(in srgb, var(--c, #6891AA) 42%, transparent);',
+      '    --dock-halo-glow: rgba(255, 255, 255, .58);',
+      '  }',
       '}',
       '@media print { .dock-root, .dock-scrim, .dock-toast { display: none !important; } }',
       'html body { padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important; }',
@@ -47,29 +111,47 @@
       '  width: 56px;',
       '  border-radius: 28px;',
       '  background: transparent;',
-      '  font-family: -apple-system, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;',
+      '  font-family: var(--font-main, "Lexend", "Atkinson Hyperlegible", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif);',
+      '  letter-spacing: 0.04em;',
       '  -webkit-tap-highlight-color: transparent;',
       '  transition: width .34s var(--dock-ease), background .2s, box-shadow .2s, transform .3s var(--dock-ease), opacity .2s;',
       '}',
       '.dock-root.open {',
-      '  width: 176px;',
+      '  width: 184px;',
       '  background: var(--dk-bar);',
-      '  box-shadow: 0 0 0 1.5px var(--dk-line), 0 12px 28px rgba(33,43,44,.22);',
+      '  box-shadow: 0 0 0 1.5px var(--dk-line), 0 12px 28px rgba(33,43,44,.26);',
       '}',
       '.dock-root.dock-hidden { transform: translateX(-160%); opacity: 0; }',
+      /* 左下浮動按鈕與外圍發光光圈 */
       '.dock-fab {',
       '  position: relative; display: flex; align-items: center; width: 100%; height: 56px; padding: 0;',
       '  border: 2.5px solid rgba(255, 255, 255, .95); border-radius: 28px;',
-      '  background: linear-gradient(145deg, color-mix(in srgb, var(--c, #0EA5E9) 82%, #ffffff), var(--c, #0EA5E9));',
+      '  background: linear-gradient(145deg, color-mix(in srgb, var(--c, #5D87A1) 82%, #ffffff), var(--c, #5D87A1));',
       '  color: #FFFFFF; font: inherit; cursor: pointer;',
-      '  box-shadow: 0 0 0 3px rgba(255, 255, 255, .22), 0 0 18px rgba(255, 255, 255, .52), 0 8px 22px rgba(0, 0, 0, .45);',
+      '  box-shadow: 0 0 0 3px var(--dock-halo-inner), 0 0 0 6px var(--dock-halo-outer), 0 0 20px var(--dock-halo-glow), 0 8px 22px rgba(0, 0, 0, .38);',
       '  transition: box-shadow .2s, transform .15s, border-color .2s;',
+      '}',
+      /* 收合狀態的外圍柔和呼吸光圈，讓按鈕在任何背景都清晰可辨 */
+      '.dock-root:not(.open) .dock-fab::before {',
+      '  content: "";',
+      '  position: absolute;',
+      '  inset: -7px;',
+      '  border-radius: 999px;',
+      '  border: 2px solid color-mix(in srgb, var(--c, #5D87A1) 55%, #ffffff);',
+      '  opacity: .65;',
+      '  pointer-events: none;',
+      '  animation: dock-halo-pulse 2.8s ease-out infinite;',
+      '}',
+      '@keyframes dock-halo-pulse {',
+      '  0%   { transform: scale(.96); opacity: .72; }',
+      '  70%  { transform: scale(1.16); opacity: 0; }',
+      '  100% { transform: scale(1.16); opacity: 0; }',
       '}',
       '.dock-fab:active { transform: scale(.93); }',
       '.dock-root.open .dock-fab { border-color: rgba(255, 255, 255, .45); box-shadow: none; }',
       '.dock-fab-tag {',
       '  position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%);',
-      '  padding: 1px 7px; border-radius: 99px; background: #FFFFFF; color: #0F172A;',
+      '  padding: 1px 7px; border-radius: 99px; background: #FFFFFF; color: #334057;',
       '  font-size: 10px; font-weight: 900; line-height: 1.35; letter-spacing: .5px;',
       '  box-shadow: 0 2px 8px rgba(0, 0, 0, .35); pointer-events: none; white-space: nowrap;',
       '  transition: opacity .16s;',
@@ -77,7 +159,7 @@
       '.dock-root.open .dock-fab-tag { opacity: 0; }',
       '.dock-fi { width: 51px; height: 51px; flex: none; display: flex; align-items: center; justify-content: center; }',
       '.dock-fi .dock-ico { width: 32px; height: 32px; }',
-      '.dock-fab .dock-ico svg { --dock-bar: var(--c, #0EA5E9); }',
+      '.dock-fab .dock-ico svg { --dock-bar: var(--c, #5D87A1); }',
       '.dock-ft {',
       '  font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;',
       '  padding-right: 12px; opacity: 0; transition: opacity .2s;',
@@ -100,7 +182,7 @@
       '.dock-row.sub { height: 36px; padding-left: 38px; font-size: 13px; font-weight: 700; color: var(--dk-mute); }',
       '.dock-row.sub.cur {',
       '  color: var(--dk-ink);',
-      '  background: color-mix(in srgb, var(--c) 12%, var(--dk-bar));',
+      '  background: color-mix(in srgb, var(--c) 14%, var(--dk-bar));',
       '  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 60%, transparent);',
       '}',
       '.dock-ico { display: block; }',
@@ -125,14 +207,14 @@
       '.dock-toast {',
       '  pointer-events: none; position: fixed; bottom: calc(84px + env(safe-area-inset-bottom)); left: 50%;',
       '  transform: translateX(-50%) translateY(6px); z-index: 9600; padding: 6px 14px; border-radius: 99px;',
-      '  background: #212B2C; color: #F5F2EB; font-size: 12px; font-weight: 600; white-space: nowrap;',
+      '  background: #334057; color: #F5F2EB; font-size: 12px; font-weight: 700; white-space: nowrap;',
       '  opacity: 0; transition: opacity .2s ease, transform .2s ease; box-shadow: 0 6px 18px rgba(33,43,44,.3);',
       '}',
       '.dock-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }',
       '.dock-fab:focus-visible, .dock-row:focus-visible { outline: 2px solid var(--c, #355F63); outline-offset: 2px; }',
       '@media (prefers-reduced-motion: reduce) {',
       '  .dock-root, .dock-fab, .dock-fl, .dock-row, .dock-ft, .dock-car, .dock-scrim, .dock-toast { transition: none !important; }',
-      '  .dock-ico svg .ring { animation: none !important; }',
+      '  .dock-ico svg .ring, .dock-root:not(.open) .dock-fab::before { animation: none !important; }',
       '}'
     ].join('\n');
     document.head.appendChild(style);
@@ -140,6 +222,7 @@
 
   function initDock() {
     if (window.Dock && window.Dock.ready) return;
+    applySavedThemeIfNeeded();
     injectStyles();
 
     var EYES = function (x1, x2, y) {
@@ -153,9 +236,10 @@
       booker: '<svg viewBox="0 0 24 24"><g class="ring"><ellipse class="gap" cx="12" cy="12" rx="10.6" ry="3.8" transform="rotate(-24 12 12)"/><ellipse class="ray" cx="12" cy="12" rx="10.6" ry="3.8" transform="rotate(-24 12 12)"/></g><circle class="pl" cx="12" cy="12" r="6.6"/>' + EYES(10.1, 13.9, 11.3) + '<path class="smile" d="M10.7 13.5q1.3 1.2 2.6 0"/><ellipse class="blush" cx="8.8" cy="13.1" rx="1.1" ry=".7"/><ellipse class="blush" cx="15.2" cy="13.1" rx="1.1" ry=".7"/></svg>'
     };
 
+    // 搭配三組主題色系的和諧高對比按鈕色彩
     var GROUPS = [
       {
-        id: 'mission', svg: SVG.mission, name: '任務', color: '#0E7490', dark: '#0EA5E9',
+        id: 'mission', svg: SVG.mission, name: '任務', color: '#5D87A1', dark: '#6891AA',
         items: [
           { id: 'tasks',        icon: '🎯', name: '任務', tab: 'tasks' },
           { id: 'wallet',       icon: '🪙', name: '存摺', tab: 'wallet' },
@@ -163,7 +247,7 @@
         ]
       },
       {
-        id: 'study', svg: SVG.study, name: '學習', color: '#6D28D9', dark: '#8B5CF6',
+        id: 'study', svg: SVG.study, name: '學習', color: '#355F63', dark: '#549E88',
         items: [
           { id: 'mandarin', icon: '⛩️', name: '國語',   page: 'mandarin' },
           { id: 'vocab',    icon: '🔤', name: '單字',   page: 'vocab' },
@@ -171,7 +255,7 @@
         ]
       },
       {
-        id: 'life', svg: SVG.life, name: '生活', color: '#BE123C', dark: '#F43F5E',
+        id: 'life', svg: SVG.life, name: '生活', color: '#C86D6D', dark: '#D97A85',
         items: [
           { id: 'calendar', icon: '🗓️', name: '行事曆', tab: 'calendar' },
           { id: 'schedule', icon: '🎒', name: '課表',   page: 'schedule' },
@@ -179,7 +263,7 @@
         ]
       },
       {
-        id: 'booker', svg: SVG.booker, name: '布可', color: '#B45309', dark: '#F59E0B',
+        id: 'booker', svg: SVG.booker, name: '布可', color: '#B98532', dark: '#D49A3E',
         direct: { id: 'booker', icon: '🪐', name: '布可星球', page: 'booker' }
       }
     ];
@@ -192,7 +276,7 @@
     var expanded = null;
     var toastTimer = null;
     var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-    var pick = function (g) { return (mq && mq.matches) ? g.dark : g.color; };
+    var pick = function (g) { return isDarkTheme() ? g.dark : g.color; };
 
     function el(tag, cls) {
       var e = document.createElement(tag);
@@ -370,6 +454,21 @@
       }, 120);
     });
 
+    // 監聽 <html> 的 data-theme 與 class 變化，切換主題時自動同步 Dock 配色
+    if (typeof MutationObserver !== 'undefined') {
+      var obs = new MutationObserver(function () { render(); });
+      obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+    }
+
+    // 跨分頁同步主題變更
+    window.addEventListener('storage', function (e) {
+      if (e.key === 'matthewTheme_V38') {
+        document.documentElement.removeAttribute('data-theme');
+        applySavedThemeIfNeeded();
+        render();
+      }
+    });
+
     if (mq) {
       var onMq = function () { render(); };
       if (mq.addEventListener) mq.addEventListener('change', onMq);
@@ -380,6 +479,7 @@
     window.Dock = {
       ready: true,
       setActive: setActive,
+      syncTheme: render,
       hide: function () { closeMenu(); root.classList.add('dock-hidden'); },
       show: function () { root.classList.remove('dock-hidden'); }
     };
