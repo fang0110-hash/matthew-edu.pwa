@@ -3,7 +3,7 @@
  * dock.js — GitHub + Vercel 獨立託管專用導覽列 (Dock v5)
  * 樣式：左下角發亮浮動圓形按鈕 + 展開長膠囊 + 圓胖雙色小臉圖示
  * 配色：自動連動三組主題色系（晴空奶油手帳 / 森林小探險 / 星空夜讀）
- * 字型：閱讀障礙友善無襯線字型（Lexend / Atkinson Hyperlegible / Noto Sans TC）
+ * 字型：自動為全站各頁面注入閱讀障礙友善字型（Lexend / Atkinson Hyperlegible / Noto Sans TC）
  * 使用方式：將此檔案完整覆蓋專案中的 dock.js 即可
  * =========================================================================
  */
@@ -37,6 +37,91 @@
         document.documentElement.classList.remove('dark');
       }
     } catch (e) {}
+  }
+
+  // 自動為全站各子頁面載入閱讀障礙友善字型（Lexend + Atkinson Hyperlegible + Noto Sans TC）
+  function injectDyslexiaFonts() {
+    if (!document.getElementById('matthew-dyslexia-font-link')) {
+      var hasAtkinson = !!document.querySelector('link[href*="Atkinson+Hyperlegible"]');
+      if (!hasAtkinson) {
+        var link = document.createElement('link');
+        link.id = 'matthew-dyslexia-font-link';
+        link.rel = 'stylesheet';
+        link.href = 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap';
+        document.head.appendChild(link);
+      }
+    }
+
+    if (document.getElementById('matthew-dyslexia-font-style')) return;
+    var fontStyle = document.createElement('style');
+    fontStyle.id = 'matthew-dyslexia-font-style';
+    fontStyle.textContent = [
+      ':root {',
+      '  --font-en: "Lexend", "Atkinson Hyperlegible", sans-serif;',
+      '  --font-zh: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;',
+      '  --font-main: "Lexend", "Atkinson Hyperlegible", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;',
+      '  --font-num: "Atkinson Hyperlegible", "Lexend", sans-serif;',
+      '}',
+      /* 全站一般文字與表單統一改為閱讀友善無襯線字型與舒適間距 */
+      'body {',
+      '  font-family: var(--font-main) !important;',
+      '  letter-spacing: 0.04em;',
+      '  word-spacing: 0.06em;',
+      '  line-height: 1.65;',
+      '}',
+      'button, input, select, textarea {',
+      '  font-family: var(--font-main);',
+      '  letter-spacing: 0.03em;',
+      '}',
+      /* 英文學習與單字區（Vocab / 首頁英文）：清晰區分 I/l/1 與 b/d，消除擁擠負字距 */
+      '.bionic-en, .flash-word, .flash-example, .rush-question, .sentence-input, #dictSearchInput, #pronounceTargetWord, .word {',
+      '  font-family: var(--font-en) !important;',
+      '  letter-spacing: 0.04em !important;',
+      '  word-spacing: 0.14em;',
+      '}',
+      'body[data-dock-page="vocab"] .choice {',
+      '  letter-spacing: 0.03em;',
+      '  line-height: 1.45;',
+      '}',
+      /* 數字、計時器與統計數據：採 Atkinson Hyperlegible 等寬數字提升辨識度 */
+      '.stat-num, .timer, .rush-timer, .lesson-clock, .datetime-badge {',
+      '  font-family: var(--font-num) !important;',
+      '  font-variant-numeric: tabular-nums;',
+      '}',
+      /* EduLab 自學庫：重點筆記與閱讀內容改用清晰無襯線與寬鬆行距 */
+      'body[data-dock-page="edulab"] #viewNoteContent,',
+      'body[data-dock-page="edulab"] .rich-content {',
+      '  font-family: var(--font-main) !important;',
+      '  letter-spacing: 0.05em;',
+      '  line-height: 1.85;',
+      '}',
+      /* 課表頁：表格內文字維持緊湊行高，避免手機版撐寬跑版 */
+      'body[data-dock-page="schedule"] .schedule,',
+      'body[data-dock-page="schedule"] .schedule input,',
+      'body[data-dock-page="schedule"] .schedule textarea {',
+      '  font-family: var(--font-main) !important;',
+      '  letter-spacing: 0.02em;',
+      '  line-height: 1.25;',
+      '}',
+      /* 國語頁：保留田字格生字描紅與古詩詞的標準楷書／宋體，不影響筆畫學習 */
+      'body[data-dock-page="mandarin"] .font-kai,',
+      'body[data-dock-page="mandarin"] .grid-mizige,',
+      'body[data-dock-page="mandarin"] .ghost-text,',
+      'body[data-dock-page="mandarin"] .poem-card-stamp {',
+      '  font-family: "Noto Serif TC", "DFKai-SB", "BiauKai", "標楷體", serif !important;',
+      '}',
+      '@media (max-width: 520px) {',
+      '  body[data-dock-page="mandarin"] #nav-tabs-container button { letter-spacing: -0.35px !important; }',
+      '}',
+      /* 布可星球：保留 A4 稿紙格子的標準標楷體與零字距，維持列印對齊 */
+      'body[data-dock-page="booker"] .grid-cell {',
+      '  font-family: "BiauKai", "DFKai-SB", "標楷體", "Noto Serif TC", serif !important;',
+      '  letter-spacing: 0 !important;',
+      '  word-spacing: 0 !important;',
+      '  line-height: 1 !important;',
+      '}'
+    ].join('\n');
+    document.head.appendChild(fontStyle);
   }
 
   // 動態注入 Dock v5 完整樣式（避免重複注入）
@@ -234,6 +319,7 @@
   function initDock() {
     if (window.Dock && window.Dock.ready) return;
     applySavedThemeIfNeeded();
+    injectDyslexiaFonts();
     injectStyles();
 
     var EYES = function (x1, x2, y) {
