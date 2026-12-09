@@ -279,9 +279,21 @@ body.bionic-on .bionic-en {
   100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
 }
 .btn-live-record.recording { animation: pulseGlow 1.5s infinite; }
+
+.vocab-toast {
+  position: fixed; top: 18px; left: 50%; transform: translateX(-50%) translateY(-14px);
+  z-index: 12000; padding: 10px 18px; border-radius: 999px;
+  background: rgba(15, 23, 42, 0.96); border: 1px solid rgba(56, 189, 248, 0.55);
+  color: #f8fafc; font-size: 13px; font-weight: 800; box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+  opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;
+  max-width: min(92vw, 440px); text-align: center;
+}
+.vocab-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.vocab-toast.err { border-color: rgba(244, 63, 94, 0.7); color: #fecdd3; }
 </style>
 </head>
 <body data-dock-page="vocab">
+<div id="vocabToast" class="vocab-toast" role="status" aria-live="polite"></div>
 
 <header class="top">
   <div class="topin">
@@ -292,6 +304,7 @@ body.bionic-on .bionic-en {
     <div class="topstats" onclick="appNavigate(event, '?tab=achievements')" title="回首頁查看勳章等級">
       <span class="pill" id="levelPill" style="border:none; background:transparent; padding:0 4px;">🌱 Lv. 1</span>
       <span class="pill" id="xpPill" style="border:none; background:transparent; padding:0 4px; color:var(--accent);">⭐ 0 XP</span>
+      <span id="vocabSyncPill" style="display:none; font-size:11px; color:var(--accent-sky); font-weight:800;">· 同步中</span>
     </div>
   </div>
 </header>
@@ -466,16 +479,15 @@ function escapeHtml(value) {
     return String(value || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 }
 
-// 仿生閱讀 (Bionic Reading) 轉換函式：加粗每個英文單字前半段以輔助視覺定錨
-function formatBionicEn(text) {
-  var str = String(text || '');
-  if (!bionicMode) return escapeHtml(str);
-  return str.split(/([A-Za-z']+)/).map(function(part) {
-    if (!/^[A-Za-z']+$/.test(part)) return escapeHtml(part);
-    var len = part.length;
-    var splitAt = len <= 2 ? 1 : (len <= 4 ? 2 : Math.ceil(len * 0.45));
-    return '<b class="bionic-b">' + escapeHtml(part.slice(0, splitAt)) + '</b><span class="bionic-r">' + escapeHtml(part.slice(splitAt)) + '</span>';
-  }).join('');
+var vocabToastTimer = null;
+function showVocabToast(msg, isErr) {
+  var el = document.getElementById('vocabToast');
+  if (!el) return;
+  el.textContent = String(msg || '');
+  el.classList.toggle('err', !!isErr);
+  el.classList.add('show');
+  clearTimeout(vocabToastTimer);
+  vocabToastTimer = setTimeout(function() { el.classList.remove('show'); }, 3200);
 }
 
 function showVisualFeedback(container, isCorrect, callback) {
@@ -573,7 +585,8 @@ var stats = { highScoreRush: 0 };
 
 function saveSelectedWords() {
     var arr = Array.from(selectedWords);
-    localStorage.setItem('vocab_selected_words', JSON.stringify(arr));
+    try { localStorage.setItem('vocab_selected_words', JSON.stringify(arr)); } catch(e) {}
+    saveVocabCache();
     if (typeof google !== 'undefined' && google.script && google.script.run) {
         google.script.run.withFailureHandler(function(err) {
             console.error("雲端同步失敗", err);
@@ -592,10 +605,32 @@ function loadSelectedWords() {
 }
 
 var mode = 'learn', index = 0, flipped = false, speedMode = 'normal', showChinese = true;
-var bionicMode = (function() { try { return localStorage.getItem('matthewBionicReading') !== 'false'; } catch(e) { return true; } })();
+var bionicMode = (function() {
+  try { return localStorage.getItem('matthewBionicReading') !== 'false'; } catch(e) { return true; }
+})();
 var rushTimer = null, rushLeft = 60, rushScore = 0, rushQueue = [], rushStarted = false, rushFinished = false, rushCurrentWord = null;
 var currentVoiceLang = 'en-US', searchQuery = '';
 var SPEED_VALS = { slow: 0.7, normal: 0.95, fast: 1.25 };
+
+function formatBionicEn(text) {
+  var str = String(text || '');
+  if (!bionicMode) return escapeHtml(str);
+  return str.split(/([A-Za-z']+)/).map(function(part) {
+    if (!/^[A-Za-z']+$/.test(part)) return escapeHtml(part);
+    var len = part.length;
+    var splitAt = len <= 2 ? 1 : (len <= 4 ? 2 : Math.ceil(len * 0.45));
+    return '<b class="bionic-b">' + escapeHtml(part.slice(0, splitAt)) + '</b><span class="bionic-r">' + escapeHtml(part.slice(splitAt)) + '</span>';
+  }).join('');
+}
+
+function applyBionicUI() {
+  document.body.classList.toggle('bionic-on', bionicMode);
+  var btn = document.getElementById('btnToggleBionic');
+  if (btn) {
+    btn.classList.toggle('active', bionicMode);
+    btn.textContent = bionicMode ? '👁️ 仿生：開' : '👁️ 仿生：關';
+  }
+}
 
 window.addCrossAppXP = function(amount) {
     if (typeof google !== 'undefined' && google.script && google.script.run) {
@@ -618,51 +653,116 @@ window.addCrossAppXP = function(amount) {
     }
 };
 
+var VOCAB_CACHE_KEY = 'matthewVocabCache_V1';
+
+function saveVocabCache() {
+  try {
+    localStorage.setItem(VOCAB_CACHE_KEY, JSON.stringify({
+      words: words,
+      stats: stats,
+      selectedWords: Array.from(selectedWords),
+      updatedAt: Date.now()
+    }));
+  } catch (e) {}
+}
+
+function loadVocabCache() {
+  try {
+    var cached = JSON.parse(localStorage.getItem(VOCAB_CACHE_KEY) || 'null');
+    if (cached && Array.isArray(cached.words) && cached.words.length > 0) {
+      words = cached.words;
+      if (cached.stats) stats = cached.stats;
+      if (Array.isArray(cached.selectedWords) && cached.selectedWords.length > 0) {
+        selectedWords = new Set(cached.selectedWords);
+      }
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+function setVocabSyncIndicator(show) {
+  var el = document.getElementById('vocabSyncPill');
+  if (el) el.style.display = show ? 'inline' : 'none';
+}
+
+function applyVocabHydration(newWords, newStats, newSelected, shouldRender) {
+  if (Array.isArray(newWords)) words = newWords;
+  if (newStats) stats = newStats;
+  if (Array.isArray(newSelected) && newSelected.length > 0) {
+    selectedWords = new Set(newSelected);
+    try { localStorage.setItem('vocab_selected_words', JSON.stringify(newSelected)); } catch (e) {}
+  }
+  try {
+    var savedCat = localStorage.getItem('matthewVocabCurrentCategory');
+    if (savedCat) {
+      var isValid = ['all', '★自選', '🔥 易錯弱點', '🕰️ 最久未學'].includes(savedCat) || words.some(function(w) { return w.category === savedCat; });
+      if (isValid) currentCategory = savedCat;
+    }
+  } catch(e) {}
+
+  updateStatsUI();
+  updateCategoryUI();
+  var btn = document.getElementById('btnToggleCn');
+  if(btn) btn.innerHTML = showChinese ? '隱藏' : '顯示';
+  if (shouldRender) render();
+}
+
 window.loadVocabApp = function() {
   var app = document.getElementById('app');
   if (!app) return;
-  app.innerHTML = '<div style="padding:60px;text-align:center;font-size:18px;">🔄 正在連線並讀取單字資料...</div>';
-  
-  callServer('getVocabInitialData', [], function(res) {
-    if (res && res.words) words = res.words;
-    if (res && res.stats) stats = res.stats;
-    
-    try {
-        var savedCat = localStorage.getItem('matthewVocabCurrentCategory');
-        if (savedCat) {
-            var isValid = ['all', '★自選', '🔥 易錯弱點', '🕰️ 最久未學'].includes(savedCat) || words.some(function(w) { return w.category === savedCat; });
-            if (isValid) currentCategory = savedCat;
-        }
-    } catch(e) {}
-    
-    callServer('getSelectedWordsFromCloud', [], function(cloudSelected) {
-        if (cloudSelected && cloudSelected.length > 0) {
-            selectedWords = new Set(cloudSelected);
-            localStorage.setItem('vocab_selected_words', JSON.stringify(cloudSelected));
-        } else {
-            loadSelectedWords();
-        }
-        
-        updateStatsUI();
-        updateCategoryUI();
-        var btn = document.getElementById('btnToggleCn');
-        if(btn) btn.innerHTML = showChinese ? '隱藏' : '顯示';
-        render();
-        
-    }, function(err) {
-        loadSelectedWords();
-        updateStatsUI();
-        updateCategoryUI();
-        render();
-    });
 
-  }, function(err) {
-    var message = err && (err.message || err.toString()) || '未知錯誤';
-    app.innerHTML = '<div style="padding:36px 20px;text-align:center;color:#fecaca;background:rgba(127,29,29,.25);border:1px solid #7f1d1d;border-radius:16px;">' +
-      '<div style="font-size:20px;font-weight:900;margin-bottom:10px;">❌ 單字資料載入失敗</div>' +
-      '<div style="font-size:14px;line-height:1.7;">' + escapeHtml(message) + '</div>' +
-      '<button class="btn" style="margin-top:18px;" onclick="window.loadVocabApp()">🔄 重新連線</button>' +
-    '</div>';
+  // 1. 若有本機快取，0 秒直接渲染畫面，免等待 GAS 冷啟動
+  var hasCache = loadVocabCache();
+  if (hasCache) {
+    applyVocabHydration(words, stats, null, true);
+  } else {
+    app.innerHTML = '<div style="padding:60px;text-align:center;font-size:18px;">🔄 正在連線並讀取單字資料...</div>';
+  }
+
+  setVocabSyncIndicator(true);
+
+  function loadLegacyTwoStep() {
+    callServer('getVocabInitialData', [], function(res) {
+      var nextWords = (res && res.words) ? res.words : words;
+      var nextStats = (res && res.stats) ? res.stats : stats;
+      callServer('getSelectedWordsFromCloud', [], function(cloudSelected) {
+        setVocabSyncIndicator(false);
+        applyVocabHydration(nextWords, nextStats, cloudSelected, !hasCache || mode === 'list');
+        saveVocabCache();
+      }, function() {
+        setVocabSyncIndicator(false);
+        loadSelectedWords();
+        applyVocabHydration(nextWords, nextStats, null, !hasCache);
+        saveVocabCache();
+      });
+    }, function(err) {
+      setVocabSyncIndicator(false);
+      if (hasCache) {
+        showVocabToast('背景同步失敗，目前顯示本機快取資料', true);
+        return;
+      }
+      var message = err && (err.message || err.toString()) || '未知錯誤';
+      app.innerHTML = '<div style="padding:36px 20px;text-align:center;color:#fecaca;background:rgba(127,29,29,.25);border:1px solid #7f1d1d;border-radius:16px;">' +
+        '<div style="font-size:20px;font-weight:900;margin-bottom:10px;">❌ 單字資料載入失敗</div>' +
+        '<div style="font-size:14px;line-height:1.7;">' + escapeHtml(message) + '</div>' +
+        '<button class="btn" style="margin-top:18px;" onclick="window.loadVocabApp()">🔄 重新連線</button>' +
+      '</div>';
+    });
+  }
+
+  // 2. 優先使用單次合併 API（getVocabBundle），自動相容舊版後端
+  callServer('getVocabBundle', [], function(bundle) {
+    setVocabSyncIndicator(false);
+    if (bundle && Array.isArray(bundle.words)) {
+      var changed = !hasCache || bundle.words.length !== words.length;
+      applyVocabHydration(bundle.words, bundle.stats, bundle.selectedWords, changed || mode === 'list');
+      saveVocabCache();
+    } else {
+      loadLegacyTwoStep();
+    }
+  }, function() {
+    loadLegacyTwoStep();
   });
 };
 
@@ -777,6 +877,13 @@ function updateCategoryUI() {
       else if (currentCategory !== 'all') activeLabel = '🏷️ ' + currentCategory;
       btnText.textContent = activeLabel;
   }
+
+  var catListEl = document.getElementById('catList');
+  if (catListEl) {
+      catListEl.innerHTML = uniqueCats.map(function(c) {
+        return '<option value="' + escapeHtml(c) + '">';
+      }).join('');
+  }
 }
 
 function setVoiceLang(lang) { currentVoiceLang = lang; }
@@ -799,21 +906,11 @@ function setSpeedRate(s) {
   var bN = document.getElementById('spdNormal'); if(bN) bN.classList.toggle('active', s==='normal');
   var bF = document.getElementById('spdFast'); if(bF) bF.classList.toggle('active', s==='fast');
 }
-
 function toggleChinese() { 
   showChinese = !showChinese; 
   var btn = document.getElementById('btnToggleCn');
   if(btn) btn.innerHTML = showChinese ? '隱藏' : '顯示';
   render(); 
-}
-
-function applyBionicUI() {
-  document.body.classList.toggle('bionic-on', bionicMode);
-  var btn = document.getElementById('btnToggleBionic');
-  if (btn) {
-    btn.textContent = bionicMode ? '👁️ 仿生：開' : '👁️ 仿生：關';
-    btn.classList.toggle('active', bionicMode);
-  }
 }
 
 function toggleBionic() {
@@ -936,7 +1033,6 @@ window.searchDict = function() {
     if (res.meanings && res.meanings.length > 0) {
         res.meanings.forEach(function(m) {
             meaningsHtml += '<div style="margin-top:16px; padding:16px; background:rgba(0,0,0,0.4); border:2px dashed rgba(255,255,255,0.1); border-radius:16px;">';
-            
             meaningsHtml += '<div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">';
             meaningsHtml += '<span style="background:var(--accent-sky); color:#0f172a; font-weight:900; font-size:13px; padding:4px 10px; border-radius:8px;">🏷️ ' + escapeHtml(m.partOfSpeech) + '</span>';
             if (m.synonyms && m.synonyms.length) {
@@ -944,13 +1040,12 @@ window.searchDict = function() {
             }
             meaningsHtml += '</div>';
 
-            (m.definitions || []).forEach(function(d, i) {
+            (m.definitions || []).forEach(function(d) {
                 meaningsHtml += '<div style="margin-bottom:12px; background:rgba(255,255,255,0.05); padding:12px; border-radius:12px;">';
                 meaningsHtml += '<div style="font-size:15px; color:#f8fafc; font-weight:bold; margin-bottom:4px;">🎯 意思：' + escapeHtml(d.zhDef) + '</div>';
-                meaningsHtml += '<div class="bionic-en" style="font-size:13px; color:#94a3b8; margin-bottom:10px;">(' + formatBionicEn(d.enDef) + ')</div>';
-
+                meaningsHtml += '<div class="bionic-en" style="font-size:12px; color:#94a3b8; margin-bottom:10px;">(' + formatBionicEn(d.enDef) + ')</div>';
                 if (d.enEx) {
-                    meaningsHtml += '<div class="bionic-en" style="font-size:15px; color:#10b981; font-weight:bold; margin-bottom:4px;">💬 例句：' + formatBionicEn(d.enEx) + '</div>';
+                    meaningsHtml += '<div class="bionic-en" style="font-size:14px; color:#10b981; font-weight:bold; margin-bottom:4px;">💬 例句：' + formatBionicEn(d.enEx) + '</div>';
                     meaningsHtml += '<div style="font-size:13px; color:#a7f3d0;">💡 翻譯：' + escapeHtml(d.zhEx) + '</div>';
                 }
                 meaningsHtml += '</div>';
@@ -1851,7 +1946,18 @@ window.finishRush = function() {
   renderRush(document.getElementById('app'), getFiltered());
 };
 
-function openAddModal() { document.getElementById('addWordModal').style.display = 'flex'; }
+function openAddModal() {
+  ['addWordEn', 'addWordZh', 'addWordEmoji', 'addWordPhonetic', 'addWordSentence', 'addWordSentenceZh'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  var catEl = document.getElementById('addWordCategory');
+  if (catEl && currentCategory && ['all', '★自選', '🔥 易錯弱點', '🕰️ 最久未學'].indexOf(currentCategory) === -1) {
+    catEl.value = currentCategory;
+  }
+  updateCategoryUI();
+  document.getElementById('addWordModal').style.display = 'flex';
+}
 function closeAddModal() { document.getElementById('addWordModal').style.display = 'none'; }
 
 window.submitNewWord = function() {
@@ -1875,26 +1981,30 @@ window.submitNewWord = function() {
     sentenceTranslation: eSentZh ? eSentZh.value.trim() : ''
   };
   
-  if(!wObj.word || !wObj.translation) return alert("請填寫英文與中文！");
+  if(!wObj.word || !wObj.translation) {
+    showVocabToast('請填寫英文單字與中文翻譯！', true);
+    return;
+  }
   
   var btn = document.getElementById('btnSubmitWord');
   if(btn) { btn.disabled = true; btn.innerHTML = '⏳ 儲存中...'; }
   
   callServer('saveVocabWord', [wObj], function(res) {
     if(btn) { btn.disabled = false; btn.innerHTML = '💾 儲存並同步'; }
-    if(res && res.success) { 
-        words.push(res.word); 
+    if(res && res.success && res.word) { 
+        words.push(res.word);
+        saveVocabCache();
         closeAddModal(); 
         updateCategoryUI(); 
         updateStatsUI(); 
         render(); 
-        alert("✅ 新增成功！"); 
+        showVocabToast('✅ 已新增「' + res.word.word + '」並同步到雲端！');
     } else {
-        alert("新增失敗，請再試一次。");
+        showVocabToast('新增失敗：' + ((res && res.message) || '請確認後端 ApiBridge.gs 已重新部署'), true);
     }
   }, function(err) {
     if(btn) { btn.disabled = false; btn.innerHTML = '💾 儲存並同步'; }
-    alert("連線錯誤：" + err.message);
+    showVocabToast('新增失敗：' + ((err && err.message) || '連線錯誤'), true);
   });
 };
 
