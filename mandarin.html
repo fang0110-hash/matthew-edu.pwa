@@ -128,19 +128,6 @@ main { isolation: isolate; }
 </head>
 <body class="text-slate-100 font-sans antialiased select-none relative" data-dock-page="mandarin">
 
-<!-- 🌟 載入中與連線診斷遮罩（防止網路延遲或設定未完成時卡在空白畫面） -->
-<div id="loadingLayer" class="fixed inset-0 z-[10500] bg-slate-950/92 backdrop-blur-md flex items-center justify-center p-4">
-  <div class="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 text-center shadow-2xl space-y-4">
-    <div class="text-4xl animate-bounce">📚</div>
-    <h2 class="text-lg font-bold font-kai text-amber-300">國語系統啟動中...</h2>
-    <div id="loadingErrorBox" class="text-left text-xs bg-slate-950 border border-slate-800 rounded-xl p-3 max-h-44 overflow-y-auto font-mono text-slate-300"></div>
-    <div class="flex gap-2 justify-center">
-      <button type="button" onclick="window.location.reload()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-600">↻ 重新連線</button>
-      <button type="button" id="btn-force-skip" onclick="forceEmergencyBypass()" style="display:none;" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow">⚡ 改用本機測試模式進入</button>
-    </div>
-  </div>
-</div>
-
 <!-- 🌟 輕量通知條與內建確認對話框（取代瀏覽器原生 alert / confirm） -->
 <div id="mdToast" class="md-toast" role="status" aria-live="polite"></div>
 <div id="mdConfirmModal" class="fixed inset-0 z-[11500] bg-slate-950/85 backdrop-blur-sm items-center justify-center p-4" style="display:none;">
@@ -154,18 +141,6 @@ main { isolation: isolate; }
   </div>
 </div>
 
-<script>
-window.onerror = function(msg, url, line) {
-var errBox = document.getElementById('loadingErrorBox');
-if(errBox) {
-errBox.style.display = 'block';
-errBox.innerHTML += `<div style="color:#f43f5e; margin-top:4px;">❌ 錯誤: ${msg} (第 ${line} 行)</div>`;
-var skipBtn = document.getElementById('btn-force-skip');
-if(skipBtn) skipBtn.style.display = 'inline-block';
-}
-};
-</script>
-
 <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-3 py-2 w-full">
 <div id="mandarin-header-inner" class="max-w-5xl mx-auto flex items-center justify-between gap-2 w-full">
 <div class="flex items-center gap-2 shrink-0">
@@ -178,9 +153,10 @@ if(skipBtn) skipBtn.style.display = 'inline-block';
 <div id="mandarin-xp-panel" onclick="appNavigate(event, '?tab=achievements')" class="flex items-center gap-2 bg-slate-800/60 hover:bg-slate-700/60 border border-slate-700 rounded-xl px-3 py-1.5 cursor-pointer transition-colors" title="回首頁查看勳章">
     <span id="mandarinLevelPill" class="text-xs font-bold text-slate-300">🌱 Lv. 1</span>
     <span id="mandarinXpPill" class="text-xs font-bold text-amber-400">⭐ 0 XP</span>
+    <span id="mdSyncBadge" class="hidden text-[10px] text-sky-300 font-semibold animate-pulse">· 同步中</span>
 </div>
 
-<div id="nav-tabs-container" class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-[11px] overflow-x-auto no-scrollbar whitespace-nowrap" style="display:none;">
+<div id="nav-tabs-container" class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-[11px] overflow-x-auto no-scrollbar whitespace-nowrap">
 <button id="nav-btn-practice" onclick="switchMainTab('practice')" class="px-2.5 py-1 rounded-lg font-semibold bg-amber-600 text-white shadow-xs">✍️ 生字</button>
 <button id="nav-btn-quiz" onclick="switchMainTab('quiz')" class="px-2.5 py-1 rounded-lg font-semibold text-slate-400 hover:text-slate-200">📝 測驗</button>
 <!-- 🌟 打開錯題本按鈕 -->
@@ -191,7 +167,7 @@ if(skipBtn) skipBtn.style.display = 'inline-block';
 </div>
 </header>
 
-<div id="filter-bar" class="bg-slate-900/80 px-2 py-1.5 text-[11px] border-b border-slate-800 w-full" style="display:none;">
+<div id="filter-bar" class="bg-slate-900/80 px-2 py-1.5 text-[11px] border-b border-slate-800 w-full">
 <div class="max-w-5xl mx-auto flex items-center justify-between w-full gap-2">
 <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1 whitespace-nowrap">
 <label class="flex items-center gap-1 bg-slate-950 px-1.5 py-1 rounded border border-slate-800 shrink-0"><span class="text-slate-500 hidden sm:inline">版本</span><select id="sel-publisher" onchange="onFilterChange()" class="bg-transparent text-amber-300 font-semibold focus:outline-none"><option value="南一版">南一</option><option value="康軒版">康軒</option><option value="翰林版">翰林</option></select></label>
@@ -212,7 +188,7 @@ if(skipBtn) skipBtn.style.display = 'inline-block';
 </div>
 </div>
 
-<div id="view-practice" class="flex flex-col gap-2" style="display:none;">
+<div id="view-practice" class="flex flex-col gap-2">
 <div class="glass-panel rounded-xl p-2 w-full flex flex-col gap-1.5">
 <!-- 🌟 選單自動折行，防止按鈕被截斷 -->
 <div class="flex flex-wrap gap-1.5 items-center" id="practice-char-tabs"></div>
@@ -632,14 +608,6 @@ const p = (POEM_DATABASE || []).find(x => x.id === id);
 if (p) speakText(p.title + '，作者，' + p.author + '。' + p.content); 
 }
 
-function systemLog(msg) { 
-const errorBox = document.getElementById('loadingErrorBox'); 
-if(errorBox) { 
-errorBox.style.display = 'block'; 
-errorBox.innerHTML += `<div class="mb-1 text-emerald-300">> ${msg}</div>`; 
-} 
-}
-
 function plainText(value) { 
 if (!value) return ''; 
 const doc = new DOMParser().parseFromString(String(value), 'text/html'); 
@@ -672,90 +640,143 @@ window.updateCrossAppStats = function() {
     } catch(e) {}
 };
 
-window.addEventListener('DOMContentLoaded', () => {
-const logBox = document.getElementById('loadingErrorBox'); 
-if(logBox) logBox.style.display = 'block'; 
-systemLog("🚀 網頁啟動，拉取雲端資料...");
+const MANDARIN_CACHE_KEY = 'matthewMandarinCache_V1';
+let mandarinInitialized = false;
 
-if (typeof google === 'undefined' || !google.script) { 
-mistakeCloudReady = true;
-systemLog('<span class="text-amber-400">⚠️ 未偵測到 /gas-client.js 連線層（若為本機預覽請點下方按鈕進入）</span>'); 
-const btn = document.getElementById('btn-force-skip'); 
-if(btn) btn.style.display = 'inline-block'; 
-return; 
+function setSyncBadge(isSyncing) {
+    const badge = document.getElementById('mdSyncBadge');
+    if (badge) badge.classList.toggle('hidden', !isSyncing);
 }
 
-let mandarinDone = false; 
-let poemDone = false;
-let didFinish = false; 
-let loadHadError = false;
+function saveMandarinCache() {
+    try {
+        localStorage.setItem(MANDARIN_CACHE_KEY, JSON.stringify({
+            lessons: LESSON_DATABASE,
+            poems: POEM_DATABASE,
+            updatedAt: Date.now()
+        }));
+    } catch (e) {}
+}
 
-const checkDone = () => { 
-  if (!didFinish && mandarinDone && poemDone) { 
-    if (loadHadError && LESSON_DATABASE.length === 0) {
-      systemLog('<span class="text-amber-300">💡 雲端載入發生錯誤，請確認 ApiBridge.gs 已以「所有人」部署，或先用測試模式進入。</span>');
-      const btn = document.getElementById('btn-force-skip');
-      if (btn) btn.style.display = 'inline-block';
-      return;
+function loadMandarinCache() {
+    try {
+        const cached = JSON.parse(localStorage.getItem(MANDARIN_CACHE_KEY) || 'null');
+        if (cached && Array.isArray(cached.lessons) && cached.lessons.length > 0) {
+            LESSON_DATABASE = cached.lessons;
+            if (Array.isArray(cached.poems)) POEM_DATABASE = cached.poems;
+            return true;
+        }
+    } catch (e) {}
+    return false;
+}
+
+function applyMandarinLoadedData(lessons, poems, fromCloud) {
+    const prevLessonId = currentLesson ? currentLesson.id : null;
+    const prevHash = JSON.stringify(LESSON_DATABASE || []);
+    const nextLessons = Array.isArray(lessons) ? lessons : [];
+    const nextPoems = Array.isArray(poems) ? poems : [];
+
+    LESSON_DATABASE = nextLessons;
+    POEM_DATABASE = nextPoems;
+    if (fromCloud) saveMandarinCache();
+
+    window.updateCrossAppStats();
+    if (LESSON_DATABASE.length > 0) {
+        hideBlock('view-empty');
+        if (!mandarinInitialized) {
+            mandarinInitialized = true;
+            initSystem();
+        } else if (JSON.stringify(LESSON_DATABASE) !== prevHash) {
+            // 僅在雲端教材內容確實有異動時才刷新，避免打斷小朋友正在手寫的筆跡
+            initFilter();
+            if (prevLessonId && LESSON_DATABASE.some(l => l.id === prevLessonId)) {
+                localStorage.setItem('matthewMandarinCurrentLesson', prevLessonId);
+            }
+            onFilterChange();
+        }
+    } else if (!mandarinInitialized) {
+        hideBlock('view-practice');
+        showModal('view-empty');
     }
-    didFinish = true; 
-    systemLog("✅ 載入完成！"); 
-    finishLoading();
-  } 
-};
 
-try {
-google.script.run.withSuccessHandler(res => {
-mandarinDone = true; 
-let isSuccess = false; 
-let finalData = [];
-if (Array.isArray(res)) { 
-isSuccess = true; finalData = res; 
-} else if (res && typeof res === 'object') { 
-if (res.success !== undefined) { 
-isSuccess = res.success; finalData = res.data || []; 
-} else { 
-isSuccess = true; finalData = res; 
-} 
+    if (POEM_DATABASE.length > 0) renderPoems();
 }
-if(isSuccess) { 
-LESSON_DATABASE = finalData; systemLog(`✅ 生字拉取成功（共 ${finalData.length} 課）`); 
-} else { 
-loadHadError = true;
-systemLog(`<span class="text-rose-400">❌ 生字資料異常：${escapeHTML(res && res.message ? res.message : '格式錯誤')}</span>`); 
-} 
-checkDone();
-}).withFailureHandler(err => { 
-mandarinDone = true; loadHadError = true;
-systemLog(`<span class="text-rose-400">❌ 生字連線失敗：${escapeHTML(err && err.message ? err.message : err)}</span>`); 
-const btn = document.getElementById('btn-force-skip'); if(btn) btn.style.display = 'inline-block';
-checkDone(); 
-}).getMandarinData();
 
-google.script.run.withSuccessHandler(res => {
-poemDone = true; 
-if (res && res.success) { 
-POEM_DATABASE = res.data || []; systemLog(`✅ 詩詞拉取成功（共 ${POEM_DATABASE.length} 首）`); 
-} else { 
-systemLog(`<span class="text-amber-400">⚠️ 詩詞無資料</span>`); 
-} 
-checkDone();
-}).withFailureHandler(err => { 
-poemDone = true; loadHadError = true;
-systemLog(`<span class="text-rose-400">❌ 詩詞連線失敗：${escapeHTML(err && err.message ? err.message : err)}</span>`); 
-const btn = document.getElementById('btn-force-skip'); if(btn) btn.style.display = 'inline-block';
-checkDone(); 
-}).getPoemData();
+function loadMandarinLegacyFallback() {
+    let mDone = false, pDone = false;
+    let nextLessons = LESSON_DATABASE, nextPoems = POEM_DATABASE;
+    const finishIfBoth = () => {
+        if (!mDone || !pDone) return;
+        setSyncBadge(false);
+        applyMandarinLoadedData(nextLessons, nextPoems, true);
+    };
+    google.script.run
+        .withSuccessHandler(res => {
+            mDone = true;
+            if (Array.isArray(res)) nextLessons = res;
+            else if (res && res.success) nextLessons = res.data || [];
+            finishIfBoth();
+        })
+        .withFailureHandler(err => {
+            mDone = true;
+            if (!mandarinInitialized) showToast('教材連線失敗：' + (err?.message || err), true);
+            finishIfBoth();
+        })
+        .getMandarinData();
 
-google.script.run
-    .withSuccessHandler(res => hydrateMistakesFromCloud(res))
-    .withFailureHandler(() => { mistakeCloudReady = true; })
-    .getMandarinMistakes();
-} catch(e) { 
-mistakeCloudReady = true;
-systemLog(`<span class="text-rose-400">❌ 錯誤：${escapeHTML(e.message)}</span>`); 
-const btn = document.getElementById('btn-force-skip'); if(btn) btn.style.display = 'inline-block';
+    google.script.run
+        .withSuccessHandler(res => {
+            pDone = true;
+            if (res && res.success) nextPoems = res.data || [];
+            finishIfBoth();
+        })
+        .withFailureHandler(() => { pDone = true; finishIfBoth(); })
+        .getPoemData();
+
+    google.script.run
+        .withSuccessHandler(res => hydrateMistakesFromCloud(res))
+        .withFailureHandler(() => { mistakeCloudReady = true; })
+        .getMandarinMistakes();
 }
+
+window.addEventListener('DOMContentLoaded', () => {
+    window.updateCrossAppStats();
+
+    // 1. 有本機快取就 0 秒瞬間顯示，無需等待雲端
+    const hasCache = loadMandarinCache();
+    if (hasCache) {
+        applyMandarinLoadedData(LESSON_DATABASE, POEM_DATABASE, false);
+    } else {
+        const pContainer = document.getElementById('practice-canvas-container');
+        if (pContainer) {
+            pContainer.innerHTML = '<div class="text-slate-400 py-14 text-center text-sm animate-pulse">⏳ 正在同步雲端教材...</div>';
+        }
+    }
+
+    if (typeof google === 'undefined' || !google.script) {
+        mistakeCloudReady = true;
+        if (!hasCache) applyMandarinLoadedData(FALLBACK_LESSONS, [], false);
+        return;
+    }
+
+    // 2. 背景以單一合併 API 同步最新資料（自動相容舊版 GAS 部署）
+    setSyncBadge(true);
+    google.script.run
+        .withSuccessHandler(bundle => {
+            setSyncBadge(false);
+            if (bundle && bundle.mandarin) {
+                const lessons = Array.isArray(bundle.mandarin) ? bundle.mandarin : (bundle.mandarin.data || []);
+                const poems = (bundle.poems && bundle.poems.success) ? (bundle.poems.data || []) : POEM_DATABASE;
+                hydrateMistakesFromCloud(bundle.mistakes);
+                applyMandarinLoadedData(lessons, poems, true);
+            } else {
+                loadMandarinLegacyFallback();
+            }
+        })
+        .withFailureHandler(() => {
+            loadMandarinLegacyFallback();
+        })
+        .getMandarinBundle();
 });
 
 function finishLoading() {
