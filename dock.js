@@ -45,140 +45,118 @@
     var style = document.createElement('style');
     style.id = 'dock-v5-style';
     style.textContent = [
-      /* 預設與晴空奶油手帳 */
+      /* 暖米靜謐（對應 晴空奶油手帳）：#F5F2EB, #EFE0CC, #334057, #4E6380, #8C3D51 */
       ':root, html[data-theme="cream_sky"] {',
       '  --dk-bg:   #F5F2EB;',
-      '  --dk-bar:  #EFE8DC;',
+      '  --dk-bar:  #EFE0CC;',
       '  --dk-ink:  #334057;',
-      '  --dk-mute: #68778F;',
-      '  --dk-line: #D4C6B4;',
+      '  --dk-mute: #4E6380;',
+      '  --dk-line: #D8C7B0;',
       '  --dk-blush:#E3ACB3;',
       '  --dock-bar: var(--dk-bar);',
-      '  --dock-fab-border: rgba(245, 242, 235, .9);',
-      '  --dock-glow-ring:  rgba(233, 221, 207, .85);',
-      '  --dock-glow-core:  color-mix(in srgb, var(--c, #5D87A1) 36%, transparent);',
-      '  --dock-glow-outer: rgba(241, 212, 157, .32);',
-      '  --dock-pulse-ring: color-mix(in srgb, var(--c, #5D87A1) 45%, #F1D49D);',
+      '  --dock-fab-border: #F5F2EB;',
+      '  --dock-glow-ring:  rgba(239, 224, 204, .92);',
+      '  --dock-glow-core:  color-mix(in srgb, var(--c, #334057) 42%, transparent);',
+      '  --dock-glow-outer: rgba(140, 61, 81, .22);',
+      '  --dock-pulse-ring: color-mix(in srgb, var(--c, #334057) 70%, #EFE0CC);',
       '  --dock-spring: cubic-bezier(.34, 1.45, .64, 1);',
       '  --dock-ease: cubic-bezier(.22, 1, .36, 1);',
       '}',
-      /* 森林小探險 */
+      /* 莓果薰衣草（對應 森林小探險）：#F3DBDF, #F5F2EB, #51334F, #796184, #9C8B54 */
       'html[data-theme="forest_adventure"] {',
-      '  --dk-bg:   #F4EBDD;',
-      '  --dk-bar:  #ECE2D1;',
-      '  --dk-ink:  #355F63;',
-      '  --dk-mute: #667C74;',
-      '  --dk-line: #C4BBA9;',
+      '  --dk-bg:   #F5F2EB;',
+      '  --dk-bar:  #F3DBDF;',
+      '  --dk-ink:  #51334F;',
+      '  --dk-mute: #796184;',
+      '  --dk-line: #DEC2C8;',
       '  --dk-blush:#E3ACB3;',
-      '  --dock-fab-border: rgba(244, 235, 221, .9);',
-      '  --dock-glow-ring:  rgba(231, 222, 207, .85);',
-      '  --dock-glow-core:  color-mix(in srgb, var(--c, #355F63) 34%, transparent);',
-      '  --dock-glow-outer: rgba(125, 144, 121, .28);',
-      '  --dock-pulse-ring: color-mix(in srgb, var(--c, #355F63) 45%, #7D9079);',
+      '  --dock-fab-border: #F5F2EB;',
+      '  --dock-glow-ring:  rgba(243, 219, 223, .92);',
+      '  --dock-glow-core:  color-mix(in srgb, var(--c, #51334F) 40%, transparent);',
+      '  --dock-glow-outer: rgba(156, 139, 84, .26);',
+      '  --dock-pulse-ring: color-mix(in srgb, var(--c, #51334F) 65%, #9C8B54);',
       '}',
-      /* 星空夜讀 */
+      /* 夜空星球（對應 星空夜讀）：#212B2C, #334057, #F4EBDD, #7F998C, #F1D49D */
       'html[data-theme="starry_night"], html.dark {',
-      '  --dk-bg:   #263145;',
+      '  --dk-bg:   #212B2C;',
       '  --dk-bar:  #334057;',
-      '  --dk-ink:  #F5F2EB;',
-      '  --dk-mute: #B6C6D1;',
-      '  --dk-line: #4E6280;',
+      '  --dk-ink:  #F4EBDD;',
+      '  --dk-mute: #B9C8C1;',
+      '  --dk-line: #4E6380;',
       '  --dk-blush:#C9AAA8;',
-      '  --dock-fab-border: rgba(241, 212, 157, .72);',
-      '  --dock-glow-ring:  rgba(78, 98, 128, .65);',
-      '  --dock-glow-core:  rgba(241, 212, 157, .28);',
-      '  --dock-glow-outer: color-mix(in srgb, var(--c, #6891AA) 32%, transparent);',
-      '  --dock-pulse-ring: rgba(241, 212, 157, .52);',
+      '  --dock-fab-border: #F1D49D;',
+      '  --dock-glow-ring:  rgba(33, 43, 44, .78);',
+      '  --dock-glow-core:  rgba(241, 212, 157, .42);',
+      '  --dock-glow-outer: color-mix(in srgb, var(--c, #7F998C) 42%, transparent);',
+      '  --dock-pulse-ring: rgba(241, 212, 157, .75);',
       '}',
       /* 若子頁面未設定 data-theme，則回退跟隨系統深色模式 */
       '@media (prefers-color-scheme: dark) {',
       '  html:not([data-theme]) {',
-      '    --dk-bg: #263145; --dk-bar: #334057; --dk-ink: #F5F2EB; --dk-mute: #B6C6D1; --dk-line: #4E6280; --dk-blush: #C9AAA8;',
-      '    --dock-fab-border: rgba(241, 212, 157, .72);',
-      '    --dock-glow-ring: rgba(78, 98, 128, .65);',
-      '    --dock-glow-core: rgba(241, 212, 157, .28);',
-      '    --dock-glow-outer: color-mix(in srgb, var(--c, #6891AA) 32%, transparent);',
-      '    --dock-pulse-ring: rgba(241, 212, 157, .52);',
+      '    --dk-bg: #212B2C; --dk-bar: #334057; --dk-ink: #F4EBDD; --dk-mute: #B9C8C1; --dk-line: #4E6380; --dk-blush: #C9AAA8;',
+      '    --dock-fab-border: #F1D49D;',
+      '    --dock-glow-ring: rgba(33, 43, 44, .78);',
+      '    --dock-glow-core: rgba(241, 212, 157, .42);',
+      '    --dock-glow-outer: color-mix(in srgb, var(--c, #7F998C) 42%, transparent);',
+      '    --dock-pulse-ring: rgba(241, 212, 157, .75);',
       '  }',
       '}',
-      /* 左下浮動按鈕與柔和主題光圈 */
-      '.dock-fab {',
-      '  position: relative; display: flex; align-items: center; width: 100%; height: 56px; padding: 0;',
-      '  border: 2px solid var(--dock-fab-border); border-radius: 28px;',
-      '  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, .24) 0%, rgba(255, 255, 255, 0) 52%), linear-gradient(145deg, color-mix(in srgb, var(--c, #5D87A1) 86%, #ffffff), var(--c, #5D87A1));',
-      '  color: #FFFFFF; font: inherit; cursor: pointer;',
-      '  box-shadow: inset 0 1px 2px rgba(255, 255, 255, .32), 0 0 0 2px var(--dock-glow-ring), 0 0 10px 1px var(--dock-glow-core), 0 0 18px 2px var(--dock-glow-outer), 0 6px 16px rgba(24, 32, 46, .28);',
-      '  transition: box-shadow .2s, transform .15s, border-color .2s;',
-      '}',
-      /* 收合狀態：柔光緩慢呼吸 + 淡雅外擴光環 */
-      '.dock-root:not(.open) .dock-fab {',
-      '  animation: dock-fab-glow 3.6s ease-in-out infinite;',
-      '}',
-      '.dock-root:not(.open) .dock-fab::before {',
-      '  content: "";',
-      '  position: absolute;',
-      '  inset: -4px;',
-      '  border-radius: 999px;',
-      '  border: 1.5px solid var(--dock-pulse-ring);',
-      '  opacity: .55;',
-      '  pointer-events: none;',
-      '  animation: dock-halo-pulse 3.6s ease-out infinite;',
-      '}',
-      '@keyframes dock-fab-glow {',
-      '  0%, 100% {',
-      '    box-shadow: inset 0 1px 2px rgba(255, 255, 255, .3), 0 0 0 2px var(--dock-glow-ring), 0 0 9px 1px var(--dock-glow-core), 0 0 16px 2px var(--dock-glow-outer), 0 6px 14px rgba(24, 32, 46, .26);',
-      '  }',
-      '  50% {',
-      '    box-shadow: inset 0 1px 3px rgba(255, 255, 255, .42), 0 0 0 2.5px var(--dock-glow-ring), 0 0 14px 2px var(--dock-glow-core), 0 0 24px 4px var(--dock-glow-outer), 0 6px 18px rgba(24, 32, 46, .3);',
-      '  }',
-      '}',
-      '@keyframes dock-halo-pulse {',
-      '  0%   { transform: scale(.98); opacity: .55; }',
-      '  75%  { transform: scale(1.16); opacity: 0; }',
-      '  100% { transform: scale(1.16); opacity: 0; }',
+      '@media print { .dock-root, .dock-scrim, .dock-toast { display: none !important; } }',
+      'html body { padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important; }',
+      '.dock-root {',
+      '  position: fixed;',
+      '  left: calc(14px + env(safe-area-inset-left, 0px));',
+      '  bottom: calc(14px + env(safe-area-inset-bottom, 0px));',
+      '  z-index: 9500;',
+      '  width: 56px;',
+      '  border-radius: 28px;',
+      '  background: transparent;',
+      '  font-family: var(--font-main, "Lexend", "Atkinson Hyperlegible", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif);',
+      '  letter-spacing: 0.04em;',
+      '  -webkit-tap-highlight-color: transparent;',
+      '  transition: width .34s var(--dock-ease), background .2s, box-shadow .2s, transform .3s var(--dock-ease), opacity .2s;',
       '}',
       '.dock-root.open {',
       '  width: 184px;',
       '  background: var(--dk-bar);',
-      '  box-shadow: 0 0 0 1.5px var(--dk-line), 0 12px 28px rgba(33,43,44,.22);',
+      '  box-shadow: 0 0 0 1.5px var(--dk-line), 0 12px 28px rgba(33,43,44,.28);',
       '}',
       '.dock-root.dock-hidden { transform: translateX(-160%); opacity: 0; }',
-      /* 左下浮動按鈕與高辨識發亮光圈 */
+      /* 左下浮動按鈕：保留飽滿主題色本體，僅於外圍呈現清晰柔和光圈 */
       '.dock-fab {',
       '  position: relative; display: flex; align-items: center; width: 100%; height: 56px; padding: 0;',
-      '  border: 2.5px solid #FFFDF7; border-radius: 28px;',
-      '  background: radial-gradient(circle at 28% 24%, rgba(255, 255, 255, .58) 0%, rgba(255, 255, 255, 0) 48%), linear-gradient(145deg, color-mix(in srgb, var(--c, #5D87A1) 74%, #ffffff), var(--c, #5D87A1));',
+      '  border: 2.5px solid var(--dock-fab-border); border-radius: 28px;',
+      '  background: linear-gradient(155deg, color-mix(in srgb, var(--c, #334057) 92%, #ffffff), color-mix(in srgb, var(--c, #334057) 88%, #000000));',
       '  color: #FFFFFF; font: inherit; cursor: pointer;',
-      '  box-shadow: inset 0 1px 4px rgba(255, 255, 255, .65), 0 0 0 3px var(--dock-glow-ring), 0 0 18px 4px var(--dock-glow-core), 0 0 34px 9px var(--dock-glow-outer), 0 8px 22px rgba(0, 0, 0, .35);',
+      '  box-shadow: 0 0 0 2px var(--dock-glow-ring), 0 0 12px 2px var(--dock-glow-core), 0 0 22px 4px var(--dock-glow-outer), 0 6px 16px rgba(20, 27, 38, .32);',
       '  transition: box-shadow .2s, transform .15s, border-color .2s;',
       '}',
-      /* 收合狀態：柔光呼吸發亮 + 外擴光環 */
+      /* 收合狀態：外圍柔光呼吸 + 細緻外擴光環（不沖淡按鈕本身顏色） */
       '.dock-root:not(.open) .dock-fab {',
-      '  animation: dock-fab-glow 2.6s ease-in-out infinite;',
+      '  animation: dock-fab-glow 3.2s ease-in-out infinite;',
       '}',
       '.dock-root:not(.open) .dock-fab::before {',
       '  content: "";',
       '  position: absolute;',
-      '  inset: -6px;',
+      '  inset: -5px;',
       '  border-radius: 999px;',
-      '  border: 2.5px solid var(--dock-pulse-ring);',
-      '  box-shadow: 0 0 14px var(--dock-glow-core);',
-      '  opacity: .85;',
+      '  border: 2px solid var(--dock-pulse-ring);',
+      '  opacity: .72;',
       '  pointer-events: none;',
-      '  animation: dock-halo-pulse 2.6s ease-out infinite;',
+      '  animation: dock-halo-pulse 3.2s ease-out infinite;',
       '}',
       '@keyframes dock-fab-glow {',
       '  0%, 100% {',
-      '    box-shadow: inset 0 1px 4px rgba(255, 255, 255, .65), 0 0 0 3px var(--dock-glow-ring), 0 0 16px 3px var(--dock-glow-core), 0 0 28px 7px var(--dock-glow-outer), 0 8px 20px rgba(0, 0, 0, .35);',
+      '    box-shadow: 0 0 0 2px var(--dock-glow-ring), 0 0 10px 2px var(--dock-glow-core), 0 0 18px 3px var(--dock-glow-outer), 0 6px 14px rgba(20, 27, 38, .3);',
       '  }',
       '  50% {',
-      '    box-shadow: inset 0 1px 6px rgba(255, 255, 255, .85), 0 0 0 4px var(--dock-glow-ring), 0 0 24px 6px var(--dock-glow-core), 0 0 42px 12px var(--dock-glow-outer), 0 8px 24px rgba(0, 0, 0, .38);',
+      '    box-shadow: 0 0 0 2.5px var(--dock-glow-ring), 0 0 16px 3px var(--dock-glow-core), 0 0 28px 6px var(--dock-glow-outer), 0 6px 18px rgba(20, 27, 38, .34);',
       '  }',
       '}',
       '@keyframes dock-halo-pulse {',
-      '  0%   { transform: scale(.96); opacity: .88; }',
-      '  75%  { transform: scale(1.24); opacity: 0; }',
-      '  100% { transform: scale(1.24); opacity: 0; }',
+      '  0%   { transform: scale(.98); opacity: .72; }',
+      '  75%  { transform: scale(1.18); opacity: 0; }',
+      '  100% { transform: scale(1.18); opacity: 0; }',
       '}',
       '.dock-fab:active { transform: scale(.93); }',
       '.dock-root.open .dock-fab { border-color: rgba(255, 255, 255, .45); box-shadow: none; animation: none; }',
@@ -271,7 +249,8 @@
 
     var GROUPS = [
       {
-        id: 'mission', svg: SVG.mission, name: '任務', color: '#5D87A1', dark: '#6891AA',
+        id: 'mission', svg: SVG.mission, name: '任務',
+        colors: { cream_sky: '#334057', forest_adventure: '#51334F', starry_night: '#4E6380' },
         items: [
           { id: 'tasks',        icon: '🎯', name: '任務', tab: 'tasks' },
           { id: 'wallet',       icon: '🪙', name: '存摺', tab: 'wallet' },
@@ -279,7 +258,8 @@
         ]
       },
       {
-        id: 'study', svg: SVG.study, name: '學習', color: '#355F63', dark: '#7EC4A8',
+        id: 'study', svg: SVG.study, name: '學習',
+        colors: { cream_sky: '#4E6380', forest_adventure: '#9C8B54', starry_night: '#7F998C' },
         items: [
           { id: 'mandarin', icon: '⛩️', name: '國語',   page: 'mandarin' },
           { id: 'vocab',    icon: '🔤', name: '單字',   page: 'vocab' },
@@ -287,7 +267,8 @@
         ]
       },
       {
-        id: 'life', svg: SVG.life, name: '生活', color: '#C86D6D', dark: '#E58C96',
+        id: 'life', svg: SVG.life, name: '生活',
+        colors: { cream_sky: '#8C3D51', forest_adventure: '#8C3D51', starry_night: '#8C3D51' },
         items: [
           { id: 'calendar', icon: '🗓️', name: '行事曆', tab: 'calendar' },
           { id: 'schedule', icon: '🎒', name: '課表',   page: 'schedule' },
@@ -295,7 +276,8 @@
         ]
       },
       {
-        id: 'booker', svg: SVG.booker, name: '布可', color: '#B98532', dark: '#D9A755',
+        id: 'booker', svg: SVG.booker, name: '布可',
+        colors: { cream_sky: '#9C8B54', forest_adventure: '#796184', starry_night: '#B8893E' },
         direct: { id: 'booker', icon: '🪐', name: '布可星球', page: 'booker' }
       }
     ];
@@ -309,12 +291,15 @@
     var toastTimer = null;
     var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
-    var isDarkActive = function () {
+    var getActiveTheme = function () {
       var dt = document.documentElement.getAttribute('data-theme');
-      if (dt === 'starry_night') return true;
-      if (dt === 'cream_sky' || dt === 'forest_adventure') return false;
-      if (document.documentElement.classList.contains('dark')) return true;
-      return !!(mq && mq.matches);
+      if (dt === 'cream_sky' || dt === 'forest_adventure' || dt === 'starry_night') return dt;
+      if (document.documentElement.classList.contains('dark')) return 'starry_night';
+      return (mq && mq.matches) ? 'starry_night' : 'cream_sky';
+    };
+    var pick = function (g) {
+      var t = getActiveTheme();
+      return (g.colors && g.colors[t]) || '#334057';
     };
     var pick = function (g) { return isDarkActive() ? g.dark : g.color; };
 
