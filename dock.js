@@ -1,4 +1,4 @@
-/**
+**
  * =========================================================================
  * dock.js — GitHub + Vercel 獨立託管專用導覽列 (Dock v5)
  * 樣式：左下角發亮浮動圓形按鈕 + 展開長膠囊 + 圓胖雙色小臉圖示
@@ -301,7 +301,6 @@
       var t = getActiveTheme();
       return (g.colors && g.colors[t]) || '#334057';
     };
-    var pick = function (g) { return isDarkActive() ? g.dark : g.color; };
 
     function el(tag, cls) {
       var e = document.createElement(tag);
