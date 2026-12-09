@@ -12,16 +12,14 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Matthew學習">
     <meta name="theme-color" content="#334057">
-    <!-- 保持同步載入 gas-client.js，避免初始化連線時找不到 google.script.run -->
     <script src="/gas-client.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <!-- 閱讀障礙友善字型：英文 Lexend + Atkinson Hyperlegible（高辨識度字形），中文 Noto Sans TC（無襯線均勻筆畫） -->
-    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+
 <script>
-    // 頁面載入前先套用快取的主題色系，避免畫面閃爍
     try {
         const cachedTheme = JSON.parse(localStorage.getItem('matthewTheme_V38'));
         if (cachedTheme) {
@@ -1119,24 +1117,32 @@
         if (window.Dock && window.Dock.syncTheme) window.Dock.syncTheme();
     }
 
+    let lastSyncError = '';
+
     function setSyncStatus(s, detailText) {
         const dot = document.getElementById('syncDot');
         const txt = document.getElementById('syncText');
+        const btn = document.getElementById('syncStatusBtn');
+        if (s === 'success') lastSyncError = '';
         if (dot) dot.className = 'dot ' + (s === 'success' ? 'green' : s === 'error' ? 'red' : 'yellow');
         if (txt) {
             if (detailText) txt.textContent = detailText;
             else txt.textContent = s === 'success' ? '雲端已同步' : s === 'error' ? '連線錯誤 (點此重試)' : '雲端同步中...';
         }
+        if (btn) btn.title = lastSyncError ? ('上次錯誤：' + lastSyncError + '（點擊重試）') : '點擊重新與雲端同步';
     }
 
     function retryCloudSync() {
+        if (lastSyncError) {
+            showIndexToast('🔄 重試中（上次：' + lastSyncError.slice(0, 40) + '）');
+        } else {
+            showIndexToast('🔄 正在重新連線雲端...');
+        }
         if (pendingSnap || saving) {
-            flushSave();
-            showIndexToast('🔄 正在重新上傳資料...');
+            flushSave(1);
             return;
         }
         loadData({ preferServer: true, retryCount: 1 });
-        showIndexToast('🔄 正在重新連線雲端...');
     }
 
     let lastCloudRefreshAt = 0;
@@ -1163,6 +1169,7 @@
                 google.script.run
                     .withSuccessHandler((json) => { onDataLoaded(json, preferServer); resolve(); })
                     .withFailureHandler((err) => {
+                        lastSyncError = String((err && err.message) || err || '讀取失敗');
                         console.warn('getAppData failed:', err);
                         if (retryCount > 0) {
                             setTimeout(() => {
@@ -1262,6 +1269,8 @@
             const restoredData = json.settings && typeof json.settings === 'object' ? { ...json, ...json.settings } : { ...json };
             delete restoredData.settings;
             if (restoredData.learningDB?.length) LEARNING_DB = restoredData.learningDB;
+            // 移除唯讀題庫，避免後續 saveAppData 回傳過大資料導致連線錯誤
+            delete restoredData.learningDB;
             appData = { ...appData, ...restoredData };
             if (!preferServer && localBackup && Number(localBackup._clientUpdatedAt || 0) > Number(restoredData._clientUpdatedAt || 0)) {
                 appData = { ...appData, ...localBackup };
@@ -1315,6 +1324,8 @@
         setSyncStatus('loading');
         appData._clientUpdatedAt = Math.max(Date.now(), Number(appData._clientUpdatedAt || 0) + 1);
         const snapshot = JSON.parse(JSON.stringify(appData));
+        // 確保不將大型唯讀題庫回傳給試算表
+        delete snapshot.learningDB;
         try { localStorage.setItem('matthewAppData_V38', JSON.stringify(snapshot)); } catch (e) {}
         if (!(typeof google !== 'undefined' && google.script && google.script.run)) {
             setTimeout(() => setSyncStatus('success', '本機離線模式'), 250);
@@ -1324,9 +1335,10 @@
     }
 
     function isSaveOkResponse_(r) {
-        if (r === 'Success' || r === true) return true;
+        if (r === 'Success' || r === true || r === '' || r == null) return true;
         if (typeof r === 'string' && /success|ok/i.test(r)) return true;
         if (r && (r.success === true || r.ok === true || r.status === 'ok')) return true;
+        if (r && r.success === false) return false;
         return false;
     }
 
@@ -1339,6 +1351,7 @@
             if (pendingSnap) flushSave(1); else setSyncStatus(ok ? 'success' : 'error');
         };
         const handleFail = (err) => {
+            lastSyncError = String((err && (err.message || err.error)) || (typeof err === 'object' ? JSON.stringify(err) : err) || '儲存失敗');
             console.warn('saveAppData failed:', err);
             if (retryLeft > 0) {
                 setTimeout(() => {
@@ -2564,71 +2577,50 @@
     var style = document.createElement('style');
     style.id = 'dock-v5-style';
     style.textContent = [
+      /* 暖米靜謐（對應 晴空奶油手帳） */
       ':root, html[data-theme="cream_sky"] {',
       '  --dk-bg:   #F5F2EB;',
-      '  --dk-bar:  #EFE8DC;',
+      '  --dk-bar:  #EFE0CC;',
       '  --dk-ink:  #334057;',
-      '  --dk-mute: #68778F;',
-      '  --dk-line: #D4C6B4;',
+      '  --dk-mute: #4E6380;',
+      '  --dk-line: #D8C7B0;',
       '  --dk-blush:#E3ACB3;',
       '  --dock-bar: var(--dk-bar);',
-      '  --dock-fab-border: rgba(245, 242, 235, .9);',
-      '  --dock-glow-ring:  rgba(233, 221, 207, .85);',
-      '  --dock-glow-core:  color-mix(in srgb, var(--c, #5D87A1) 36%, transparent);',
-      '  --dock-glow-outer: rgba(241, 212, 157, .32);',
-      '  --dock-pulse-ring: color-mix(in srgb, var(--c, #5D87A1) 45%, #F1D49D);',
+      '  --dock-fab-border: #F5F2EB;',
+      '  --dock-glow-ring:  rgba(239, 224, 204, .92);',
+      '  --dock-glow-core:  color-mix(in srgb, var(--c, #334057) 42%, transparent);',
+      '  --dock-glow-outer: rgba(140, 61, 81, .22);',
+      '  --dock-pulse-ring: color-mix(in srgb, var(--c, #334057) 70%, #EFE0CC);',
       '  --dock-spring: cubic-bezier(.34, 1.45, .64, 1);',
       '  --dock-ease: cubic-bezier(.22, 1, .36, 1);',
       '}',
+      /* 莓果薰衣草（對應 森林小探險） */
       'html[data-theme="forest_adventure"] {',
-      '  --dk-bg:   #F4EBDD;',
-      '  --dk-bar:  #ECE2D1;',
-      '  --dk-ink:  #355F63;',
-      '  --dk-mute: #667C74;',
-      '  --dk-line: #C4BBA9;',
+      '  --dk-bg:   #F5F2EB;',
+      '  --dk-bar:  #F3DBDF;',
+      '  --dk-ink:  #51334F;',
+      '  --dk-mute: #796184;',
+      '  --dk-line: #DEC2C8;',
       '  --dk-blush:#E3ACB3;',
-      '  --dock-fab-border: rgba(244, 235, 221, .9);',
-      '  --dock-glow-ring:  rgba(231, 222, 207, .85);',
-      '  --dock-glow-core:  color-mix(in srgb, var(--c, #355F63) 34%, transparent);',
-      '  --dock-glow-outer: rgba(125, 144, 121, .28);',
-      '  --dock-pulse-ring: color-mix(in srgb, var(--c, #355F63) 45%, #7D9079);',
+      '  --dock-fab-border: #F5F2EB;',
+      '  --dock-glow-ring:  rgba(243, 219, 223, .92);',
+      '  --dock-glow-core:  color-mix(in srgb, var(--c, #51334F) 40%, transparent);',
+      '  --dock-glow-outer: rgba(156, 139, 84, .26);',
+      '  --dock-pulse-ring: color-mix(in srgb, var(--c, #51334F) 65%, #9C8B54);',
       '}',
+      /* 夜空星球（對應 星空夜讀） */
       'html[data-theme="starry_night"], html.dark {',
-      '  --dk-bg:   #263145;',
+      '  --dk-bg:   #212B2C;',
       '  --dk-bar:  #334057;',
-      '  --dk-ink:  #F5F2EB;',
-      '  --dk-mute: #B6C6D1;',
-      '  --dk-line: #4E6280;',
+      '  --dk-ink:  #F4EBDD;',
+      '  --dk-mute: #B9C8C1;',
+      '  --dk-line: #4E6380;',
       '  --dk-blush:#C9AAA8;',
-      '  --dock-fab-border: rgba(241, 212, 157, .72);',
-      '  --dock-glow-ring:  rgba(78, 98, 128, .65);',
-      '  --dock-glow-core:  rgba(241, 212, 157, .28);',
-      '  --dock-glow-outer: color-mix(in srgb, var(--c, #6891AA) 32%, transparent);',
-      '  --dock-pulse-ring: rgba(241, 212, 157, .52);',
-      '}',
-      'html[data-theme="forest_adventure"] {',
-      '  --dk-bg:   #F4EBDD;',
-      '  --dk-bar:  #ECE2D1;',
-      '  --dk-ink:  #355F63;',
-      '  --dk-mute: #667C74;',
-      '  --dk-line: #C4BBA9;',
-      '  --dk-blush:#E3ACB3;',
-      '  --dock-glow-ring:  rgba(255, 255, 255, .96);',
-      '  --dock-glow-core:  color-mix(in srgb, var(--c, #355F63) 64%, #F1D49D);',
-      '  --dock-glow-outer: rgba(241, 212, 157, .78);',
-      '  --dock-pulse-ring: color-mix(in srgb, var(--c, #355F63) 55%, #F1D49D);',
-      '}',
-      'html[data-theme="starry_night"], html.dark {',
-      '  --dk-bg:   #263145;',
-      '  --dk-bar:  #334057;',
-      '  --dk-ink:  #F5F2EB;',
-      '  --dk-mute: #B6C6D1;',
-      '  --dk-line: #4E6280;',
-      '  --dk-blush:#C9AAA8;',
-      '  --dock-glow-ring:  rgba(255, 248, 231, .92);',
-      '  --dock-glow-core:  rgba(241, 212, 157, .85);',
-      '  --dock-glow-outer: color-mix(in srgb, var(--c, #6891AA) 72%, #F1D49D);',
-      '  --dock-pulse-ring: #F1D49D;',
+      '  --dock-fab-border: #F1D49D;',
+      '  --dock-glow-ring:  rgba(33, 43, 44, .78);',
+      '  --dock-glow-core:  rgba(241, 212, 157, .42);',
+      '  --dock-glow-outer: color-mix(in srgb, var(--c, #7F998C) 42%, transparent);',
+      '  --dock-pulse-ring: rgba(241, 212, 157, .75);',
       '}',
       '@media print { .dock-root, .dock-scrim, .dock-toast { display: none !important; } }',
       'html body { padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important; }',
@@ -2648,61 +2640,38 @@
       '.dock-root.open {',
       '  width: 184px;',
       '  background: var(--dk-bar);',
-      '  box-shadow: 0 0 0 1.5px var(--dk-line), 0 12px 28px rgba(33,43,44,.22);',
+      '  box-shadow: 0 0 0 1.5px var(--dk-line), 0 12px 28px rgba(33,43,44,.28);',
       '}',
       '.dock-root.dock-hidden { transform: translateX(-160%); opacity: 0; }',
       '.dock-fab {',
       '  position: relative; display: flex; align-items: center; width: 100%; height: 56px; padding: 0;',
-      '  border: 2px solid var(--dock-fab-border); border-radius: 28px;',
-      '  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, .24) 0%, rgba(255, 255, 255, 0) 52%), linear-gradient(145deg, color-mix(in srgb, var(--c, #5D87A1) 86%, #ffffff), var(--c, #5D87A1));',
+      '  border: 2.5px solid var(--dock-fab-border); border-radius: 28px;',
+      '  background: linear-gradient(155deg, color-mix(in srgb, var(--c, #334057) 92%, #ffffff), color-mix(in srgb, var(--c, #334057) 88%, #000000));',
       '  color: #FFFFFF; font: inherit; cursor: pointer;',
-      '  box-shadow: inset 0 1px 2px rgba(255, 255, 255, .32), 0 0 0 2px var(--dock-glow-ring), 0 0 10px 1px var(--dock-glow-core), 0 0 18px 2px var(--dock-glow-outer), 0 6px 16px rgba(24, 32, 46, .28);',
+      '  box-shadow: 0 0 0 2px var(--dock-glow-ring), 0 0 12px 2px var(--dock-glow-core), 0 0 22px 4px var(--dock-glow-outer), 0 6px 16px rgba(20, 27, 38, .32);',
       '  transition: box-shadow .2s, transform .15s, border-color .2s;',
       '}',
       '.dock-root:not(.open) .dock-fab {',
-      '  animation: dock-fab-glow 3.6s ease-in-out infinite;',
+      '  animation: dock-fab-glow 3.2s ease-in-out infinite;',
       '}',
       '.dock-root:not(.open) .dock-fab::before {',
       '  content: "";',
       '  position: absolute;',
-      '  inset: -4px;',
+      '  inset: -5px;',
       '  border-radius: 999px;',
-      '  border: 1.5px solid var(--dock-pulse-ring);',
-      '  opacity: .55;',
+      '  border: 2px solid var(--dock-pulse-ring);',
+      '  opacity: .72;',
       '  pointer-events: none;',
-      '  animation: dock-halo-pulse 3.6s ease-out infinite;',
+      '  animation: dock-halo-pulse 3.2s ease-out infinite;',
       '}',
       '@keyframes dock-fab-glow {',
-      '  0%, 100% { box-shadow: inset 0 1px 2px rgba(255, 255, 255, .3), 0 0 0 2px var(--dock-glow-ring), 0 0 9px 1px var(--dock-glow-core), 0 0 16px 2px var(--dock-glow-outer), 0 6px 14px rgba(24, 32, 46, .26); }',
-      '  50% { box-shadow: inset 0 1px 3px rgba(255, 255, 255, .42), 0 0 0 2.5px var(--dock-glow-ring), 0 0 14px 2px var(--dock-glow-core), 0 0 24px 4px var(--dock-glow-outer), 0 6px 18px rgba(24, 32, 46, .3); }',
+      '  0%, 100% { box-shadow: 0 0 0 2px var(--dock-glow-ring), 0 0 10px 2px var(--dock-glow-core), 0 0 18px 3px var(--dock-glow-outer), 0 6px 14px rgba(20, 27, 38, .3); }',
+      '  50% { box-shadow: 0 0 0 2.5px var(--dock-glow-ring), 0 0 16px 3px var(--dock-glow-core), 0 0 28px 6px var(--dock-glow-outer), 0 6px 18px rgba(20, 27, 38, .34); }',
       '}',
       '@keyframes dock-halo-pulse {',
-      '  0% { transform: scale(.98); opacity: .55; }',
-      '  75% { transform: scale(1.16); opacity: 0; }',
-      '  100% { transform: scale(1.16); opacity: 0; }',
-      '}',
-      '.dock-root:not(.open) .dock-fab {',
-      '  animation: dock-fab-glow 2.6s ease-in-out infinite;',
-      '}',
-      '.dock-root:not(.open) .dock-fab::before {',
-      '  content: "";',
-      '  position: absolute;',
-      '  inset: -6px;',
-      '  border-radius: 999px;',
-      '  border: 2.5px solid var(--dock-pulse-ring);',
-      '  box-shadow: 0 0 14px var(--dock-glow-core);',
-      '  opacity: .85;',
-      '  pointer-events: none;',
-      '  animation: dock-halo-pulse 2.6s ease-out infinite;',
-      '}',
-      '@keyframes dock-fab-glow {',
-      '  0%, 100% { box-shadow: inset 0 1px 4px rgba(255, 255, 255, .65), 0 0 0 3px var(--dock-glow-ring), 0 0 16px 3px var(--dock-glow-core), 0 0 28px 7px var(--dock-glow-outer), 0 8px 20px rgba(0, 0, 0, .35); }',
-      '  50% { box-shadow: inset 0 1px 6px rgba(255, 255, 255, .85), 0 0 0 4px var(--dock-glow-ring), 0 0 24px 6px var(--dock-glow-core), 0 0 42px 12px var(--dock-glow-outer), 0 8px 24px rgba(0, 0, 0, .38); }',
-      '}',
-      '@keyframes dock-halo-pulse {',
-      '  0% { transform: scale(.96); opacity: .88; }',
-      '  75% { transform: scale(1.24); opacity: 0; }',
-      '  100% { transform: scale(1.24); opacity: 0; }',
+      '  0% { transform: scale(.98); opacity: .72; }',
+      '  75% { transform: scale(1.18); opacity: 0; }',
+      '  100% { transform: scale(1.18); opacity: 0; }',
       '}',
       '.dock-fab:active { transform: scale(.93); }',
       '.dock-root.open .dock-fab { border-color: rgba(255, 255, 255, .45); box-shadow: none; animation: none; }',
@@ -2794,7 +2763,8 @@
 
     var GROUPS = [
       {
-        id: 'mission', svg: SVG.mission, name: '任務', color: '#5D87A1', dark: '#6891AA',
+        id: 'mission', svg: SVG.mission, name: '任務',
+        colors: { cream_sky: '#334057', forest_adventure: '#51334F', starry_night: '#4E6380' },
         items: [
           { id: 'tasks',        icon: '🎯', name: '任務', tab: 'tasks' },
           { id: 'wallet',       icon: '🪙', name: '存摺', tab: 'wallet' },
@@ -2802,7 +2772,8 @@
         ]
       },
       {
-        id: 'study', svg: SVG.study, name: '學習', color: '#355F63', dark: '#7EC4A8',
+        id: 'study', svg: SVG.study, name: '學習',
+        colors: { cream_sky: '#4E6380', forest_adventure: '#9C8B54', starry_night: '#7F998C' },
         items: [
           { id: 'mandarin', icon: '⛩️', name: '國語',   page: 'mandarin' },
           { id: 'vocab',    icon: '🔤', name: '單字',   page: 'vocab' },
@@ -2810,7 +2781,8 @@
         ]
       },
       {
-        id: 'life', svg: SVG.life, name: '生活', color: '#C86D6D', dark: '#E58C96',
+        id: 'life', svg: SVG.life, name: '生活',
+        colors: { cream_sky: '#8C3D51', forest_adventure: '#8C3D51', starry_night: '#8C3D51' },
         items: [
           { id: 'calendar', icon: '🗓️', name: '行事曆', tab: 'calendar' },
           { id: 'schedule', icon: '🎒', name: '課表',   page: 'schedule' },
@@ -2818,7 +2790,8 @@
         ]
       },
       {
-        id: 'booker', svg: SVG.booker, name: '布可', color: '#B98532', dark: '#D9A755',
+        id: 'booker', svg: SVG.booker, name: '布可',
+        colors: { cream_sky: '#9C8B54', forest_adventure: '#796184', starry_night: '#B8893E' },
         direct: { id: 'booker', icon: '🪐', name: '布可星球', page: 'booker' }
       }
     ];
@@ -2830,8 +2803,14 @@
     var lastVisited = { mission: 'tasks', study: 'mandarin', life: 'calendar' };
     var expanded = null;
     var toastTimer = null;
+    var getActiveTheme = function () {
+      var dt = document.documentElement.getAttribute('data-theme');
+      if (dt === 'cream_sky' || dt === 'forest_adventure' || dt === 'starry_night') return dt;
+      return document.documentElement.classList.contains('dark') ? 'starry_night' : 'cream_sky';
+    };
     var pick = function (g) {
-      return document.documentElement.classList.contains('dark') ? g.dark : g.color;
+      var t = getActiveTheme();
+      return (g.colors && g.colors[t]) || '#334057';
     };
 
     function el(tag, cls) {
