@@ -1118,31 +1118,57 @@
     }
 
     let lastSyncError = '';
+    let lastSyncStage = '';
+
+    function formatSyncError_(err, fallback) {
+        if (!err) return fallback;
+        if (typeof err === 'string') return err;
+        if (err.message) return String(err.message);
+        if (err.error) return String(err.error);
+        try { return JSON.stringify(err); } catch (e) { return String(err); }
+    }
 
     function setSyncStatus(s, detailText) {
         const dot = document.getElementById('syncDot');
         const txt = document.getElementById('syncText');
         const btn = document.getElementById('syncStatusBtn');
-        if (s === 'success') lastSyncError = '';
+        if (s === 'success') { lastSyncError = ''; lastSyncStage = ''; }
         if (dot) dot.className = 'dot ' + (s === 'success' ? 'green' : s === 'error' ? 'red' : 'yellow');
         if (txt) {
             if (detailText) txt.textContent = detailText;
             else txt.textContent = s === 'success' ? '雲端已同步' : s === 'error' ? '連線錯誤 (點此重試)' : '雲端同步中...';
         }
-        if (btn) btn.title = lastSyncError ? ('上次錯誤：' + lastSyncError + '（點擊重試）') : '點擊重新與雲端同步';
+        if (btn) btn.title = lastSyncError ? ('上次錯誤 [' + lastSyncStage + ']：' + lastSyncError + '（點擊重試）') : '點擊重新與雲端同步';
     }
 
-    function retryCloudSync() {
-        if (lastSyncError) {
-            showIndexToast('🔄 重試中（上次：' + lastSyncError.slice(0, 40) + '）');
-        } else {
-            showIndexToast('🔄 正在重新連線雲端...');
-        }
-        if (pendingSnap || saving) {
-            flushSave(1);
+    async function retryCloudSync() {
+        showIndexToast('🔄 正在重新連線雲端...');
+        if (!(typeof google !== 'undefined' && google.script && google.script.run)) {
+            setSyncStatus('error', '找不到 gas-client.js');
+            await uiAlert('偵測不到 /gas-client.js 提供的 google.script.run 介面。\n請確認網站根目錄的 gas-client.js 是否正常載入。', '雲端連線診斷');
             return;
         }
-        loadData({ preferServer: true, retryCount: 1 });
+        let ok = false;
+        if (pendingSnap || saving) {
+            saving = false;
+            ok = await new Promise(resolve => {
+                pendingResolvers.push(resolve);
+                flushSave(0);
+            });
+        } else {
+            ok = await loadData({ preferServer: true, retryCount: 0 });
+        }
+        if (ok) {
+            showIndexToast('✅ 雲端重新連線成功！');
+        } else {
+            await uiAlert(
+                '重試後仍無法完成雲端同步。\n\n' +
+                '• 失敗階段：' + (lastSyncStage || '未知') + '\n' +
+                '• 錯誤訊息：' + (lastSyncError || '無回傳訊息') + '\n\n' +
+                '請將此畫面截圖提供，即可精準修復！',
+                '雲端連線診斷'
+            );
+        }
     }
 
     let lastCloudRefreshAt = 0;
@@ -1166,34 +1192,53 @@
         setSyncStatus('loading');
         return new Promise((resolve) => {
             if (typeof google !== 'undefined' && google.script && google.script.run) {
-                google.script.run
-                    .withSuccessHandler((json) => { onDataLoaded(json, preferServer); resolve(); })
-                    .withFailureHandler((err) => {
-                        lastSyncError = String((err && err.message) || err || '讀取失敗');
-                        console.warn('getAppData failed:', err);
-                        if (retryCount > 0) {
-                            setTimeout(() => {
-                                loadData({ preferServer, retryCount: retryCount - 1 }).then(resolve);
-                            }, 1500);
-                            return;
-                        }
-                        if (!preferServer) {
+                try {
+                    google.script.run
+                        .withSuccessHandler((json) => {
                             try {
-                                const local = localStorage.getItem('matthewAppData_V38');
-                                if (local) onDataLoaded(JSON.parse(local), false, true);
-                                else onDataLoaded(null, false, true);
-                            } catch (e) {}
-                        }
-                        setSyncStatus('error');
-                        resolve();
-                    })
-                    .getAppData();
+                                onDataLoaded(json, preferServer);
+                                resolve(true);
+                            } catch (renderErr) {
+                                lastSyncStage = 'onDataLoaded (前端渲染)';
+                                lastSyncError = formatSyncError_(renderErr, '資料解析失敗');
+                                console.error('onDataLoaded error:', renderErr);
+                                setSyncStatus('error');
+                                resolve(false);
+                            }
+                        })
+                        .withFailureHandler((err) => {
+                            lastSyncStage = 'getAppData (讀取雲端)';
+                            lastSyncError = formatSyncError_(err, '讀取失敗');
+                            console.warn('getAppData failed:', err);
+                            if (retryCount > 0) {
+                                setTimeout(() => {
+                                    loadData({ preferServer, retryCount: retryCount - 1 }).then(resolve);
+                                }, 1500);
+                                return;
+                            }
+                            if (!preferServer) {
+                                try {
+                                    const local = localStorage.getItem('matthewAppData_V38');
+                                    if (local) onDataLoaded(JSON.parse(local), false, true);
+                                    else onDataLoaded(null, false, true);
+                                } catch (e) {}
+                            }
+                            setSyncStatus('error');
+                            resolve(false);
+                        })
+                        .getAppData();
+                } catch (callErr) {
+                    lastSyncStage = 'getAppData (呼叫失敗)';
+                    lastSyncError = formatSyncError_(callErr, '無法呼叫 getAppData');
+                    setSyncStatus('error');
+                    resolve(false);
+                }
             } else {
                 const local = localStorage.getItem('matthewAppData_V38');
                 if (local) { try { onDataLoaded(JSON.parse(local)); } catch(e) { onDataLoaded(null); } }
                 else { onDataLoaded(null); }
                 setSyncStatus('success', '本機離線模式');
-                resolve();
+                resolve(true);
             }
         });
     }
@@ -1351,7 +1396,8 @@
             if (pendingSnap) flushSave(1); else setSyncStatus(ok ? 'success' : 'error');
         };
         const handleFail = (err) => {
-            lastSyncError = String((err && (err.message || err.error)) || (typeof err === 'object' ? JSON.stringify(err) : err) || '儲存失敗');
+            lastSyncStage = 'saveAppData (寫入雲端)';
+            lastSyncError = formatSyncError_(err, '儲存失敗');
             console.warn('saveAppData failed:', err);
             if (retryLeft > 0) {
                 setTimeout(() => {
@@ -1364,16 +1410,20 @@
             }
             done(false);
         };
-        google.script.run
-            .withSuccessHandler(r => {
-                if (isSaveOkResponse_(r)) done(true);
-                else handleFail(r);
-            })
-            .withFailureHandler(handleFail)
-            .saveAppData(snap);
+        try {
+            google.script.run
+                .withSuccessHandler(r => {
+                    if (isSaveOkResponse_(r)) done(true);
+                    else handleFail(r);
+                })
+                .withFailureHandler(handleFail)
+                .saveAppData(snap);
+        } catch (callErr) {
+            handleFail(callErr);
+        }
     }
 
-    function showDashboardTab(tab) {
+    function showDashboardTab(tab, button) {
         document.body.dataset.activeTab = tab;
         if (window.Dock && window.Dock.setActive) window.Dock.setActive(tab);
         window.scrollTo({ top: 0 });
@@ -1400,25 +1450,37 @@
             wishGroup.append(wishContainer, wishAdd);
         }
         const grid = document.createElement('main');
-        grid.id = 'dashboardGrid'; grid.className = 'dashboard-grid';
-        const left = document.createElement('section'); left.className = 'dashboard-column left-column'; left.id = 'section-calendar';
-        const center = document.createElement('section'); center.className = 'dashboard-column center-column'; center.id = 'section-tasks';
-        const right = document.createElement('section'); right.className = 'dashboard-column right-column'; right.id = 'section-wallet';
-        
+        grid.id = 'dashboardGrid';
+        grid.className = 'dashboard-grid';
+        const left = document.createElement('section');
+        left.className = 'dashboard-column left-column';
+        left.id = 'section-calendar';
+        const center = document.createElement('section');
+        center.className = 'dashboard-column center-column';
+        center.id = 'section-tasks';
+        const right = document.createElement('section');
+        right.className = 'dashboard-column right-column';
+        right.id = 'section-wallet';
+
         root.insertBefore(grid, calendar || certificates);
         grid.append(left, center, right);
-        
+
         [calendar, diary].forEach(el => el && left.appendChild(el));
         [learning, tasks, settingsDiv].forEach(el => el && center.appendChild(el));
         [certificates, achievements, wishGroup, wallet].forEach(el => el && right.appendChild(el));
-        
-        [[calendar,'calendar'],[diary,'diary'],[learning,'tasks'],[tasks,'tasks'],[settingsDiv,'tasks'],[certificates,'achievements'],[achievements,'achievements'],[wishGroup,'wallet'],[wallet,'wallet']].forEach(([el,tab]) => {
+
+        [
+            [calendar, 'calendar'], [diary, 'diary'], [learning, 'tasks'],
+            [tasks, 'tasks'], [settingsDiv, 'tasks'], [certificates, 'achievements'],
+            [achievements, 'achievements'], [wishGroup, 'wallet'], [wallet, 'wallet']
+        ].forEach(([el, tab]) => {
             if (el) el.dataset.tabPanel = tab;
         });
-        
+
         if (wishGroup) wishGroup.id = 'wishlistPanel';
+
         showDashboardTab('tasks');
-        
+
         const urlParams = new URLSearchParams(window.location.search);
         const targetTab = urlParams.get('tab');
         if (targetTab && ['tasks', 'calendar', 'wallet', 'achievements', 'diary'].includes(targetTab)) {
@@ -1954,6 +2016,7 @@
     }
 
     function toggleTask(i) {
+        if (!Array.isArray(appData.daily[todayStr].tasks)) appData.daily[todayStr].tasks = [];
         while (appData.daily[todayStr].tasks.length <= i) appData.daily[todayStr].tasks.push(false);
         appData.daily[todayStr].tasks[i] = !appData.daily[todayStr].tasks[i];
         appData.achievements.xp = Math.max(0, (appData.achievements.xp || 0) + (appData.daily[todayStr].tasks[i] ? 25 : -25));
@@ -1961,6 +2024,7 @@
     }
 
     function updateTaskNote(i, el) {
+        if (!Array.isArray(appData.daily[todayStr].taskNotes)) appData.daily[todayStr].taskNotes = [];
         while (appData.daily[todayStr].taskNotes.length <= i) appData.daily[todayStr].taskNotes.push('');
         appData.daily[todayStr].taskNotes[i] = el.value;
         saveData();
