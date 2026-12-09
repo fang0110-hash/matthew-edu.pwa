@@ -283,7 +283,8 @@
         <div style="display: flex; align-items: center; gap: 14px;">
             <div class="avatar-wrap btn-bounce" onclick="openImageEditor()" title="點擊更換個人頭像或自訂背景圖片" style="cursor: pointer;">
                 <div class="avatar-img-box">
-                    <img id="imgTrainer" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/149.png" alt="Trainer Avatar">
+                    <span id="imgTrainerFallback" style="font-size: 1.9rem; line-height: 1;">🌟</span>
+                    <img id="imgTrainer" src="" alt="Trainer Avatar" style="display: none;">
                 </div>
             </div>
 
@@ -867,7 +868,7 @@
     };
 
     const DEFAULT_IMAGES = {
-        trainer: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/149.png',
+        trainer: '',
         idiom: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/383.png',
         english: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/382.png',
         task: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/384.png',
@@ -2677,8 +2678,21 @@
 
     /* Images & Background */
     function renderImages() {
+        const trainerImg = document.getElementById('imgTrainer');
+        const trainerFallback = document.getElementById('imgTrainerFallback');
+        const trainerSrc = customImages.trainer || '';
+        if (trainerImg) {
+            if (trainerSrc) {
+                trainerImg.src = trainerSrc;
+                trainerImg.style.display = 'block';
+                if (trainerFallback) trainerFallback.style.display = 'none';
+            } else {
+                trainerImg.removeAttribute('src');
+                trainerImg.style.display = 'none';
+                if (trainerFallback) trainerFallback.style.display = 'inline';
+            }
+        }
         const mapping = {
-            'trainer': 'imgTrainer',
             'idiom': 'imgIdiom',
             'english': 'imgEnglish',
             'task': 'imgTask',
@@ -2703,7 +2717,10 @@
             { key: 'checkin', name: '連勝點數圖示 (預設: 星星/自訂)' }
         ];
         items.forEach(item => {
-            const imgSrc = customImages[item.key] || DEFAULT_IMAGES[item.key];
+            const imgSrc = customImages[item.key] || DEFAULT_IMAGES[item.key] || '';
+            const previewHtml = imgSrc
+                ? `<img id="prev_${item.key}" class="icon-upload-img" src="${esc(imgSrc)}" alt="${item.name}預覽" style="width: 50px; height: 50px; object-fit: contain; background: #fff; border-radius: 50%; border: 2px solid var(--card-sub-border);">`
+                : `<div id="prev_${item.key}" class="icon-upload-img" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; background: var(--card-sub); border-radius: 50%; border: 2px solid var(--card-sub-border);">🌟</div>`;
             list.innerHTML += `
             <div class="icon-upload-row" style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.05); padding: 10px; border-radius: 10px; margin-bottom: 10px;">
                 <div style="flex:1; min-width:0;">
@@ -2713,7 +2730,7 @@
                            <button type="button" onclick="saveImageUrl('${item.key}')" class="btn-bounce" style="padding:5px 10px; background:#6366F1; color:#fff; border-radius:8px; font-weight:800; font-size:.75rem;">套用頭像網址</button>`
                         : `<input type="file" accept="image/*" onchange="handleImgUpload(event, '${item.key}')" style="font-size:0.7rem; width:170px;">`}
                 </div>
-                <img id="prev_${item.key}" class="icon-upload-img" src="${imgSrc}" alt="${item.name}預覽" style="width: 50px; height: 50px; object-fit: contain; background: #fff; border-radius: 50%; border: 2px solid var(--card-sub-border);">
+                ${previewHtml}
             </div>`;
         });
         const trainerUrlInput = document.getElementById('imageUrl_trainer');
