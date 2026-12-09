@@ -147,6 +147,21 @@
         transition: background 0.3s ease, color 0.3s ease;
     }
     input, textarea, select { user-select: text; font-family: inherit; letter-spacing: 0.04em; line-height: 1.6; }
+
+    .btn-bounce { transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, filter 0.15s ease; cursor: pointer; border: none; outline: none; }
+    .btn-bounce:hover { transform: translateY(-2px); }
+    .btn-bounce:active { transform: translateY(2px) scale(0.97); }
+
+    .container { width: 100%; max-width: 1540px; margin: 0 auto; padding: 0 20px; position: relative; }
+    .glass-panel { background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 24px; padding: 20px; margin-bottom: 20px; box-shadow: var(--panel-shadow); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); transition: all 0.3s ease; }
+
+    .header-top { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--card-sub-border); font-size: 0.75rem; font-weight: 700; }
+    .header-main { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+    .avatar-wrap { width: 72px; height: 72px; border-radius: 22px; padding: 3px; background: var(--avatar-grad); box-shadow: 0 4px 15px rgba(51, 64, 87, 0.25); flex-shrink: 0; }
+    .avatar-img-box { width: 100%; height: 100%; border-radius: 19px; background: var(--card-sub); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .avatar-img-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
     .greeting-name { font-size: 1.45rem; font-weight: 900; color: var(--text-title); }
     .datetime-badge { font-size: 0.85rem; font-weight: 700; color: var(--accent-primary); margin: 3px 0; font-family: var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
     .wish-text { font-size: 0.8rem; font-weight: 700; color: var(--accent-rose); display: flex; align-items: center; gap: 6px; }
@@ -269,12 +284,6 @@
     .upcoming-view-btn { border: 1px solid var(--card-sub-border); border-radius: 8px; padding: 4px 7px; background: var(--card-sub); color: var(--text-muted); font-size: .65rem; font-weight: 800; cursor: pointer; }
     .upcoming-view-btn.active { background: var(--accent-primary); border-color: var(--accent-primary); color: var(--on-primary); }
 
-    /* Bionic Reading 仿生閱讀樣式 */
-    .bionic-en { font-family: 'Lexend', var(--font-main); letter-spacing: 0.02em; }
-    .bionic-en.bionic-active { font-weight: 400 !important; }
-    .bionic-b { font-weight: 800; opacity: 1; }
-    .bionic-r { font-weight: 400; opacity: 0.68; }
-    .idx-toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%) translateY(-12px); z-index: 12000; padding: 9px 18px; border-radius: 999px; background: rgba(51, 64, 87, 0.96); color: #F5F2EB; font-size: 0.82rem; font-weight: 800; border: 1px solid rgba(241, 212, 157, 0.55); box-shadow: 0 10px 26px rgba(0,0,0,0.35); opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; white-space: nowrap; }
     /* Bionic Reading 仿生閱讀樣式（搭配 Lexend + Atkinson Hyperlegible 提升英文辨識度） */
     .bionic-en { font-family: var(--font-en); letter-spacing: 0.04em; word-spacing: 0.14em; line-height: 1.75; }
     .bionic-en.bionic-active { font-weight: 400 !important; }
