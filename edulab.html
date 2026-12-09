@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-TW" class="dark">
+<html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -11,11 +11,125 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Matthew學習">
-  <meta name="theme-color" content="#0f1322">
+  <meta name="theme-color" content="#F5F2EB">
   <script src="/gas-client.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
+    /* ================= 四大模式專屬色系變數 ================= */
+    /* 1. 教具庫：晴空探險 (#F5F2EB, #E7DECF, #334057, #6B91AA, #F1D49D) */
+    :root,
+    body[data-mode="unit"] {
+      --ed-bg: #F5F2EB;
+      --ed-panel: #FAF8F3;
+      --ed-surface: #E7DECF;
+      --ed-surface-hover: #DFD4C2;
+      --ed-surface-2: #FFFFFF;
+      --ed-border: rgba(51, 64, 87, 0.13);
+      --ed-ink: #334057;
+      --ed-muted: #5F6F87;
+      --ed-primary: #6B91AA;
+      --ed-primary-hover: #587D96;
+      --ed-on-primary: #FFFFFF;
+      --ed-accent: #F1D49D;
+      --ed-on-accent: #334057;
+      --ed-stripe-1: #6B91AA;
+      --ed-stripe-2: #F1D49D;
+      --ed-tab-shadow: rgba(51, 64, 87, 0.16);
+      --ed-tab-active-shadow: #4F728A;
+      --ed-highlight-bg: rgba(241, 212, 157, 0.6);
+      --ed-badge-bg: rgba(107, 145, 170, 0.16);
+      --ed-badge-ink: #334057;
+      --ed-danger: #C95B67;
+      --ed-success: #4E8B6E;
+      --ed-header-bg: rgba(245, 242, 235, 0.94);
+      --ed-modal-bg: #FAF8F3;
+    }
+
+    /* 2. 計畫：森林小隊 (#F4EBDD, #EEE2B6, #212B2C, #7A947D, #6B91AA) */
+    body[data-mode="plan"] {
+      --ed-bg: #F4EBDD;
+      --ed-panel: #FAF5EA;
+      --ed-surface: #EEE2B6;
+      --ed-surface-hover: #E6D7A3;
+      --ed-surface-2: #FFFDF7;
+      --ed-border: rgba(33, 43, 44, 0.13);
+      --ed-ink: #212B2C;
+      --ed-muted: #546662;
+      --ed-primary: #7A947D;
+      --ed-primary-hover: #657F68;
+      --ed-on-primary: #FFFFFF;
+      --ed-accent: #6B91AA;
+      --ed-on-accent: #FFFFFF;
+      --ed-stripe-1: #7A947D;
+      --ed-stripe-2: #6B91AA;
+      --ed-tab-shadow: rgba(33, 43, 44, 0.16);
+      --ed-tab-active-shadow: #5B735E;
+      --ed-highlight-bg: rgba(107, 145, 170, 0.28);
+      --ed-badge-bg: rgba(122, 148, 125, 0.2);
+      --ed-badge-ink: #212B2C;
+      --ed-danger: #C55C5C;
+      --ed-success: #557C5A;
+      --ed-header-bg: rgba(244, 235, 221, 0.94);
+      --ed-modal-bg: #FAF5EA;
+    }
+
+    /* 3. 筆記：星空夜讀 (#483A50, #796184, #F5F2EB, #C5C3DF, #F1D49D) */
+    body[data-mode="notes"] {
+      --ed-bg: #483A50;
+      --ed-panel: #3D3044;
+      --ed-surface: #796184;
+      --ed-surface-hover: #866D92;
+      --ed-surface-2: #33273A;
+      --ed-border: rgba(245, 242, 235, 0.16);
+      --ed-ink: #F5F2EB;
+      --ed-muted: #D8CFE0;
+      --ed-primary: #F1D49D;
+      --ed-primary-hover: #E6C382;
+      --ed-on-primary: #33273A;
+      --ed-accent: #C5C3DF;
+      --ed-on-accent: #33273A;
+      --ed-stripe-1: #F1D49D;
+      --ed-stripe-2: #C5C3DF;
+      --ed-tab-shadow: rgba(20, 14, 24, 0.45);
+      --ed-tab-active-shadow: #C6A25F;
+      --ed-highlight-bg: rgba(197, 195, 223, 0.3);
+      --ed-badge-bg: rgba(245, 242, 235, 0.16);
+      --ed-badge-ink: #F5F2EB;
+      --ed-danger: #E98B98;
+      --ed-success: #8FD4B6;
+      --ed-header-bg: rgba(72, 58, 80, 0.94);
+      --ed-modal-bg: #3D3044;
+    }
+
+    /* 4. 分析：霧紫金青 (#876D9F, #9C8B54, #4F6665, #F5F2EB, #212B2C) */
+    body[data-mode="analysis"] {
+      --ed-bg: #F5F2EB;
+      --ed-panel: #FCFBF7;
+      --ed-surface: #EAE5DC;
+      --ed-surface-hover: #DFD8CC;
+      --ed-surface-2: #FFFFFF;
+      --ed-border: rgba(33, 43, 44, 0.14);
+      --ed-ink: #212B2C;
+      --ed-muted: #4F6665;
+      --ed-primary: #876D9F;
+      --ed-primary-hover: #735B8A;
+      --ed-on-primary: #F5F2EB;
+      --ed-accent: #9C8B54;
+      --ed-on-accent: #FFFFFF;
+      --ed-stripe-1: #876D9F;
+      --ed-stripe-2: #9C8B54;
+      --ed-tab-shadow: rgba(33, 43, 44, 0.16);
+      --ed-tab-active-shadow: #674F7D;
+      --ed-highlight-bg: rgba(156, 139, 84, 0.25);
+      --ed-badge-bg: rgba(79, 102, 101, 0.16);
+      --ed-badge-ink: #212B2C;
+      --ed-danger: #B85A67;
+      --ed-success: #4F6665;
+      --ed-header-bg: rgba(245, 242, 235, 0.94);
+      --ed-modal-bg: #FCFBF7;
+    }
+
     /* 全域防止橫向溢位，確保手機瀏覽不左右滑動 */
     html, body {
       max-width: 100%;
@@ -26,24 +140,181 @@
     }
     body {
       font-family: 'Lexend', 'Atkinson Hyperlegible', 'Noto Sans TC', system-ui, sans-serif;
-      background-color: #0f1322;
-      background-attachment: fixed;
-      color: #e2e8f0;
+      background-color: var(--ed-bg);
+      color: var(--ed-ink);
       padding-bottom: 96px !important;
+      transition: background-color 0.28s ease, color 0.28s ease;
     }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 3px; }
-    .glass-panel { background: #151a2d; border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2); }
+    ::-webkit-scrollbar-thumb { background: var(--ed-border); border-radius: 999px; }
+
+    /* 主面板與表頭 */
+    .edu-header {
+      background: var(--ed-header-bg);
+      border-bottom: 1px solid var(--ed-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: background-color 0.28s ease, border-color 0.28s ease;
+    }
+    .brand-icon {
+      background: var(--ed-primary);
+      color: var(--ed-on-primary);
+      box-shadow: 0 4px 12px var(--ed-tab-shadow);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .glass-panel {
+      background: var(--ed-panel);
+      border: 1px solid var(--ed-border);
+      box-shadow: 0 8px 24px rgba(33, 43, 44, 0.06);
+      transition: background-color 0.28s ease, border-color 0.28s ease;
+    }
+    .panel-bar {
+      background: var(--ed-panel);
+      border-bottom: 1px solid var(--ed-border);
+    }
 
     /* 隱藏與顯示控制 */
     .view-section, .right-content-view { display: none; }
     .active-view { display: flex; flex-direction: column; width: 100%; height: 100%; min-width: 0; }
     .active-block { display: block; }
 
-    .mode-btn { background: transparent; color: #94a3b8; border: 1px solid transparent; transition: all 0.2s; }
-    .mode-btn:hover { background: rgba(255,255,255,0.05); color: #fff; }
-    .mode-btn.active-mode { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: white; border-color: #818cf8; box-shadow: 0 2px 10px rgba(99, 102, 241, 0.3); }
+    /* 四大模式立體圓角膠囊按鈕（呼應範例圖排版） */
+    .mode-btn {
+      background: var(--ed-surface);
+      color: var(--ed-ink);
+      border: 1px solid var(--ed-border);
+      border-radius: 14px;
+      box-shadow: 0 3px 0 var(--ed-tab-shadow);
+      transition: transform 0.15s ease, background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .mode-btn:hover { background: var(--ed-surface-hover); }
+    .mode-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ed-tab-shadow); }
+    .mode-btn.active-mode {
+      background: var(--ed-primary);
+      color: var(--ed-on-primary);
+      border-color: transparent;
+      box-shadow: 0 3px 0 var(--ed-tab-active-shadow);
+    }
+    .mode-btn svg { width: 17px; height: 17px; flex-shrink: 0; }
+    .mode-badge {
+      background: var(--ed-accent);
+      color: var(--ed-on-accent);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      line-height: 1.3;
+    }
+
+    /* 科目圓潤膠囊按鈕 */
+    .sub-tab {
+      background: var(--ed-surface);
+      color: var(--ed-ink);
+      border: 1px solid transparent;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+    }
+    .sub-tab:hover { background: var(--ed-surface-hover); }
+    .sub-tab.active-sub {
+      background: var(--ed-primary);
+      color: var(--ed-on-primary);
+      box-shadow: 0 2px 8px var(--ed-tab-shadow);
+    }
+
+    /* 通用主題按鈕與輸入框 */
+    .ed-btn-primary {
+      background: var(--ed-primary);
+      color: var(--ed-on-primary);
+      box-shadow: 0 2px 0 var(--ed-tab-active-shadow);
+      transition: filter 0.15s ease, transform 0.15s ease;
+    }
+    .ed-btn-primary:hover { filter: brightness(0.95); }
+    .ed-btn-primary:active { transform: translateY(1px); }
+
+    .ed-btn-soft {
+      background: var(--ed-surface);
+      color: var(--ed-ink);
+      border: 1px solid var(--ed-border);
+      transition: background-color 0.15s ease;
+    }
+    .ed-btn-soft:hover { background: var(--ed-surface-hover); }
+
+    .ed-btn-accent {
+      background: var(--ed-accent);
+      color: var(--ed-on-accent);
+      font-weight: 700;
+      transition: filter 0.15s ease;
+    }
+    .ed-btn-accent:hover { filter: brightness(0.95); }
+
+    .ed-btn-danger {
+      background: var(--ed-danger);
+      color: #FFFFFF;
+    }
+
+    .ed-input {
+      background: var(--ed-surface-2);
+      color: var(--ed-ink);
+      border: 1.5px solid var(--ed-border);
+      transition: border-color 0.2s ease;
+    }
+    .ed-input:focus { border-color: var(--ed-primary); outline: none; }
+    .ed-input::placeholder { color: var(--ed-muted); opacity: 0.75; }
+
+    /* 清單卡片樣式（左側彩色飾條 + 圓角柔色卡片，完全貼合參考圖） */
+    .edu-card {
+      position: relative;
+      background: var(--ed-surface);
+      color: var(--ed-ink);
+      border: 1px solid var(--ed-border);
+      border-radius: 20px;
+      padding: 14px 16px 14px 20px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+    .edu-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+      background: var(--ed-stripe-1);
+    }
+    .edu-card.alt-stripe::before {
+      background: var(--ed-stripe-2);
+    }
+    .edu-card:hover {
+      background: var(--ed-surface-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(33, 43, 44, 0.08);
+    }
+    .edu-card.is-selected {
+      box-shadow: 0 0 0 2px var(--ed-primary);
+    }
+    .grade-pill {
+      background: var(--ed-accent);
+      color: var(--ed-on-accent);
+      border-radius: 999px;
+      padding: 3px 11px;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+    }
+    .type-text {
+      color: var(--ed-muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .ed-divider { border-color: var(--ed-border); }
+    .ed-muted { color: var(--ed-muted); }
+    .ed-ink { color: var(--ed-ink); }
+    .ed-surface { background: var(--ed-surface); }
+    .ed-surface-2 { background: var(--ed-surface-2); }
+    .ed-panel-bg { background: var(--ed-panel); }
 
     /* 手機與平板響應式佈局修正：避免固定最小寬度造成橫向捲軸 */
     @media (max-width: 1023px) {
@@ -55,7 +326,7 @@
         width: 100% !important;
         max-width: 100% !important;
         min-width: 0 !important;
-        border-radius: 1rem !important;
+        border-radius: 1.25rem !important;
       }
       #previewPanel {
         min-height: calc(100dvh - 170px);
@@ -66,7 +337,7 @@
       }
     }
 
-    /* 單欄網格模式佈局（使用 min() 避免窄螢幕撐開） */
+    /* 單欄網格模式佈局 */
     .grid-view-layout { flex-direction: column !important; height: auto !important; min-height: 500px; }
     .grid-view-layout #listPanel { width: 100% !important; max-width: 100% !important; overflow: visible !important; }
     .grid-view-layout #cardsGrid { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px; flex-direction: unset; overflow: visible !important; }
@@ -78,7 +349,7 @@
     .drawing-mode #drawCanvas, .unit-drawing-mode #unitDrawCanvas { pointer-events: auto; cursor: crosshair; }
     .drawing-mode .no-select, .unit-drawing-mode .rich-content { user-select: none; -webkit-user-select: none; }
     .unit-drawing-mode .rich-content img { pointer-events: none; user-select: none; -webkit-user-drag: none; }
-    [contenteditable="true"]:empty:before { content: attr(placeholder); color: #64748b; cursor: text; }
+    [contenteditable="true"]:empty:before { content: attr(placeholder); color: var(--ed-muted); opacity: 0.7; cursor: text; }
 
     /* 教具重點整理內容樣式（強制長字詞與元素不超寬） */
     .rich-content, #viewNoteContent {
@@ -86,6 +357,7 @@
       word-break: break-word;
       overflow-wrap: anywhere;
       max-width: 100%;
+      color: var(--ed-ink);
       user-select: text;
       -webkit-user-select: text;
     }
@@ -95,184 +367,196 @@
     .rich-content ul { list-style-type: disc; padding-left: 1.4rem; margin: 0.5rem 0; }
     .rich-content ol { list-style-type: decimal; padding-left: 1.4rem; margin: 0.5rem 0; }
     .rich-content li { margin-bottom: 0.25rem; }
-    .rich-content hr { border: none; border-top: 1px solid #334155; margin: 1rem 0; }
-    .rich-content blockquote { border-left: 3px solid #818cf8; padding-left: 0.85rem; color: #cbd5e1; margin: 0.5rem 0; background: rgba(99, 102, 241, 0.08); padding-top: 0.25rem; padding-bottom: 0.25rem; border-radius: 0 0.5rem 0.5rem 0; }
-    .rich-content img { display: block; max-width: 100%; max-height: 520px; width: auto; height: auto; margin: 0.75rem auto; border-radius: 0.75rem; border: 1px solid rgba(148, 163, 184, 0.25); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); background: rgba(0, 0, 0, 0.2); object-fit: contain; }
+    .rich-content hr { border: none; border-top: 1px solid var(--ed-border); margin: 1rem 0; }
+    .rich-content blockquote { border-left: 4px solid var(--ed-primary); padding: 0.4rem 0.9rem; color: var(--ed-ink); margin: 0.6rem 0; background: var(--ed-highlight-bg); border-radius: 0 0.75rem 0.75rem 0; }
+    .rich-content img { display: block; max-width: 100%; max-height: 520px; width: auto; height: auto; margin: 0.75rem auto; border-radius: 0.85rem; border: 1px solid var(--ed-border); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14); object-fit: contain; }
     #inputRichText img { max-height: 240px; }
 
     /* 預覽面板滿版全螢幕模式 */
     .panel-fullscreen { position: fixed !important; inset: 0 !important; z-index: 9999 !important; width: 100vw !important; height: 100dvh !important; border-radius: 0 !important; max-width: none !important; }
 
     /* 嵌入分頁按鈕 */
-    .embed-tab { background: transparent; color: #94a3b8; transition: all 0.2s; }
-    .embed-tab.active-embed-tab { background: #4f46e5; color: #ffffff; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35); }
+    .embed-tab { background: transparent; color: var(--ed-muted); transition: all 0.2s; }
+    .embed-tab.active-embed-tab { background: var(--ed-primary); color: var(--ed-on-primary); box-shadow: 0 2px 8px var(--ed-tab-shadow); }
 
     /* 輕量通知條（取代原生 alert） */
     .edu-toast {
       position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-16px);
       z-index: 12000; padding: 10px 18px; border-radius: 999px;
-      background: rgba(15, 23, 42, 0.96); border: 1px solid rgba(129, 140, 248, 0.5);
-      color: #f8fafc; font-size: 13px; font-weight: 700; box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+      background: var(--ed-ink); border: 1px solid var(--ed-border);
+      color: var(--ed-bg); font-size: 13px; font-weight: 700; box-shadow: 0 10px 28px rgba(0,0,0,0.28);
       opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
       max-width: min(92vw, 440px); text-align: center;
     }
     .edu-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-    .edu-toast.warn { border-color: rgba(251, 113, 133, 0.65); color: #fecdd3; }
+    .edu-toast.warn { background: var(--ed-danger); color: #FFFFFF; }
   </style>
 </head>
-<body class="antialiased select-none relative" data-dock-page="edulab">
+<body class="antialiased select-none relative" data-dock-page="edulab" data-mode="unit">
 
   <!-- 輕量提示條 -->
   <div id="eduToast" class="edu-toast" role="status" aria-live="polite"></div>
 
   <!-- 內建確認視窗（取代原生 confirm） -->
-  <div id="eduConfirmModal" class="fixed inset-0 z-[11000] bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-[#12192b] border border-slate-700 rounded-2xl max-w-sm w-full p-5 text-slate-200 shadow-2xl">
-      <h3 id="eduConfirmTitle" class="font-bold text-white text-base mb-2">確認操作</h3>
-      <p id="eduConfirmMessage" class="text-sm text-slate-300 leading-relaxed mb-5"></p>
+  <div id="eduConfirmModal" class="fixed inset-0 z-[11000] bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="rounded-2xl max-w-sm w-full p-5 shadow-2xl" style="background: var(--ed-modal-bg); border: 1px solid var(--ed-border); color: var(--ed-ink);">
+      <h3 id="eduConfirmTitle" class="font-bold text-base mb-2 ed-ink">確認操作</h3>
+      <p id="eduConfirmMessage" class="text-sm leading-relaxed mb-5 ed-muted"></p>
       <div class="flex justify-end gap-2">
-        <button type="button" onclick="window.closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">取消</button>
-        <button type="button" id="eduConfirmOkBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow">確定刪除</button>
+        <button type="button" onclick="window.closeConfirmModal()" class="ed-btn-soft px-4 py-2 rounded-xl text-xs font-bold">取消</button>
+        <button type="button" id="eduConfirmOkBtn" class="ed-btn-danger px-4 py-2 rounded-xl text-xs font-bold shadow">確定刪除</button>
       </div>
     </div>
   </div>
 
-  <!-- 頂部導覽列：手機版採 4 欄等寬按鈕，不需左右滑動 -->
-  <header class="sticky top-0 z-30 bg-[#0f1322]/95 backdrop-blur border-b border-slate-800 px-3 sm:px-6 py-2.5 sm:py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4 w-full">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-500 text-white flex items-center justify-center font-bold text-lg sm:text-xl shadow-lg shrink-0">🎒</div>
-      <div class="min-w-0">
-        <h1 class="text-base sm:text-lg font-bold text-white tracking-tight flex items-center gap-2 truncate">
-          <span>EduLab 自學庫</span>
-          <span class="text-[11px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full hidden sm:inline-block">進階螢光筆版</span>
-        </h1>
+  <!-- 頂部導覽列：品牌標誌＋模式副標＋四個圓角立體膠囊按鈕（手機不需左右滑動） -->
+  <header class="edu-header sticky top-0 z-30 px-3.5 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 w-full">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="brand-icon w-10 h-10 rounded-2xl flex items-center justify-center shrink-0" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5">
+          <path d="M5 10a7 7 0 0 1 14 0v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8Z"/>
+          <path d="M9 6V5a3 3 0 0 1 6 0v1"/>
+          <rect x="9" y="13" width="6" height="4" rx="1"/>
+        </svg>
+      </div>
+      <div class="min-w-0 leading-tight">
+        <h1 class="text-base sm:text-lg font-bold tracking-tight truncate ed-ink">EduLab 自學庫</h1>
+        <p id="modeSubtitle" class="text-xs font-semibold ed-muted mt-0.5">晴空探險</p>
       </div>
     </div>
 
-    <div class="grid grid-cols-4 sm:flex items-center gap-1 sm:gap-2 bg-[#1a1f35] p-1 sm:p-1.5 rounded-xl border border-slate-700/50 w-full sm:w-auto">
-      <button onclick="window.switchMode('unit')" id="btn-mode-unit" class="mode-btn active-mode px-1 sm:px-4 py-2 rounded-lg font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 min-w-0">
-        <span>🎒</span><span class="truncate">教具庫</span>
+    <div class="grid grid-cols-4 sm:flex items-center gap-2 w-full sm:w-auto">
+      <button onclick="window.switchMode('unit')" id="btn-mode-unit" class="mode-btn active-mode px-2 sm:px-4 py-2.5 font-bold text-xs flex items-center justify-center gap-1.5 min-w-0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 10a7 7 0 0 1 14 0v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8Z"/><path d="M9 6V5a3 3 0 0 1 6 0v1"/><rect x="9" y="13" width="6" height="4" rx="1"/>
+        </svg>
+        <span class="truncate">教具庫</span>
       </button>
-      <button onclick="window.switchMode('plan')" id="btn-mode-plan" class="mode-btn px-1 sm:px-4 py-2 rounded-lg font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 min-w-0">
-        <span>📅</span><span class="truncate">計畫</span><span class="bg-amber-500 text-slate-900 px-1 py-0.2 rounded text-[10px] leading-tight shrink-0" id="planCountBadge">0</span>
+      <button onclick="window.switchMode('plan')" id="btn-mode-plan" class="mode-btn px-2 sm:px-4 py-2.5 font-bold text-xs flex items-center justify-center gap-1.5 min-w-0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>
+        </svg>
+        <span class="truncate">計畫</span>
+        <span class="mode-badge shrink-0" id="planCountBadge">0</span>
       </button>
-      <button onclick="window.switchMode('notes')" id="btn-mode-notes" class="mode-btn px-1 sm:px-4 py-2 rounded-lg font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 min-w-0">
-        <span>🔖</span><span class="truncate">筆記</span>
+      <button onclick="window.switchMode('notes')" id="btn-mode-notes" class="mode-btn px-2 sm:px-4 py-2.5 font-bold text-xs flex items-center justify-center gap-1.5 min-w-0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 4h12a1 1 0 0 1 1 1v16l-7-4-7 4V5a1 1 0 0 1 1-1Z"/>
+        </svg>
+        <span class="truncate">筆記</span>
       </button>
-      <button onclick="window.switchMode('analysis')" id="btn-mode-analysis" class="mode-btn px-1 sm:px-4 py-2 rounded-lg font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 min-w-0">
-        <span>🎯</span><span class="truncate">分析</span>
+      <button onclick="window.switchMode('analysis')" id="btn-mode-analysis" class="mode-btn px-2 sm:px-4 py-2.5 font-bold text-xs flex items-center justify-center gap-1.5 min-w-0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>
+        </svg>
+        <span class="truncate">分析</span>
       </button>
     </div>
   </header>
 
-  <main class="max-w-[1440px] w-full mx-auto p-3 sm:p-6 space-y-3 sm:space-y-4">
+  <main class="max-w-[1440px] w-full mx-auto p-3.5 sm:p-6 space-y-3.5 sm:space-y-4">
 
-    <!-- 篩選列：手機版分兩排（年級+排版按鈕、5 科等寬網格），完全不超寬 -->
-    <section id="unitFilterBar" class="glass-panel rounded-2xl p-3 sm:p-4 text-sm view-section active-block">
+    <!-- 篩選列：圓潤膠囊科目按鈕（自動折行不超寬）＋年級下拉與排版切換 -->
+    <section id="unitFilterBar" class="view-section active-block">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sm:gap-3 w-full">
-        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full lg:w-auto min-w-0">
-          <!-- 年級篩選與網格切換（手機版並排，桌機版靠右） -->
-          <div class="flex items-center justify-between gap-2 w-full sm:w-auto">
-            <div class="flex items-center gap-1.5 bg-[#1a1f35] rounded-xl border border-slate-700/80 px-2.5 py-1 flex-1 sm:flex-none min-w-0">
-              <span class="text-base">🎓</span>
-              <select id="gradeFilter" onchange="window.filterResources()" class="bg-transparent border-none py-1 text-slate-200 outline-none font-bold text-xs cursor-pointer w-full sm:w-auto">
-                <option value="all">全學年階段</option>
-                <option value="三年級">三年級</option>
-                <option value="四年級">四年級</option>
-                <option value="五年級">五年級</option>
-                <option value="六年級">六年級</option>
-              </select>
-            </div>
-            <button id="toggleLayoutBtnMobile" onclick="window.toggleLayout()" class="lg:hidden shrink-0 bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-colors">▤ 網格</button>
-          </div>
-
-          <!-- 科目分頁：手機版 5 欄等寬一次排滿 -->
-          <div class="grid grid-cols-5 sm:flex bg-[#1a1f35] rounded-xl p-1 border border-slate-700/80 font-bold text-[11px] sm:text-xs gap-1 w-full sm:w-auto">
-            <button onclick="window.setSubject('all')" class="sub-tab bg-indigo-600 text-white px-1 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-center truncate" data-sub="all">全部</button>
-            <button onclick="window.setSubject('mandarin')" class="sub-tab px-1 sm:px-3.5 py-1.5 sm:py-2 text-slate-400 hover:text-white rounded-lg text-center truncate" data-sub="mandarin"><span class="hidden sm:inline">🌸 </span>國語</button>
-            <button onclick="window.setSubject('math')" class="sub-tab px-1 sm:px-3.5 py-1.5 sm:py-2 text-slate-400 hover:text-white rounded-lg text-center truncate" data-sub="math"><span class="hidden sm:inline">📐 </span>數學</button>
-            <button onclick="window.setSubject('science')" class="sub-tab px-1 sm:px-3.5 py-1.5 sm:py-2 text-slate-400 hover:text-white rounded-lg text-center truncate" data-sub="science"><span class="hidden sm:inline">🧪 </span>自然</button>
-            <button onclick="window.setSubject('social')" class="sub-tab px-1 sm:px-3.5 py-1.5 sm:py-2 text-slate-400 hover:text-white rounded-lg text-center truncate" data-sub="social"><span class="hidden sm:inline">🗺️ </span>社會</button>
-          </div>
+        <!-- 科目膠囊分頁（完全呼應範例圖的圓潤膠囊造型） -->
+        <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+          <button onclick="window.setSubject('all')" class="sub-tab active-sub px-4 py-1.5 font-bold text-xs sm:text-sm" data-sub="all">全部</button>
+          <button onclick="window.setSubject('mandarin')" class="sub-tab px-4 py-1.5 font-bold text-xs sm:text-sm" data-sub="mandarin">國語</button>
+          <button onclick="window.setSubject('math')" class="sub-tab px-4 py-1.5 font-bold text-xs sm:text-sm" data-sub="math">數學</button>
+          <button onclick="window.setSubject('science')" class="sub-tab px-4 py-1.5 font-bold text-xs sm:text-sm" data-sub="science">自然</button>
+          <button onclick="window.setSubject('social')" class="sub-tab px-4 py-1.5 font-bold text-xs sm:text-sm" data-sub="social">社會</button>
         </div>
 
-        <div class="hidden lg:flex items-center gap-3 shrink-0">
-          <button id="toggleLayoutBtn" onclick="window.toggleLayout()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-2 transition-colors">▤ 切換網格模式</button>
+        <!-- 年級篩選與網格切換 -->
+        <div class="flex items-center justify-between sm:justify-end gap-2 w-full lg:w-auto shrink-0">
+          <div class="ed-btn-soft flex items-center gap-1.5 rounded-full px-3.5 py-1.5 flex-1 sm:flex-none min-w-0">
+            <span class="text-sm">🎓</span>
+            <select id="gradeFilter" onchange="window.filterResources()" class="bg-transparent border-none text-xs font-bold cursor-pointer w-full sm:w-auto outline-none ed-ink">
+              <option value="all">全學年階段</option>
+              <option value="三年級">三年級</option>
+              <option value="四年級">四年級</option>
+              <option value="五年級">五年級</option>
+              <option value="六年級">六年級</option>
+            </select>
+          </div>
+          <button id="toggleLayoutBtnMobile" onclick="window.toggleLayout()" class="lg:hidden ed-btn-primary shrink-0 px-3.5 py-2 rounded-full font-bold text-xs flex items-center gap-1.5">▤ 網格</button>
+          <button id="toggleLayoutBtn" onclick="window.toggleLayout()" class="hidden lg:inline-flex ed-btn-primary px-4 py-2 rounded-full font-bold text-xs items-center gap-1.5">▤ 切換網格模式</button>
         </div>
       </div>
     </section>
 
     <!-- 核心雙欄佈局區 -->
-    <div id="mainLayout" class="flex flex-col lg:flex-row gap-4 h-[calc(100vh-220px)] min-h-[560px] transition-all w-full min-w-0">
+    <div id="mainLayout" class="flex flex-col lg:flex-row gap-4 h-[calc(100vh-225px)] min-h-[560px] transition-all w-full min-w-0">
 
       <!-- 左側：清單面板 -->
-      <div id="listPanel" class="w-full lg:w-[380px] glass-panel flex flex-col shrink-0 relative bg-[#131726] transition-all rounded-2xl overflow-hidden min-w-0">
-        <div class="p-3.5 sm:p-4 border-b border-slate-800 flex justify-between items-center gap-2 bg-[#1a1f35]">
-          <span id="listTitle" class="font-bold text-sm text-white truncate">📚 教學資源庫</span>
-          <span id="leftHeaderAction" class="shrink-0"><button onclick="window.openAddModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-3 py-1.5 rounded-lg font-bold shadow-md">+ 嵌入教具</button></span>
+      <div id="listPanel" class="w-full lg:w-[390px] glass-panel flex flex-col shrink-0 relative transition-all rounded-3xl overflow-hidden min-w-0">
+        <div class="panel-bar px-4 py-3.5 flex justify-between items-center gap-2">
+          <span id="listTitle" class="font-bold text-sm ed-ink truncate">📚 教學資源庫</span>
+          <span id="leftHeaderAction" class="shrink-0"><button onclick="window.openAddModal()" class="ed-btn-primary text-xs px-3.5 py-1.5 rounded-full font-bold">+ 嵌入教具</button></span>
         </div>
-        <div id="cardsGrid" class="flex-1 overflow-y-auto p-3 flex flex-col gap-3 pb-16"></div>
+        <div id="cardsGrid" class="flex-1 overflow-y-auto p-3.5 flex flex-col gap-3 pb-16"></div>
       </div>
 
-      <!-- 右側：多功能預覽面板（移除 min-w-[300px]，改用 min-w-0 w-full） -->
-      <div id="previewPanel" class="flex-1 glass-panel flex flex-col overflow-hidden relative w-full min-w-0 border border-slate-700/50 hidden lg:flex rounded-2xl">
+      <!-- 右側：多功能預覽面板 -->
+      <div id="previewPanel" class="flex-1 glass-panel flex flex-col overflow-hidden relative w-full min-w-0 hidden lg:flex rounded-3xl">
 
         <!-- 1. 教具預覽 -->
-        <div id="view-unit" class="right-content-view active-view bg-[#0c101c]">
-          <div class="p-3 sm:p-4 border-b border-slate-800 flex flex-wrap justify-between items-center gap-2 bg-[#1a1f35] shrink-0">
+        <div id="view-unit" class="right-content-view active-view ed-panel-bg">
+          <div class="panel-bar p-3.5 sm:p-4 flex flex-wrap justify-between items-center gap-2 shrink-0">
             <div class="flex items-center gap-2 sm:gap-3 overflow-hidden min-w-0 flex-1">
-              <button onclick="window.backToList()" class="lg:hidden shrink-0 px-2.5 py-1.5 bg-slate-700 text-white rounded-lg text-xs font-bold">🔙 返回</button>
-              <h2 class="text-sm sm:text-lg font-bold text-white truncate" id="previewTitle">請選擇單元進行預覽</h2>
+              <button onclick="window.backToList()" class="lg:hidden ed-btn-soft shrink-0 px-3 py-1.5 rounded-full text-xs font-bold">🔙 返回</button>
+              <h2 class="text-sm sm:text-base font-bold truncate ed-ink" id="previewTitle">請選擇單元進行預覽</h2>
             </div>
             <div class="flex gap-1.5 sm:gap-2 shrink-0 items-center flex-wrap">
-              <button id="unitDrawModeBtn" onclick="window.toggleUnitDrawMode()" class="hidden px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-amber-500 text-white font-bold text-xs border border-slate-600 transition-colors">🖍️ 螢光筆</button>
-              <button id="previewEditBtn" onclick="window.editResource(null, window.activeResourceId)" class="hidden px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-sky-600 text-slate-200 hover:text-white font-bold text-xs border border-slate-600 transition-colors">✏️ 編輯</button>
-              <button id="previewPlanBtn" onclick="window.togglePlanStatus(null, window.activeResourceId)" class="hidden px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-400 font-bold text-xs">排入計畫</button>
-              <button id="previewFullscreenBtn" onclick="window.openPreviewFullscreen()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition-colors">全螢幕</button>
+              <button id="unitDrawModeBtn" onclick="window.toggleUnitDrawMode()" class="hidden ed-btn-soft px-3 py-1.5 rounded-full font-bold text-xs">🖍️ 螢光筆</button>
+              <button id="previewEditBtn" onclick="window.editResource(null, window.activeResourceId)" class="hidden ed-btn-soft px-3 py-1.5 rounded-full font-bold text-xs">✏️ 編輯</button>
+              <button id="previewPlanBtn" onclick="window.togglePlanStatus(null, window.activeResourceId)" class="hidden ed-btn-accent px-3 py-1.5 rounded-full font-bold text-xs">排入計畫</button>
+              <button id="previewFullscreenBtn" onclick="window.openPreviewFullscreen()" class="ed-btn-primary px-3 py-1.5 rounded-full font-bold text-xs">全螢幕</button>
             </div>
           </div>
 
           <!-- 教具預覽專屬：螢光筆進階工具列 -->
-          <div id="unitDrawSubBar" class="hidden shrink-0 bg-[#12172a] border-b border-slate-700/80 px-3 sm:px-4 py-2 items-center justify-between gap-2 flex-wrap z-10 w-full">
+          <div id="unitDrawSubBar" class="hidden shrink-0 ed-surface px-3 sm:px-4 py-2 items-center justify-between gap-2 flex-wrap z-10 w-full" style="border-bottom: 1px solid var(--ed-border);">
             <div class="flex items-center gap-2 flex-wrap min-w-0">
-              <span class="text-[11px] text-amber-300 font-bold">🖍️ 標記中</span>
+              <span class="text-[11px] font-bold ed-ink">🖍️ 標記中</span>
               <div class="flex gap-1.5 items-center">
-                <button onclick="window.setUnitPenColor('253, 224, 71', this)" class="w-5 h-5 rounded-full bg-yellow-400 border-2 border-white unit-color-btn shadow-[0_0_6px_rgba(253,224,71,0.6)]" title="黃色"></button>
-                <button onclick="window.setUnitPenColor('74, 222, 128', this)" class="w-5 h-5 rounded-full bg-green-400 border-2 border-transparent unit-color-btn" title="綠色"></button>
-                <button onclick="window.setUnitPenColor('96, 165, 250', this)" class="w-5 h-5 rounded-full bg-blue-400 border-2 border-transparent unit-color-btn" title="藍色"></button>
-                <button onclick="window.setUnitPenColor('251, 146, 60', this)" class="w-5 h-5 rounded-full bg-orange-400 border-2 border-transparent unit-color-btn" title="暖橘"></button>
+                <button onclick="window.setUnitPenColor('241, 212, 157', this)" class="w-5 h-5 rounded-full bg-amber-300 border-2 border-white unit-color-btn shadow" title="柔黃"></button>
+                <button onclick="window.setUnitPenColor('122, 148, 125', this)" class="w-5 h-5 rounded-full bg-emerald-400 border-2 border-transparent unit-color-btn" title="草綠"></button>
+                <button onclick="window.setUnitPenColor('107, 145, 170', this)" class="w-5 h-5 rounded-full bg-sky-400 border-2 border-transparent unit-color-btn" title="天藍"></button>
+                <button onclick="window.setUnitPenColor('233, 139, 152', this)" class="w-5 h-5 rounded-full bg-rose-400 border-2 border-transparent unit-color-btn" title="柔粉"></button>
               </div>
               <div class="flex items-center gap-1">
-                <span class="text-[10px] text-slate-400 font-bold">粗細</span>
-                <input type="range" id="unitPenSizeSlider" min="5" max="35" value="18" oninput="window.setUnitPenSize(this.value)" class="w-14 sm:w-20 accent-amber-500 cursor-pointer">
+                <span class="text-[10px] font-bold ed-muted">粗細</span>
+                <input type="range" id="unitPenSizeSlider" min="5" max="35" value="18" oninput="window.setUnitPenSize(this.value)" class="w-14 sm:w-20 cursor-pointer" style="accent-color: var(--ed-primary);">
               </div>
               <div class="flex items-center gap-1">
-                <span class="text-[10px] text-slate-400 font-bold">濃淡</span>
-                <input type="range" id="unitPenOpacitySlider" min="0.1" max="1.0" step="0.05" value="0.35" oninput="window.setUnitPenOpacity(this.value)" class="w-14 sm:w-20 accent-sky-500 cursor-pointer">
+                <span class="text-[10px] font-bold ed-muted">濃淡</span>
+                <input type="range" id="unitPenOpacitySlider" min="0.1" max="1.0" step="0.05" value="0.4" oninput="window.setUnitPenOpacity(this.value)" class="w-14 sm:w-20 cursor-pointer" style="accent-color: var(--ed-primary);">
               </div>
             </div>
-            <button onclick="window.clearUnitCanvas()" class="px-2.5 py-1 bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-bold rounded-lg transition-colors border border-rose-500 shrink-0">🧹 清除</button>
+            <button onclick="window.clearUnitCanvas()" class="ed-btn-danger px-3 py-1 text-xs font-bold rounded-full shrink-0">🧹 清除</button>
           </div>
 
           <!-- 預覽內容區 -->
-          <div class="flex-1 relative flex flex-col overflow-hidden bg-[#0c101c] min-w-0">
-            <div id="iframeWarningBanner" class="hidden shrink-0 bg-amber-500/10 border-b border-amber-500/30 px-3 sm:px-4 py-2 text-amber-400 text-xs justify-between items-center gap-2 z-10 shadow-md">
+          <div class="flex-1 relative flex flex-col overflow-hidden min-w-0" style="background: var(--ed-bg);">
+            <div id="iframeWarningBanner" class="hidden shrink-0 px-3 sm:px-4 py-2 text-xs justify-between items-center gap-2 z-10" style="background: var(--ed-highlight-bg); border-bottom: 1px solid var(--ed-border); color: var(--ed-ink);">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="text-base shrink-0">⚠️</span>
-                <span class="truncate sm:whitespace-normal">若畫面空白，請點擊右側「另開」觀看。</span>
+                <span class="truncate sm:whitespace-normal font-medium">若畫面空白，請點擊右側「另開」觀看。</span>
               </div>
-              <button onclick="window.openPreviewFullscreen()" class="shrink-0 bg-amber-500 hover:bg-amber-400 text-slate-900 px-3 py-1.5 rounded-lg font-bold transition-colors">↗ 另開</button>
+              <button onclick="window.openPreviewFullscreen()" class="ed-btn-primary shrink-0 px-3 py-1 rounded-full font-bold text-xs">↗ 另開</button>
             </div>
 
             <div class="flex-1 relative min-h-[380px] min-w-0">
-              <div class="text-slate-500 text-center absolute inset-0 flex flex-col items-center justify-center p-4" id="previewEmptyState">
+              <div class="ed-muted text-center absolute inset-0 flex flex-col items-center justify-center p-4" id="previewEmptyState">
                 <div class="text-5xl mb-3">🧩</div>
-                <p class="text-sm">點擊左側卡片以載入教具</p>
+                <p class="text-sm font-semibold">點擊左側卡片以載入教具</p>
               </div>
               <iframe id="previewIframe" src="" class="w-full h-full border-none absolute inset-0 bg-white hidden" allowfullscreen></iframe>
 
               <!-- 圖片與文字重點專用預覽容器（含疊加畫布） -->
-              <div id="previewCustomScroll" class="hidden absolute inset-0 overflow-y-auto overflow-x-hidden bg-[#0f1322] p-3 sm:p-8">
+              <div id="previewCustomScroll" class="hidden absolute inset-0 overflow-y-auto overflow-x-hidden p-3.5 sm:p-7" style="background: var(--ed-bg);">
                 <div id="unitCanvasContainer" class="canvas-container relative min-h-full">
                   <canvas id="unitDrawCanvas"></canvas>
                   <div id="previewCustomInner" class="relative z-0 min-h-full w-full min-w-0"></div>
@@ -283,66 +567,66 @@
         </div>
 
         <!-- 2. 學習計畫區 -->
-        <div id="view-plan" class="right-content-view bg-[#111827]">
-          <div class="p-3.5 sm:p-5 border-b border-slate-800 bg-[#1a1f35] flex items-center gap-3 shrink-0">
-            <button onclick="window.backToList()" class="lg:hidden shrink-0 px-3 py-1.5 bg-slate-700 text-white rounded-lg text-xs font-bold">🔙 返回</button>
-            <h2 class="text-base sm:text-lg font-bold text-white">📅 計畫內容調整</h2>
+        <div id="view-plan" class="right-content-view ed-panel-bg">
+          <div class="panel-bar p-3.5 sm:p-4 flex items-center gap-3 shrink-0">
+            <button onclick="window.backToList()" class="lg:hidden ed-btn-soft shrink-0 px-3 py-1.5 rounded-full text-xs font-bold">🔙 返回</button>
+            <h2 class="text-base font-bold ed-ink">📅 計畫內容調整</h2>
           </div>
-          <div class="flex-1 flex items-center justify-center text-slate-500 text-sm p-6 text-center">👈 請由左側選擇計畫項目進行實作。</div>
+          <div class="flex-1 flex items-center justify-center ed-muted text-sm font-semibold p-6 text-center">👈 請由左側選擇計畫項目進行實作。</div>
         </div>
 
         <!-- 3. 重點筆記區 -->
-        <div id="view-notes" class="right-content-view bg-[#111524]">
-          <div class="p-3 sm:p-4 border-b border-slate-800 flex flex-col xl:flex-row justify-between xl:items-center bg-[#1a1f35] shrink-0 gap-2.5">
+        <div id="view-notes" class="right-content-view ed-panel-bg">
+          <div class="panel-bar p-3.5 sm:p-4 flex flex-col xl:flex-row justify-between xl:items-center shrink-0 gap-2.5">
             <div class="flex items-center gap-2.5 overflow-hidden min-w-0">
-              <button onclick="window.backToList()" class="lg:hidden shrink-0 px-2.5 py-1.5 bg-slate-700 text-white rounded-lg text-xs font-bold">🔙 返回</button>
-              <h2 class="text-base sm:text-lg font-bold text-white truncate" id="noteRightTitle">📝 新增重點筆記</h2>
+              <button onclick="window.backToList()" class="lg:hidden ed-btn-soft shrink-0 px-3 py-1.5 rounded-full text-xs font-bold">🔙 返回</button>
+              <h2 class="text-base font-bold truncate ed-ink" id="noteRightTitle">📝 新增重點筆記</h2>
             </div>
 
             <div class="flex gap-1.5 sm:gap-2 shrink-0 items-center flex-wrap max-w-full" id="noteToolbar" style="display:none;">
-              <a id="btnExternalNotebook" href="#" target="_blank" class="hidden px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-lg transition-colors shadow">📖 NotebookLM ↗</a>
+              <a id="btnExternalNotebook" href="#" target="_blank" class="hidden ed-btn-accent px-3 py-1.5 text-xs font-bold rounded-full shadow">📖 NotebookLM ↗</a>
 
               <!-- 進階畫筆控制列 -->
-              <div id="drawSubToolbar" class="hidden flex-wrap items-center gap-2 bg-[#0f1322] border border-slate-700 px-2.5 py-1.5 rounded-lg max-w-full">
+              <div id="drawSubToolbar" class="hidden flex-wrap items-center gap-2 ed-surface px-3 py-1.5 rounded-full max-w-full" style="border: 1px solid var(--ed-border);">
                 <div class="flex gap-1.5 items-center">
-                  <button onclick="window.setPenColor('253, 224, 71', this)" class="w-5 h-5 rounded-full bg-yellow-400 border-2 border-white color-btn shadow-[0_0_6px_rgba(253,224,71,0.6)]" title="黃色"></button>
-                  <button onclick="window.setPenColor('74, 222, 128', this)" class="w-5 h-5 rounded-full bg-green-400 border-2 border-transparent color-btn" title="綠色"></button>
-                  <button onclick="window.setPenColor('96, 165, 250', this)" class="w-5 h-5 rounded-full bg-blue-400 border-2 border-transparent color-btn" title="藍色"></button>
-                  <button onclick="window.setPenColor('251, 146, 60', this)" class="w-5 h-5 rounded-full bg-orange-400 border-2 border-transparent color-btn" title="暖橘"></button>
+                  <button onclick="window.setPenColor('241, 212, 157', this)" class="w-5 h-5 rounded-full bg-amber-300 border-2 border-white color-btn shadow" title="暖黃"></button>
+                  <button onclick="window.setPenColor('143, 212, 182', this)" class="w-5 h-5 rounded-full bg-emerald-300 border-2 border-transparent color-btn" title="薄荷綠"></button>
+                  <button onclick="window.setPenColor('197, 195, 223', this)" class="w-5 h-5 rounded-full bg-violet-300 border-2 border-transparent color-btn" title="淡紫"></button>
+                  <button onclick="window.setPenColor('233, 139, 152', this)" class="w-5 h-5 rounded-full bg-rose-300 border-2 border-transparent color-btn" title="柔粉"></button>
                 </div>
                 <div class="flex items-center gap-1">
-                  <span class="text-[10px] text-slate-400 font-bold">粗細</span>
-                  <input type="range" id="penSizeSlider" min="5" max="35" value="18" oninput="window.setPenSize(this.value)" class="w-14 sm:w-20 accent-amber-500 cursor-pointer">
+                  <span class="text-[10px] font-bold ed-muted">粗細</span>
+                  <input type="range" id="penSizeSlider" min="5" max="35" value="18" oninput="window.setPenSize(this.value)" class="w-14 sm:w-20 cursor-pointer" style="accent-color: var(--ed-primary);">
                 </div>
                 <div class="flex items-center gap-1">
-                  <span class="text-[10px] text-slate-400 font-bold">濃淡</span>
-                  <input type="range" id="penOpacitySlider" min="0.1" max="1.0" step="0.05" value="0.35" oninput="window.setPenOpacity(this.value)" class="w-14 sm:w-20 accent-sky-500 cursor-pointer">
+                  <span class="text-[10px] font-bold ed-muted">濃淡</span>
+                  <input type="range" id="penOpacitySlider" min="0.1" max="1.0" step="0.05" value="0.4" oninput="window.setPenOpacity(this.value)" class="w-14 sm:w-20 cursor-pointer" style="accent-color: var(--ed-primary);">
                 </div>
               </div>
 
-              <button onclick="window.toggleDrawMode()" id="drawModeBtn" class="px-2.5 sm:px-3 py-1.5 bg-slate-700 hover:bg-amber-500 text-white text-xs font-bold rounded-lg transition-colors border border-slate-600 shadow-sm shrink-0">🖍️ 螢光筆</button>
-              <button onclick="window.clearCanvas()" id="clearDrawBtn" class="hidden px-2.5 sm:px-3 py-1.5 bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-bold rounded-lg transition-colors border border-rose-500 shadow-sm shrink-0">🧹 清除</button>
+              <button onclick="window.toggleDrawMode()" id="drawModeBtn" class="ed-btn-soft px-3 py-1.5 text-xs font-bold rounded-full shrink-0">🖍️ 螢光筆</button>
+              <button onclick="window.clearCanvas()" id="clearDrawBtn" class="hidden ed-btn-danger px-3 py-1.5 text-xs font-bold rounded-full shrink-0">🧹 清除</button>
             </div>
           </div>
 
-          <div class="flex-1 overflow-y-auto overflow-x-hidden relative p-3 sm:p-6 no-scrollbar bg-[#0f1322]" id="notesScrollArea">
+          <div class="flex-1 overflow-y-auto overflow-x-hidden relative p-3.5 sm:p-6 no-scrollbar" id="notesScrollArea" style="background: var(--ed-bg);">
             <!-- 新增筆記表單 -->
             <div id="noteEditorForm" class="max-w-3xl mx-auto w-full">
-              <div class="bg-[#181d33] p-4 sm:p-6 rounded-2xl border border-slate-700 shadow-md">
-                <h3 class="font-bold text-amber-300 text-base mb-4">📝 建立學習筆記</h3>
+              <div class="ed-surface p-4 sm:p-6 rounded-3xl shadow-md" style="border: 1px solid var(--ed-border);">
+                <h3 class="font-bold text-base mb-4 ed-ink">📝 建立學習筆記</h3>
 
-                <label class="text-xs text-slate-400 font-bold ml-1 block mb-1">筆記標題 (必填)：</label>
-                <input type="text" id="newNoteTitle" placeholder="例如：三年級自然重點整理" class="w-full bg-[#0f1322] border border-slate-700 p-3 rounded-xl text-sm text-white outline-none focus:border-emerald-500 mb-4">
+                <label class="text-xs font-bold ml-1 block mb-1 ed-muted">筆記標題 (必填)：</label>
+                <input type="text" id="newNoteTitle" placeholder="例如：三年級自然重點整理" class="ed-input w-full p-3 rounded-2xl text-sm mb-4">
 
-                <label class="text-xs text-slate-400 font-bold ml-1 block mb-1">綁定外部 NotebookLM 連結 (選填)：</label>
-                <input type="text" id="newNoteUrl" placeholder="https://notebook.google.com/..." class="w-full bg-[#0f1322] border border-slate-700 p-3 rounded-xl text-sm text-slate-300 outline-none focus:border-emerald-500 mb-4">
+                <label class="text-xs font-bold ml-1 block mb-1 ed-muted">綁定外部 NotebookLM 連結 (選填)：</label>
+                <input type="text" id="newNoteUrl" placeholder="https://notebook.google.com/..." class="ed-input w-full p-3 rounded-2xl text-sm mb-4">
 
-                <label class="text-xs text-slate-400 font-bold ml-1 mb-1 block">筆記內容 (選填，支援貼上格式化文本)：</label>
-                <div id="newNoteContent" contenteditable="true" class="w-full bg-[#0f1322] border border-slate-700 p-3.5 rounded-xl text-sm text-slate-200 min-h-[220px] outline-none leading-relaxed overflow-y-auto focus:border-emerald-500 break-words"></div>
+                <label class="text-xs font-bold ml-1 mb-1 block ed-muted">筆記內容 (選填，支援貼上格式化文本)：</label>
+                <div id="newNoteContent" contenteditable="true" class="ed-input w-full p-3.5 rounded-2xl text-sm min-h-[220px] leading-relaxed overflow-y-auto break-words"></div>
 
-                <div class="flex gap-3 pt-4 mt-5 border-t border-slate-800">
-                  <button onclick="document.getElementById('newNoteTitle').value=''; document.getElementById('newNoteContent').innerHTML=''; document.getElementById('newNoteUrl').value='';" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-3 px-4 rounded-xl text-sm transition-colors">清空</button>
-                  <button onclick="window.saveNewNote()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl text-sm transition-colors shadow-lg">💾 儲存至我的筆記本</button>
+                <div class="flex gap-3 pt-4 mt-5" style="border-top: 1px solid var(--ed-border);">
+                  <button onclick="document.getElementById('newNoteTitle').value=''; document.getElementById('newNoteContent').innerHTML=''; document.getElementById('newNoteUrl').value='';" class="ed-btn-soft font-bold py-2.5 px-4 rounded-2xl text-sm">清空</button>
+                  <button onclick="window.saveNewNote()" class="ed-btn-primary flex-1 font-bold py-2.5 px-4 rounded-2xl text-sm">💾 儲存至我的筆記本</button>
                 </div>
               </div>
             </div>
@@ -351,9 +635,9 @@
             <div id="noteViewerArea" class="hidden relative max-w-3xl mx-auto h-full pb-8 w-full">
               <div class="canvas-container relative min-h-[380px]" id="canvasContainer">
                 <canvas id="drawCanvas"></canvas>
-                <div class="relative z-0 p-4 sm:p-6 bg-[#181d33] border border-slate-700 rounded-2xl shadow-xl min-h-[380px] w-full">
-                  <h1 id="viewNoteTitle" class="text-lg sm:text-2xl font-bold text-white mb-5 pb-3 border-b border-slate-700 break-words"></h1>
-                  <div id="viewNoteContent" class="text-slate-200 text-sm sm:text-base leading-loose whitespace-pre-wrap break-words"></div>
+                <div class="relative z-0 p-5 sm:p-6 ed-surface rounded-3xl shadow-md min-h-[380px] w-full" style="border: 1px solid var(--ed-border);">
+                  <h1 id="viewNoteTitle" class="text-lg sm:text-2xl font-bold mb-5 pb-3 break-words ed-ink" style="border-bottom: 1px solid var(--ed-border);"></h1>
+                  <div id="viewNoteContent" class="text-sm sm:text-base leading-loose whitespace-pre-wrap break-words"></div>
                 </div>
               </div>
             </div>
@@ -361,28 +645,28 @@
         </div>
 
         <!-- 4. 弱點分析區 -->
-        <div id="view-analysis" class="right-content-view bg-[#111524]">
-          <div class="p-3.5 sm:p-4 border-b border-slate-800 flex items-center gap-3 bg-[#1a1f35] shrink-0">
-            <button onclick="window.backToList()" class="lg:hidden shrink-0 px-3 py-1.5 bg-slate-700 text-white rounded-lg text-xs font-bold">🔙 返回</button>
-            <h2 class="text-base sm:text-lg font-bold text-white">🎯 弱點分析系統</h2>
+        <div id="view-analysis" class="right-content-view ed-panel-bg">
+          <div class="panel-bar p-3.5 sm:p-4 flex items-center gap-3 shrink-0">
+            <button onclick="window.backToList()" class="lg:hidden ed-btn-soft shrink-0 px-3 py-1.5 rounded-full text-xs font-bold">🔙 返回</button>
+            <h2 class="text-base font-bold ed-ink">🎯 弱點分析系統</h2>
           </div>
-          <div class="p-3.5 sm:p-6 flex-1 overflow-y-auto overflow-x-hidden">
+          <div class="p-3.5 sm:p-6 flex-1 overflow-y-auto overflow-x-hidden" style="background: var(--ed-bg);">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="bg-slate-900 border border-slate-700 rounded-2xl p-4 sm:p-5 shadow">
-                <h3 class="font-bold text-rose-400 text-sm mb-3">🖼️ 上傳考卷照片</h3>
-                <label class="block border-2 border-dashed border-slate-600 rounded-xl p-6 sm:p-8 text-center cursor-pointer">
+              <div class="ed-surface rounded-3xl p-4 sm:p-5 shadow-sm" style="border: 1px solid var(--ed-border); border-left: 6px solid var(--ed-stripe-1);">
+                <h3 class="font-bold text-sm mb-3 ed-ink">🖼️ 上傳考卷照片</h3>
+                <label class="block rounded-2xl p-6 sm:p-8 text-center cursor-pointer ed-surface-2" style="border: 2px dashed var(--ed-primary);">
                   <input type="file" accept="image/*" class="hidden" onchange="window.handleUploadExam(this)">
                   <span class="text-3xl" id="examUploadIcon">📤</span>
-                  <div class="font-bold text-slate-300 text-sm mt-2 break-words" id="examUploadText">點此上傳考卷或錯題照片</div>
-                  <div id="examUploadSub" class="text-xs text-slate-500 mt-1"></div>
+                  <div class="font-bold text-sm mt-2 break-words ed-ink" id="examUploadText">點此上傳考卷或錯題照片</div>
+                  <div id="examUploadSub" class="text-xs mt-1 ed-muted"></div>
                 </label>
               </div>
-              <div class="bg-slate-900 border border-slate-700 rounded-2xl p-4 sm:p-5 shadow">
-                <h3 class="font-bold text-amber-400 text-sm mb-3">📝 錯題內容 / 作答紀錄</h3>
-                <textarea class="w-full h-32 bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-slate-300 outline-none focus:border-amber-500 resize-none" placeholder="可直接貼上考卷錯題內容..."></textarea>
+              <div class="ed-surface rounded-3xl p-4 sm:p-5 shadow-sm" style="border: 1px solid var(--ed-border); border-left: 6px solid var(--ed-stripe-2);">
+                <h3 class="font-bold text-sm mb-3 ed-ink">📝 錯題內容 / 作答紀錄</h3>
+                <textarea class="ed-input w-full h-36 rounded-2xl p-3 text-xs resize-none" placeholder="可直接貼上考卷錯題內容..."></textarea>
               </div>
             </div>
-            <button onclick="window.startAnalysis()" id="btnStartAnalysis" class="mt-5 w-full bg-gradient-to-r from-rose-600 to-orange-500 text-white font-bold py-3 rounded-xl shadow-lg">✨ 開始分析弱點</button>
+            <button onclick="window.startAnalysis()" id="btnStartAnalysis" class="ed-btn-primary mt-5 w-full font-bold py-3.5 rounded-2xl text-sm">✨ 開始分析弱點</button>
           </div>
         </div>
 
@@ -391,60 +675,60 @@
   </main>
 
   <!-- Modal: 新增 / 編輯教學資源 -->
-  <div id="addExternalModal" class="fixed inset-0 z-[10000] bg-black/85 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4 overflow-y-auto">
-    <div id="embedModalBox" class="bg-[#12192b] border border-slate-700 rounded-2xl max-w-2xl w-full p-4 sm:p-6 text-slate-200 shadow-2xl my-auto max-h-[92vh] flex flex-col">
-      <div class="flex justify-between items-center mb-3.5 pb-3 border-b border-slate-800 shrink-0">
-        <h3 id="embedModalTitle" class="font-bold text-white text-base">🧩 嵌入教學資源</h3>
-        <button onclick="window.closeModal('addExternalModal')" class="text-slate-400 hover:text-white text-xl leading-none px-1">✕</button>
+  <div id="addExternalModal" class="fixed inset-0 z-[10000] bg-black/60 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div id="embedModalBox" class="rounded-3xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl my-auto max-h-[92vh] flex flex-col" style="background: var(--ed-modal-bg); border: 1px solid var(--ed-border); color: var(--ed-ink);">
+      <div class="flex justify-between items-center mb-3.5 pb-3 shrink-0" style="border-bottom: 1px solid var(--ed-border);">
+        <h3 id="embedModalTitle" class="font-bold text-base ed-ink">🧩 嵌入教學資源</h3>
+        <button onclick="window.closeModal('addExternalModal')" class="ed-muted hover:opacity-75 text-xl leading-none px-1">✕</button>
       </div>
 
       <!-- 模式切換分頁 -->
-      <div class="grid grid-cols-3 gap-1 bg-[#0f1322] p-1 rounded-xl border border-slate-800 mb-3.5 shrink-0 text-[11px] sm:text-xs font-bold">
-        <button type="button" onclick="window.switchEmbedType('url')" id="tab-embed-url" class="embed-tab active-embed-tab py-2 px-1 rounded-lg truncate">🔗 網址</button>
-        <button type="button" onclick="window.switchEmbedType('image')" id="tab-embed-image" class="embed-tab py-2 px-1 rounded-lg truncate">🖼️ 上傳圖片</button>
-        <button type="button" onclick="window.switchEmbedType('richtext')" id="tab-embed-richtext" class="embed-tab py-2 px-1 rounded-lg truncate">📝 重點整理</button>
+      <div class="grid grid-cols-3 gap-1.5 ed-surface p-1 rounded-2xl mb-3.5 shrink-0 text-[11px] sm:text-xs font-bold" style="border: 1px solid var(--ed-border);">
+        <button type="button" onclick="window.switchEmbedType('url')" id="tab-embed-url" class="embed-tab active-embed-tab py-2 px-1 rounded-xl truncate">🔗 網址</button>
+        <button type="button" onclick="window.switchEmbedType('image')" id="tab-embed-image" class="embed-tab py-2 px-1 rounded-xl truncate">🖼️ 上傳圖片</button>
+        <button type="button" onclick="window.switchEmbedType('richtext')" id="tab-embed-richtext" class="embed-tab py-2 px-1 rounded-xl truncate">📝 重點整理</button>
       </div>
 
       <div class="space-y-3 text-sm overflow-y-auto overflow-x-hidden pr-0.5 flex-1">
-        <input id="inputTitle" type="text" placeholder="單元名稱 (必填，例如：分數的加減重點)..." class="w-full bg-[#18233a] border border-slate-700 p-2.5 rounded-xl text-white outline-none focus:border-indigo-500" />
+        <input id="inputTitle" type="text" placeholder="單元名稱 (必填，例如：分數的加減重點)..." class="ed-input w-full p-2.5 rounded-2xl" />
         <div class="grid grid-cols-2 gap-2">
-          <select id="inputSubject" class="w-full bg-[#18233a] border border-slate-700 p-2.5 rounded-xl text-slate-200 text-xs sm:text-sm"><option value="other">✨ 跨領域</option><option value="math">📐 數學</option><option value="science">🧪 自然</option><option value="mandarin">🌸 國語</option><option value="social">🗺️ 社會</option></select>
-          <select id="inputGrade" class="w-full bg-[#18233a] border border-slate-700 p-2.5 rounded-xl text-slate-200 text-xs sm:text-sm"><option value="三年級">三年級</option><option value="四年級">四年級</option><option value="五年級">五年級</option><option value="六年級">六年級</option></select>
+          <select id="inputSubject" class="ed-input w-full p-2.5 rounded-2xl text-xs sm:text-sm"><option value="other">✨ 跨領域</option><option value="math">📐 數學</option><option value="science">🧪 自然</option><option value="mandarin">🌸 國語</option><option value="social">🗺️ 社會</option></select>
+          <select id="inputGrade" class="ed-input w-full p-2.5 rounded-2xl text-xs sm:text-sm"><option value="三年級">三年級</option><option value="四年級">四年級</option><option value="五年級">五年級</option><option value="六年級">六年級</option></select>
         </div>
 
         <!-- 1. 網址 / 嵌入碼面板 -->
         <div id="embedPanel-url" class="space-y-2 pt-1">
-          <label class="text-xs text-slate-400 font-bold block">網頁連結或 iframe 嵌入碼：</label>
-          <input id="inputUrl" type="text" placeholder="https://... 或貼上 <iframe ...>" class="w-full bg-[#18233a] border border-slate-700 p-2.5 rounded-xl text-white outline-none focus:border-indigo-500" />
+          <label class="text-xs font-bold block ed-muted">網頁連結或 iframe 嵌入碼：</label>
+          <input id="inputUrl" type="text" placeholder="https://... 或貼上 <iframe ...>" class="ed-input w-full p-2.5 rounded-2xl" />
         </div>
 
         <!-- 2. 多張圖片上傳面板 -->
         <div id="embedPanel-image" class="hidden space-y-3 pt-1">
-          <label class="block border-2 border-dashed border-slate-600 hover:border-indigo-400 rounded-xl p-4 text-center cursor-pointer transition-colors bg-[#18233a]/50">
+          <label class="block rounded-2xl p-4 text-center cursor-pointer transition-colors ed-surface" style="border: 2px dashed var(--ed-primary);">
             <input type="file" id="inputImageFile" accept="image/*" multiple class="hidden" onchange="window.handleEmbedImageUpload(this)">
             <div class="flex flex-col items-center justify-center gap-1">
               <div class="text-2xl">🖼️</div>
-              <div class="font-bold text-slate-200 text-xs">+ 選擇／追加多張圖片（JPG / PNG / WebP）</div>
-              <div class="text-[11px] text-slate-400">圖片將自動存至 Google 雲端硬碟，支援排序與移除</div>
+              <div class="font-bold text-xs ed-ink">+ 選擇／追加多張圖片（JPG / PNG / WebP）</div>
+              <div class="text-[11px] ed-muted">圖片將自動存至 Google 雲端硬碟，支援排序與移除</div>
             </div>
           </label>
 
           <div id="embedImagesHeader" class="hidden justify-between items-center text-xs px-1">
-            <span id="embedImagesCountText" class="font-bold text-emerald-400"></span>
-            <button type="button" onclick="window.clearAllPendingImages()" class="text-slate-400 hover:text-rose-400 text-[11px] font-bold">🗑️ 清空全部</button>
+            <span id="embedImagesCountText" class="font-bold" style="color: var(--ed-success);"></span>
+            <button type="button" onclick="window.clearAllPendingImages()" class="text-[11px] font-bold" style="color: var(--ed-danger);">🗑️ 清空全部</button>
           </div>
           <div id="embedImagesGrid" class="hidden grid-cols-2 sm:grid-cols-3 gap-2 max-h-[240px] overflow-y-auto p-1"></div>
 
-          <input id="inputImageCaption" type="text" placeholder="圖片補充說明 (選填)..." class="w-full bg-[#18233a] border border-slate-700 p-2.5 rounded-xl text-white outline-none focus:border-indigo-500 text-xs" />
+          <input id="inputImageCaption" type="text" placeholder="圖片補充說明 (選填)..." class="ed-input w-full p-2.5 rounded-2xl text-xs" />
         </div>
 
         <!-- 3. 文字重點整理面板 -->
         <div id="embedPanel-richtext" class="hidden space-y-2 pt-1">
-          <div class="bg-[#0f1322] border border-slate-700 rounded-xl p-2 flex flex-wrap items-center gap-1.5 text-xs">
-            <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('bold')" class="px-2.5 py-1 bg-slate-800 hover:bg-indigo-600 rounded font-bold text-white" title="粗體">B</button>
-            <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('underline')" class="px-2.5 py-1 bg-slate-800 hover:bg-indigo-600 rounded underline text-white" title="底線">U</button>
+          <div class="ed-surface rounded-2xl p-2 flex flex-wrap items-center gap-1.5 text-xs" style="border: 1px solid var(--ed-border);">
+            <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('bold')" class="ed-btn-soft px-2.5 py-1 rounded-lg font-bold" title="粗體">B</button>
+            <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('underline')" class="ed-btn-soft px-2.5 py-1 rounded-lg underline" title="底線">U</button>
 
-            <select onchange="window.execRichCmd('fontSize', this.value); this.value='';" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-slate-200 outline-none cursor-pointer" title="文字大小">
+            <select onchange="window.execRichCmd('fontSize', this.value); this.value='';" class="ed-input rounded-lg px-2 py-1 text-xs cursor-pointer" title="文字大小">
               <option value="">大小 ▾</option>
               <option value="5">大標題</option>
               <option value="4">小標題</option>
@@ -453,38 +737,38 @@
             </select>
 
             <div class="flex items-center gap-1" title="文字顏色">
-              <span class="text-[10px] text-slate-400">字色</span>
-              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('foreColor', '#e2e8f0')" class="w-4 h-4 rounded-full bg-slate-200 border border-slate-500" title="預設白"></button>
-              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('foreColor', '#fde047')" class="w-4 h-4 rounded-full bg-yellow-300 border border-slate-500" title="重點鵝黃"></button>
-              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('foreColor', '#7dd3fc')" class="w-4 h-4 rounded-full bg-sky-300 border border-slate-500" title="概念湖水藍"></button>
-              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('foreColor', '#86efac')" class="w-4 h-4 rounded-full bg-emerald-300 border border-slate-500" title="範例薄荷綠"></button>
-              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('foreColor', '#fda4af')" class="w-4 h-4 rounded-full bg-rose-300 border border-slate-500" title="易錯珊瑚紅"></button>
+              <span class="text-[10px] ed-muted">字色</span>
+              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('foreColor', '#334057')" class="w-4 h-4 rounded-full bg-slate-700 border border-slate-400" title="深藍灰"></button>
+              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('foreColor', '#B45309')" class="w-4 h-4 rounded-full bg-amber-600 border border-slate-400" title="暖琥珀"></button>
+              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('foreColor', '#0369A1')" class="w-4 h-4 rounded-full bg-sky-600 border border-slate-400" title="湖水藍"></button>
+              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('foreColor', '#2F6F4E')" class="w-4 h-4 rounded-full bg-emerald-700 border border-slate-400" title="森林綠"></button>
+              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('foreColor', '#BE123C')" class="w-4 h-4 rounded-full bg-rose-600 border border-slate-400" title="易錯紅"></button>
             </div>
 
             <div class="flex items-center gap-1" title="螢光底色">
-              <span class="text-[10px] text-slate-400">底色</span>
-              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('hiliteColor', 'transparent')" class="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 rounded text-[10px] text-slate-300" title="無底色">無</button>
-              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('hiliteColor', 'rgba(234, 179, 8, 0.35)')" class="w-4 h-4 rounded bg-amber-500/60 border border-amber-400/50" title="柔和黃底"></button>
-              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('hiliteColor', 'rgba(56, 189, 248, 0.3)')" class="w-4 h-4 rounded bg-sky-500/60 border border-sky-400/50" title="柔和藍底"></button>
-              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('hiliteColor', 'rgba(52, 211, 153, 0.3)')" class="w-4 h-4 rounded bg-emerald-500/60 border border-emerald-400/50" title="柔和綠底"></button>
+              <span class="text-[10px] ed-muted">底色</span>
+              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('hiliteColor', 'transparent')" class="ed-btn-soft px-1.5 py-0.5 rounded text-[10px]" title="無底色">無</button>
+              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('hiliteColor', 'rgba(241, 212, 157, 0.7)')" class="w-4 h-4 rounded bg-amber-200 border border-amber-400" title="柔和黃底"></button>
+              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('hiliteColor', 'rgba(107, 145, 170, 0.35)')" class="w-4 h-4 rounded bg-sky-200 border border-sky-400" title="柔和藍底"></button>
+              <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('hiliteColor', 'rgba(122, 148, 125, 0.35)')" class="w-4 h-4 rounded bg-emerald-200 border border-emerald-400" title="柔和綠底"></button>
             </div>
 
-            <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('insertUnorderedList')" class="px-2 py-1 bg-slate-800 hover:bg-indigo-600 rounded text-slate-200" title="項目符號">• 清單</button>
-            <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('insertOrderedList')" class="px-2 py-1 bg-slate-800 hover:bg-indigo-600 rounded text-slate-200" title="編號清單">1. 編號</button>
-            <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('insertHorizontalRule')" class="px-2 py-1 bg-slate-800 hover:bg-indigo-600 rounded text-slate-200" title="插入分隔線">― 分隔</button>
+            <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('insertUnorderedList')" class="ed-btn-soft px-2 py-1 rounded-lg" title="項目符號">• 清單</button>
+            <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('insertOrderedList')" class="ed-btn-soft px-2 py-1 rounded-lg" title="編號清單">1. 編號</button>
+            <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('insertHorizontalRule')" class="ed-btn-soft px-2 py-1 rounded-lg" title="插入分隔線">― 分隔</button>
 
             <input type="file" id="richTextImageInput" accept="image/*" class="hidden" onchange="window.handleRichTextImageInsert(this)">
-            <button type="button" id="btnInsertRichImg" onmousedown="window.saveRichSelection()" onclick="document.getElementById('richTextImageInput').click()" class="px-2.5 py-1 bg-emerald-600/80 hover:bg-emerald-500 rounded text-white font-bold transition-colors" title="在游標位置插入圖片並存至 Google Drive">🖼️ 插圖</button>
-            <button type="button" onclick="window.cleanRichEditorPaste()" class="px-2 py-1 bg-slate-800 hover:bg-amber-600 rounded text-amber-300 hover:text-white" title="清除外部貼上的雜亂底色與字體">🧹 清格式</button>
+            <button type="button" id="btnInsertRichImg" onmousedown="window.saveRichSelection()" onclick="document.getElementById('richTextImageInput').click()" class="ed-btn-primary px-2.5 py-1 rounded-lg font-bold" title="在游標位置插入圖片並存至 Google Drive">🖼️ 插圖</button>
+            <button type="button" onclick="window.cleanRichEditorPaste()" class="ed-btn-soft px-2 py-1 rounded-lg font-bold" title="清除外部貼上的雜亂底色與字體">🧹 清格式</button>
           </div>
 
-          <div id="inputRichText" contenteditable="true" placeholder="請直接貼上或輸入教材文字（亦支援 Ctrl+V 直接貼上截圖）..." class="rich-content w-full bg-[#18233a] border border-slate-700 p-3.5 rounded-xl text-sm text-slate-200 min-h-[200px] max-h-[320px] overflow-y-auto outline-none focus:border-indigo-500"></div>
+          <div id="inputRichText" contenteditable="true" placeholder="請直接貼上或輸入教材文字（亦支援 Ctrl+V 直接貼上截圖）..." class="rich-content ed-input w-full p-3.5 rounded-2xl text-sm min-h-[200px] max-h-[320px] overflow-y-auto"></div>
         </div>
       </div>
 
-      <div class="flex justify-end gap-2 mt-4 pt-3 border-t border-slate-800 shrink-0">
-        <button onclick="window.closeModal('addExternalModal')" class="px-4 py-2 text-slate-400 hover:text-white text-sm font-bold">取消</button>
-        <button id="btnSubmitEmbed" onclick="window.submitNewLink()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-sm shadow transition-colors">嵌入並儲存</button>
+      <div class="flex justify-end gap-2 mt-4 pt-3 shrink-0" style="border-top: 1px solid var(--ed-border);">
+        <button onclick="window.closeModal('addExternalModal')" class="ed-btn-soft px-4 py-2 rounded-2xl text-sm font-bold">取消</button>
+        <button id="btnSubmitEmbed" onclick="window.submitNewLink()" class="ed-btn-primary px-5 py-2 font-bold rounded-2xl text-sm">嵌入並儲存</button>
       </div>
     </div>
   </div>
@@ -642,6 +926,20 @@
 
   window.switchMode = function(mode) {
       window.currentMode = mode;
+      document.body.setAttribute('data-mode', mode);
+
+      var modeMeta = {
+          unit:     { subtitle: '晴空探險', themeColor: '#F5F2EB' },
+          plan:     { subtitle: '森林小隊', themeColor: '#F4EBDD' },
+          notes:    { subtitle: '星空夜讀', themeColor: '#483A50' },
+          analysis: { subtitle: '弱點分析', themeColor: '#F5F2EB' }
+      };
+      var meta = modeMeta[mode] || modeMeta.unit;
+      var subEl = document.getElementById('modeSubtitle');
+      if (subEl) subEl.textContent = meta.subtitle;
+      var metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', meta.themeColor);
+
       document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active-mode'));
       document.getElementById('btn-mode-' + mode).classList.add('active-mode');
 
@@ -652,11 +950,11 @@
       if (mode === 'unit') {
           filterBar.classList.add('active-block');
           leftTitle.innerHTML = '📚 教學資源庫';
-          leftAction.innerHTML = `<button onclick="window.openAddModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-3 py-1.5 rounded-lg font-bold shadow-md">+ 嵌入教具</button>`;
+          leftAction.innerHTML = `<button onclick="window.openAddModal()" class="ed-btn-primary text-xs px-3.5 py-1.5 rounded-full font-bold">+ 嵌入教具</button>`;
       } else {
           filterBar.classList.remove('active-block');
           if (mode === 'plan') { leftTitle.innerHTML = '📅 學習計畫清單'; leftAction.innerHTML = ''; }
-          if (mode === 'notes') { leftTitle.innerHTML = '🔖 我的筆記本'; leftAction.innerHTML = `<button onclick="window.showNoteEditor()" class="bg-purple-600 hover:bg-purple-500 text-white text-xs px-3 py-1.5 rounded-lg shadow transition-colors font-bold">+ 新增筆記</button>`; }
+          if (mode === 'notes') { leftTitle.innerHTML = '🔖 我的筆記本'; leftAction.innerHTML = `<button onclick="window.showNoteEditor()" class="ed-btn-primary text-xs px-3.5 py-1.5 rounded-full font-bold">+ 新增筆記</button>`; }
           if (mode === 'analysis') { leftTitle.innerHTML = '🎯 弱點分析報告'; leftAction.innerHTML = ''; }
       }
 
@@ -694,64 +992,74 @@
       }
 
       if (itemsToRender.length === 0) {
-          grid.innerHTML = `<div class="text-center text-slate-500 text-xs mt-10">目前沒有資料</div>`;
+          grid.innerHTML = `<div class="text-center ed-muted text-xs mt-10 font-semibold">目前沒有資料</div>`;
           return;
       }
 
-      itemsToRender.forEach(item => {
+      itemsToRender.forEach((item, idx) => {
           const card = document.createElement('div');
+          const altStripe = idx % 2 === 1 ? 'alt-stripe' : '';
 
           if (window.currentMode === 'unit') {
               const editBtn = item.sourceType !== 'code'
-                ? `<button onclick="window.editResource(event, '${esc(item.id)}')" class="text-slate-400 hover:text-sky-400 text-xs z-10 px-1" title="重新編輯">✏️</button>`
+                ? `<button onclick="window.editResource(event, '${esc(item.id)}')" class="ed-muted hover:opacity-75 text-xs z-10 px-1" title="重新編輯">✏️</button>`
                 : '';
-              const delBtn = `<button onclick="window.deleteResource(event, '${esc(item.id)}')" class="text-slate-500 hover:text-rose-400 text-xs z-10 px-1" title="刪除">🗑️</button>`;
+              const delBtn = `<button onclick="window.deleteResource(event, '${esc(item.id)}')" class="ed-muted hover:opacity-75 text-xs z-10 px-1" title="刪除">🗑️</button>`;
               const inPlan = window.planItems.some(p => p.id === item.id);
               const planBtnHtml = inPlan
-                ? `<span class="bg-emerald-500/20 text-emerald-400 font-bold z-10 px-2 py-0.5 rounded border border-emerald-500/30 cursor-pointer" onclick="window.togglePlanStatus(event, '${esc(item.id)}')">✅ 已排入</span>`
-                : `<span class="hover:text-amber-400 font-bold z-10 cursor-pointer" onclick="window.togglePlanStatus(event, '${esc(item.id)}')">➕ 排入計畫</span>`;
+                ? `<span class="font-bold z-10 px-2.5 py-0.5 rounded-full cursor-pointer" style="background: var(--ed-badge-bg); color: var(--ed-success);" onclick="window.togglePlanStatus(event, '${esc(item.id)}')">✅ 已排入</span>`
+                : `<span class="font-bold z-10 cursor-pointer ed-muted hover:opacity-80" onclick="window.togglePlanStatus(event, '${esc(item.id)}')">➕ 排入計畫</span>`;
 
-              let typeBadge = '';
-              if (item.sourceType === 'url') {
-                  typeBadge = '<span class="text-[10px] text-sky-300 bg-sky-500/15 px-1.5 py-0.5 rounded">🔗 網頁</span>';
-              } else if (item.sourceType === 'image') {
+              let typeLabel = '教具';
+              if (item.sourceType === 'url') typeLabel = '網頁';
+              else if (item.sourceType === 'image') {
                   const imgCount = getResourceImages(item).length;
-                  const imgLabel = imgCount > 1 ? `🖼️ ${imgCount} 張` : '🖼️ 圖片';
-                  typeBadge = `<span class="text-[10px] text-emerald-300 bg-emerald-500/15 px-1.5 py-0.5 rounded">${imgLabel}</span>`;
-              } else if (item.sourceType === 'richtext') {
-                  typeBadge = '<span class="text-[10px] text-amber-300 bg-amber-500/15 px-1.5 py-0.5 rounded">📝 重點</span>';
-              } else if (item.sourceType === 'code') {
-                  typeBadge = '<span class="text-[10px] text-purple-300 bg-purple-500/15 px-1.5 py-0.5 rounded">🧩 互動</span>';
-              }
+                  typeLabel = imgCount > 1 ? `圖片 (${imgCount}張)` : '圖片';
+              } else if (item.sourceType === 'richtext') typeLabel = '重點';
+              else if (item.sourceType === 'code') typeLabel = '互動';
 
-              const isActive = (!window.isGridLayout && item.id === window.activeResourceId) ? 'border-l-4 border-l-indigo-500 bg-slate-800' : 'border-slate-700/80 hover:border-indigo-500/50';
-              card.className = `bg-[#151d2f] border ${isActive} rounded-xl p-3.5 sm:p-4 shadow cursor-pointer transition-colors relative flex flex-col justify-between min-w-0`;
+              const isSelected = (!window.isGridLayout && item.id === window.activeResourceId) ? 'is-selected' : '';
+              card.className = `edu-card ${altStripe} ${isSelected} flex flex-col justify-between min-w-0`;
               card.onclick = () => window.openUnit(item.id);
 
               card.innerHTML = `
-                  <div class="flex items-center justify-between gap-2 mb-2 text-[11px]">
-                    <div class="flex items-center gap-1.5 flex-wrap min-w-0"><span class="font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded">${esc(item.gradeLevel)}</span>${typeBadge}</div>
+                  <div class="flex items-center justify-between gap-2 mb-2.5">
+                    <div class="flex items-center gap-2 flex-wrap min-w-0">
+                      <span class="grade-pill">${esc(item.gradeLevel)}</span>
+                      <span class="type-text">${esc(typeLabel)}</span>
+                    </div>
                     <div class="flex items-center gap-1 shrink-0">${editBtn}${delBtn}</div>
                   </div>
-                  <h3 class="text-sm font-bold text-white mb-2 leading-snug break-words">${esc(item.title)}</h3>
-                  <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400 mt-1">${planBtnHtml}<span class="text-indigo-400 font-bold">▶ 預覽</span></div>`;
+                  <h3 class="text-sm sm:text-[15px] font-bold mb-2.5 leading-snug break-words ed-ink">${esc(item.title)}</h3>
+                  <div class="pt-2 flex items-center justify-between text-xs" style="border-top: 1px solid var(--ed-border);">
+                    ${planBtnHtml}
+                    <span class="font-bold" style="color: var(--ed-primary);">▶ 預覽</span>
+                  </div>`;
           } else if (window.currentMode === 'plan') {
-              const isActive = (!window.isGridLayout && item.id === window.activeResourceId) ? 'border-l-4 border-l-amber-500 bg-slate-800' : 'border-slate-700/80 hover:border-amber-500/50';
-              card.className = `bg-[#151d2f] border ${isActive} rounded-xl p-3.5 sm:p-4 shadow cursor-pointer transition-colors relative min-w-0`;
+              const isSelected = (!window.isGridLayout && item.id === window.activeResourceId) ? 'is-selected' : '';
+              card.className = `edu-card ${altStripe} ${isSelected} min-w-0`;
               card.onclick = () => { window.switchMode('unit'); window.openUnit(item.id); };
               card.innerHTML = `
-                  <button onclick="window.removeFromPlan(event, '${esc(item.id)}')" class="absolute top-3 right-3 text-slate-500 hover:text-rose-400 z-10">🗑️</button>
-                  <h3 class="text-sm font-bold text-white pr-6 mb-2 leading-snug break-words">${esc(item.title)}</h3>
-                  <div class="text-[11px] text-slate-400 mb-3">${esc(item.gradeLevel)}</div>
-                  <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2 text-xs"><span class="text-slate-400 font-bold shrink-0">目標日:</span><input type="date" value="${esc(item.targetDate)}" class="bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-white z-10 outline-none max-w-[160px]" onclick="event.stopPropagation()" onchange="window.updatePlanDate('${esc(item.id)}', this.value)"></div>`;
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="grade-pill">${esc(item.gradeLevel)}</span>
+                    <button onclick="window.removeFromPlan(event, '${esc(item.id)}')" class="ed-muted hover:opacity-75 text-xs z-10 px-1" title="移除計畫">🗑️</button>
+                  </div>
+                  <h3 class="text-sm sm:text-[15px] font-bold mb-3 leading-snug break-words ed-ink">${esc(item.title)}</h3>
+                  <div class="pt-2.5 flex items-center justify-between gap-2 text-xs" style="border-top: 1px solid var(--ed-border);">
+                    <span class="font-bold shrink-0 ed-muted">目標日:</span>
+                    <input type="date" value="${esc(item.targetDate)}" class="ed-input rounded-xl px-2 py-1 text-xs z-10 max-w-[160px]" onclick="event.stopPropagation()" onchange="window.updatePlanDate('${esc(item.id)}', this.value)">
+                  </div>`;
           } else if (window.currentMode === 'notes') {
-              card.className = `bg-[#151d2f] border border-slate-700/80 rounded-xl p-3.5 sm:p-4 shadow cursor-pointer transition-colors relative hover:border-sky-500/50 min-w-0`;
+              card.className = `edu-card ${altStripe} min-w-0`;
               card.onclick = () => window.viewNote(item.id);
               const plainText = String(item.content || '').replace(/<[^>]*>?/gm, '');
               card.innerHTML = `
-                  <button onclick="window.deleteNote(event, '${esc(item.id)}')" class="absolute top-3 right-3 text-slate-500 hover:text-rose-400 z-10">🗑️</button>
-                  <h3 class="text-sm font-bold text-white pr-6 mb-2 leading-snug break-words">${esc(item.title)}</h3>
-                  <div class="text-xs text-slate-400 line-clamp-2 leading-relaxed break-words">${esc(plainText)}</div>`;
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="grade-pill">筆記</span>
+                    <button onclick="window.deleteNote(event, '${esc(item.id)}')" class="ed-muted hover:opacity-75 text-xs z-10 px-1" title="刪除筆記">🗑️</button>
+                  </div>
+                  <h3 class="text-sm sm:text-[15px] font-bold mb-1.5 leading-snug break-words ed-ink">${esc(item.title)}</h3>
+                  <div class="text-xs line-clamp-2 leading-relaxed break-words ed-muted">${esc(plainText)}</div>`;
           }
           grid.appendChild(card);
       });
@@ -774,9 +1082,11 @@
       planBtn.classList.remove('hidden');
       const inPlan = window.planItems.some(p => p.id === id);
       if (inPlan) {
-          planBtn.innerHTML = '✅ 已排入'; planBtn.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/50 font-bold text-xs';
+          planBtn.innerHTML = '✅ 已排入';
+          planBtn.className = 'ed-btn-soft px-3 py-1.5 rounded-full font-bold text-xs';
       } else {
-          planBtn.innerHTML = '➕ 排入計畫'; planBtn.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/50 font-bold text-xs cursor-pointer hover:bg-amber-500/40';
+          planBtn.innerHTML = '➕ 排入計畫';
+          planBtn.className = 'ed-btn-accent px-3 py-1.5 rounded-full font-bold text-xs cursor-pointer';
       }
 
       const iframe = document.getElementById('previewIframe');
@@ -805,11 +1115,11 @@
           customScroll.classList.remove('hidden');
           const imgs = getResourceImages(res);
           const total = imgs.length;
-          const captionHtml = res.caption ? `<p class="mb-4 text-sm text-slate-300 bg-[#181d33] border border-slate-700/80 rounded-xl px-4 py-3 text-center max-w-3xl w-full break-words">${esc(res.caption)}</p>` : '';
+          const captionHtml = res.caption ? `<p class="mb-4 text-sm ed-surface ed-ink rounded-2xl px-4 py-3 text-center max-w-3xl w-full break-words" style="border: 1px solid var(--ed-border);">${esc(res.caption)}</p>` : '';
           const imgsHtml = imgs.map((img, idx) => `
               <div class="w-full max-w-4xl flex flex-col items-center">
-                ${total > 1 ? `<div class="self-start mb-1.5 text-[11px] font-bold text-indigo-300 bg-indigo-500/15 border border-indigo-500/30 px-2.5 py-0.5 rounded-full">第 ${idx + 1} / ${total} 張</div>` : ''}
-                <img src="${esc(img.url)}" alt="${esc(res.title)} - ${idx + 1}" class="max-w-full rounded-2xl border border-slate-700/80 shadow-2xl object-contain bg-black/20 select-none pointer-events-none">
+                ${total > 1 ? `<div class="self-start mb-1.5 grade-pill">第 ${idx + 1} / ${total} 張</div>` : ''}
+                <img src="${esc(img.url)}" alt="${esc(res.title)} - ${idx + 1}" class="max-w-full rounded-2xl shadow-lg object-contain select-none pointer-events-none" style="border: 1px solid var(--ed-border);">
               </div>
           `).join('');
           customInner.innerHTML = `
@@ -825,12 +1135,12 @@
           unitDrawBtn.classList.remove('hidden');
           customScroll.classList.remove('hidden');
           customInner.innerHTML = `
-              <div class="max-w-3xl mx-auto bg-[#181d33] border border-slate-700/80 rounded-2xl p-4 sm:p-8 shadow-xl mb-6 w-full">
-                <div class="flex items-center gap-2 mb-4 pb-3 border-b border-slate-700/80 flex-wrap">
-                  <span class="text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-full">📝 重點整理</span>
-                  <span class="text-xs font-bold text-indigo-300">${esc(res.gradeLevel)}</span>
+              <div class="max-w-3xl mx-auto ed-surface rounded-3xl p-5 sm:p-7 shadow-sm mb-6 w-full" style="border: 1px solid var(--ed-border);">
+                <div class="flex items-center gap-2 mb-4 pb-3 flex-wrap" style="border-bottom: 1px solid var(--ed-border);">
+                  <span class="grade-pill">${esc(res.gradeLevel)}</span>
+                  <span class="type-text">📝 重點整理</span>
                 </div>
-                <div class="rich-content text-slate-200 text-sm sm:text-base">${sanitizeHtml(res.richHtml)}</div>
+                <div class="rich-content text-sm sm:text-base">${sanitizeHtml(res.richHtml)}</div>
               </div>`;
           customInner.querySelectorAll('img').forEach(img => {
               img.addEventListener('load', () => window.resizeUnitCanvas(false));
@@ -960,8 +1270,8 @@
       const btn = document.getElementById('unitDrawModeBtn');
       const subBar = document.getElementById('unitDrawSubBar');
       const scrollArea = document.getElementById('previewCustomScroll');
-      btn.classList.remove('bg-amber-500');
-      btn.classList.add('bg-slate-700');
+      btn.classList.remove('ed-btn-accent');
+      btn.classList.add('ed-btn-soft');
       btn.innerText = '🖍️ 螢光筆';
       subBar.classList.add('hidden');
       subBar.classList.remove('flex');
@@ -976,14 +1286,16 @@
       const scrollArea = document.getElementById('previewCustomScroll');
 
       if (window.isUnitDrawing) {
-          btn.classList.replace('bg-slate-700', 'bg-amber-500');
+          btn.classList.remove('ed-btn-soft');
+          btn.classList.add('ed-btn-accent');
           btn.innerText = '🖍️ 退出';
           subBar.classList.remove('hidden');
           subBar.classList.add('flex');
           scrollArea.classList.add('unit-drawing-mode');
           window.resizeUnitCanvas(false);
       } else {
-          btn.classList.replace('bg-amber-500', 'bg-slate-700');
+          btn.classList.remove('ed-btn-accent');
+          btn.classList.add('ed-btn-soft');
           btn.innerText = '🖍️ 螢光筆';
           subBar.classList.add('hidden');
           subBar.classList.remove('flex');
@@ -1075,17 +1387,17 @@
       countText.innerText = `✅ 已選擇 ${window.pendingEmbedImages.length} 張圖片`;
 
       grid.innerHTML = window.pendingEmbedImages.map((img, idx) => `
-          <div class="relative bg-[#18233a] border border-slate-700 rounded-xl p-1.5 flex flex-col gap-1.5">
-            <div class="relative h-24 sm:h-28 rounded-lg overflow-hidden bg-black/30 flex items-center justify-center">
+          <div class="relative ed-surface rounded-2xl p-1.5 flex flex-col gap-1.5" style="border: 1px solid var(--ed-border);">
+            <div class="relative h-24 sm:h-28 rounded-xl overflow-hidden bg-black/15 flex items-center justify-center">
               <img src="${esc(img.src)}" alt="預覽 ${idx + 1}" class="max-h-full max-w-full object-contain">
-              <span class="absolute top-1 left-1 bg-indigo-600/90 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">${idx + 1}</span>
-              <button type="button" onclick="window.removeEmbedImage(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600/90 hover:bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow" title="移除此張">✕</button>
+              <span class="absolute top-1 left-1 grade-pill text-[10px]">${idx + 1}</span>
+              <button type="button" onclick="window.removeEmbedImage(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full ed-btn-danger text-[10px] font-bold flex items-center justify-center shadow" title="移除此張">✕</button>
             </div>
             <div class="flex items-center justify-between gap-1 px-0.5">
-              <span class="text-[10px] truncate ${img.isNew ? 'text-amber-300' : 'text-emerald-400'}">${esc(img.info || (img.isNew ? '待上傳' : '已存雲端'))}</span>
+              <span class="text-[10px] truncate ed-muted font-bold">${esc(img.info || (img.isNew ? '待上傳' : '已存雲端'))}</span>
               <div class="flex gap-1 shrink-0">
-                <button type="button" onclick="window.moveEmbedImage(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 disabled:opacity-30" title="往前移">◀</button>
-                <button type="button" onclick="window.moveEmbedImage(${idx}, 1)" ${idx === window.pendingEmbedImages.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 disabled:opacity-30" title="往後移">▶</button>
+                <button type="button" onclick="window.moveEmbedImage(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="ed-btn-soft px-1.5 py-0.5 rounded text-[10px] disabled:opacity-30" title="往前移">◀</button>
+                <button type="button" onclick="window.moveEmbedImage(${idx}, 1)" ${idx === window.pendingEmbedImages.length - 1 ? 'disabled' : ''} class="ed-btn-soft px-1.5 py-0.5 rounded text-[10px] disabled:opacity-30" title="往後移">▶</button>
               </div>
             </div>
           </div>
@@ -1453,7 +1765,8 @@
       const drawSub = document.getElementById('drawSubToolbar');
       const clearBtn = document.getElementById('clearDrawBtn');
 
-      drawModeBtn.classList.replace('bg-amber-500', 'bg-slate-700');
+      drawModeBtn.classList.remove('ed-btn-accent');
+      drawModeBtn.classList.add('ed-btn-soft');
       drawModeBtn.innerText = '🖍️ 螢光筆';
       document.getElementById('notesScrollArea').classList.remove('drawing-mode');
 
@@ -1552,14 +1865,16 @@
       const clearBtn = document.getElementById('clearDrawBtn');
 
       if (window.isDrawing) {
-          btn.classList.replace('bg-slate-700', 'bg-amber-500');
+          btn.classList.remove('ed-btn-soft');
+          btn.classList.add('ed-btn-accent');
           btn.innerText = '🖍️ 退出';
           contentArea.classList.add('drawing-mode');
           subToolbar.classList.remove('hidden'); subToolbar.classList.add('flex');
           clearBtn.classList.remove('hidden');
           window.resizeCanvas();
       } else {
-          btn.classList.replace('bg-amber-500', 'bg-slate-700');
+          btn.classList.remove('ed-btn-accent');
+          btn.classList.add('ed-btn-soft');
           btn.innerText = '🖍️ 螢光筆';
           contentArea.classList.remove('drawing-mode');
           subToolbar.classList.add('hidden'); subToolbar.classList.remove('flex');
@@ -1585,9 +1900,7 @@
   window.setSubject = function(sub) {
       window.currentSubject = sub;
       document.querySelectorAll('.sub-tab').forEach(b => {
-          b.className = (b.dataset.sub === sub)
-            ? 'sub-tab bg-indigo-600 text-white px-1 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-center truncate shadow-md'
-            : 'sub-tab px-1 sm:px-3.5 py-1.5 sm:py-2 text-slate-400 hover:text-white rounded-lg text-center truncate transition-colors';
+          b.classList.toggle('active-sub', b.dataset.sub === sub);
       });
       window.renderLeftList();
   };
@@ -1609,7 +1922,7 @@
       if (input.files && input.files[0]) {
           document.getElementById('examUploadIcon').innerText = '✅';
           document.getElementById('examUploadText').innerText = '照片已就緒：' + input.files[0].name;
-          document.getElementById('examUploadText').className = 'font-bold text-emerald-400 text-sm mb-1 break-words';
+          document.getElementById('examUploadText').style.color = 'var(--ed-success)';
           const sub = document.getElementById('examUploadSub');
           if (sub) sub.innerText = '準備好進行 AI 診斷！';
       }
