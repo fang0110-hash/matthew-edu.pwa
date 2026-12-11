@@ -12,12 +12,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Matthew學習">
   <meta name="theme-color" content="#F5F2EB">
-  <script src="/gas-client.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     /* ================= 四大模式專屬色系變數 ================= */
-    /* 1. 教具庫：晴空探險 (#F5F2EB, #E7DECF, #334057, #6B91AA, #F1D49D) */
+    /* 1. 教具庫：晴空探險 */
     :root,
     body[data-mode="unit"] {
       --ed-bg: #F5F2EB;
@@ -46,7 +45,7 @@
       --ed-modal-bg: #FAF8F3;
     }
 
-    /* 2. 計畫：森林小隊 (#F4EBDD, #EEE2B6, #212B2C, #7A947D, #6B91AA) */
+    /* 2. 計畫：森林小隊 */
     body[data-mode="plan"] {
       --ed-bg: #F4EBDD;
       --ed-panel: #FAF5EA;
@@ -74,35 +73,35 @@
       --ed-modal-bg: #FAF5EA;
     }
 
-    /* 3. 筆記：星空夜讀 (#483A50, #796184, #F5F2EB, #C5C3DF, #F1D49D) */
+    /* 3. 筆記：溫潤米白手札風 (#DDD0B9, #D6C7AB, #212B2C, #793C4B, #4E6380) */
     body[data-mode="notes"] {
-      --ed-bg: #483A50;
-      --ed-panel: #3D3044;
-      --ed-surface: #796184;
-      --ed-surface-hover: #866D92;
-      --ed-surface-2: #33273A;
-      --ed-border: rgba(245, 242, 235, 0.16);
-      --ed-ink: #F5F2EB;
-      --ed-muted: #D8CFE0;
-      --ed-primary: #F1D49D;
-      --ed-primary-hover: #E6C382;
-      --ed-on-primary: #33273A;
-      --ed-accent: #C5C3DF;
-      --ed-on-accent: #33273A;
-      --ed-stripe-1: #F1D49D;
-      --ed-stripe-2: #C5C3DF;
-      --ed-tab-shadow: rgba(20, 14, 24, 0.45);
-      --ed-tab-active-shadow: #C6A25F;
-      --ed-highlight-bg: rgba(197, 195, 223, 0.3);
-      --ed-badge-bg: rgba(245, 242, 235, 0.16);
-      --ed-badge-ink: #F5F2EB;
-      --ed-danger: #E98B98;
-      --ed-success: #8FD4B6;
-      --ed-header-bg: rgba(72, 58, 80, 0.94);
-      --ed-modal-bg: #3D3044;
+      --ed-bg: #DDD0B9;
+      --ed-panel: #E8DEC9;
+      --ed-surface: #D6C7AB;
+      --ed-surface-hover: #CCB998;
+      --ed-surface-2: #F7F2E7;
+      --ed-border: rgba(33, 43, 44, 0.16);
+      --ed-ink: #212B2C;
+      --ed-muted: #465355;
+      --ed-primary: #793C4B;
+      --ed-primary-hover: #642F3C;
+      --ed-on-primary: #FFFFFF;
+      --ed-accent: #4E6380;
+      --ed-on-accent: #FFFFFF;
+      --ed-stripe-1: #793C4B;
+      --ed-stripe-2: #4E6380;
+      --ed-tab-shadow: rgba(33, 43, 44, 0.18);
+      --ed-tab-active-shadow: #542632;
+      --ed-highlight-bg: rgba(121, 60, 75, 0.16);
+      --ed-badge-bg: rgba(78, 99, 128, 0.18);
+      --ed-badge-ink: #212B2C;
+      --ed-danger: #B8424F;
+      --ed-success: #3E6E58;
+      --ed-header-bg: rgba(221, 208, 185, 0.94);
+      --ed-modal-bg: #E8DEC9;
     }
 
-    /* 4. 分析：霧紫金青 (#876D9F, #9C8B54, #4F6665, #F5F2EB, #212B2C) */
+    /* 4. 分析：霧紫金青 */
     body[data-mode="analysis"] {
       --ed-bg: #F5F2EB;
       --ed-panel: #FCFBF7;
@@ -130,7 +129,7 @@
       --ed-modal-bg: #FCFBF7;
     }
 
-    /* 全域防止橫向溢位，確保手機瀏覽不左右滑動 */
+    /* 全域防止橫向溢位 */
     html, body {
       max-width: 100%;
       overflow-x: hidden;
@@ -179,7 +178,7 @@
     .active-view { display: flex; flex-direction: column; width: 100%; height: 100%; min-width: 0; }
     .active-block { display: block; }
 
-    /* 四大模式立體圓角膠囊按鈕（呼應範例圖排版） */
+    /* 四大模式立體圓角膠囊按鈕 */
     .mode-btn {
       background: var(--ed-surface);
       color: var(--ed-ink);
@@ -207,7 +206,7 @@
       line-height: 1.3;
     }
 
-    /* 科目圓潤膠囊按鈕 */
+    /* 科目與篩選圓潤膠囊按鈕 */
     .sub-tab {
       background: var(--ed-surface);
       color: var(--ed-ink);
@@ -262,7 +261,7 @@
     .ed-input:focus { border-color: var(--ed-primary); outline: none; }
     .ed-input::placeholder { color: var(--ed-muted); opacity: 0.75; }
 
-    /* 清單卡片樣式（左側彩色飾條 + 圓角柔色卡片，完全貼合參考圖） */
+    /* 清單卡片樣式 */
     .edu-card {
       position: relative;
       flex-shrink: 0;
@@ -295,6 +294,9 @@
     .edu-card.is-selected {
       box-shadow: 0 0 0 2px var(--ed-primary);
     }
+    .edu-card.plan-done {
+      opacity: 0.68;
+    }
     .grade-pill {
       background: var(--ed-accent);
       color: var(--ed-on-accent);
@@ -302,6 +304,17 @@
       padding: 3px 11px;
       font-size: 11px;
       font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+    }
+    .subject-chip {
+      background: var(--ed-badge-bg);
+      color: var(--ed-badge-ink);
+      border: 1px solid var(--ed-border);
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 11px;
+      font-weight: 700;
       display: inline-flex;
       align-items: center;
     }
@@ -317,7 +330,88 @@
     .ed-surface-2 { background: var(--ed-surface-2); }
     .ed-panel-bg { background: var(--ed-panel); }
 
-    /* 手機與平板響應式佈局修正：避免固定最小寬度造成橫向捲軸 */
+    /* 週課表總覽可編輯儲存格 */
+    .weekly-cell {
+      background: var(--ed-surface-2);
+      border: 1px solid var(--ed-border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      min-height: 54px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--ed-ink);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .weekly-cell:focus {
+      outline: none;
+      border-color: var(--ed-primary);
+      box-shadow: 0 0 0 2px var(--ed-highlight-bg);
+    }
+    .weekly-cell:empty::before {
+      content: attr(data-placeholder);
+      color: var(--ed-muted);
+      opacity: 0.55;
+    }
+
+    /* 網格檢視模式 CSS */
+    #mainLayout.grid-view-layout #listPanel {
+      width: 100% !important;
+      max-width: 100% !important;
+      flex: 1 1 100% !important;
+    }
+    #mainLayout.grid-view-layout #previewPanel {
+      display: none !important;
+    }
+    #mainLayout.grid-view-layout #cardsGrid {
+      display: grid !important;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      align-content: start;
+      gap: 14px;
+    }
+
+    /* 螢光筆疊加畫布 CSS */
+    .canvas-container {
+      position: relative;
+      width: 100%;
+    }
+    #unitDrawCanvas,
+    #drawCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 20;
+      pointer-events: none;
+      touch-action: auto;
+    }
+    #previewCustomScroll.unit-drawing-mode #unitDrawCanvas,
+    #notesScrollArea.drawing-mode #drawCanvas {
+      pointer-events: auto;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    #previewCustomScroll.unit-drawing-mode,
+    #notesScrollArea.drawing-mode {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* 閱讀與編輯區允許文字反白選取 */
+    #viewNoteContent,
+    #previewCustomInner,
+    #newNoteContent,
+    #inputRichText,
+    .weekly-cell,
+    input,
+    textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    /* 手機與平板響應式佈局 */
     @media (max-width: 1023px) {
       #mainLayout {
         height: auto !important;
@@ -376,7 +470,7 @@
     .embed-tab { background: transparent; color: var(--ed-muted); transition: all 0.2s; }
     .embed-tab.active-embed-tab { background: var(--ed-primary); color: var(--ed-on-primary); box-shadow: 0 2px 8px var(--ed-tab-shadow); }
 
-    /* 輕量通知條（取代原生 alert） */
+    /* 輕量通知條 */
     .edu-toast {
       position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-16px);
       z-index: 12000; padding: 10px 18px; border-radius: 999px;
@@ -394,7 +488,7 @@
   <!-- 輕量提示條 -->
   <div id="eduToast" class="edu-toast" role="status" aria-live="polite"></div>
 
-  <!-- 內建確認視窗（取代原生 confirm） -->
+  <!-- 內建確認視窗 -->
   <div id="eduConfirmModal" class="fixed inset-0 z-[11000] bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="rounded-2xl max-w-sm w-full p-5 shadow-2xl" style="background: var(--ed-modal-bg); border: 1px solid var(--ed-border); color: var(--ed-ink);">
       <h3 id="eduConfirmTitle" class="font-bold text-base mb-2 ed-ink">確認操作</h3>
@@ -406,7 +500,7 @@
     </div>
   </div>
 
-  <!-- 頂部導覽列：品牌標誌＋模式副標＋四個圓角立體膠囊按鈕（手機不需左右滑動） -->
+  <!-- 頂部導覽列 -->
   <header class="edu-header sticky top-0 z-30 px-3.5 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 w-full">
     <div class="flex items-center gap-3 min-w-0">
       <div class="brand-icon w-10 h-10 rounded-2xl flex items-center justify-center shrink-0" aria-hidden="true">
@@ -453,19 +547,18 @@
 
   <main class="max-w-[1440px] w-full mx-auto p-3.5 sm:p-6 space-y-3.5 sm:space-y-4">
 
-    <!-- 篩選列：圓潤膠囊科目按鈕（自動折行不超寬）＋年級下拉與排版切換 -->
+    <!-- 篩選列（教具庫專用） -->
     <section id="unitFilterBar" class="view-section active-block">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sm:gap-3 w-full">
-        <!-- 科目膠囊分頁（完全呼應範例圖的圓潤膠囊造型） -->
         <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
           <button onclick="window.setSubject('all')" class="sub-tab active-sub px-4 py-1.5 font-bold text-xs sm:text-sm" data-sub="all">全部</button>
+          <button onclick="window.setSubject('english')" class="sub-tab px-4 py-1.5 font-bold text-xs sm:text-sm" data-sub="english">英文</button>
           <button onclick="window.setSubject('mandarin')" class="sub-tab px-4 py-1.5 font-bold text-xs sm:text-sm" data-sub="mandarin">國語</button>
           <button onclick="window.setSubject('math')" class="sub-tab px-4 py-1.5 font-bold text-xs sm:text-sm" data-sub="math">數學</button>
           <button onclick="window.setSubject('science')" class="sub-tab px-4 py-1.5 font-bold text-xs sm:text-sm" data-sub="science">自然</button>
           <button onclick="window.setSubject('social')" class="sub-tab px-4 py-1.5 font-bold text-xs sm:text-sm" data-sub="social">社會</button>
         </div>
 
-        <!-- 年級篩選與網格切換 -->
         <div class="flex items-center justify-between sm:justify-end gap-2 w-full lg:w-auto shrink-0">
           <div class="ed-btn-soft flex items-center gap-1.5 rounded-full px-3.5 py-1.5 flex-1 sm:flex-none min-w-0">
             <span class="text-sm">🎓</span>
@@ -483,11 +576,40 @@
       </div>
     </section>
 
+    <!-- 學習規劃快捷列（計畫分頁專用：科目篩選＋完成狀態＋週課表總覽） -->
+    <section id="planFilterBar" class="view-section">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 w-full">
+        <!-- 科目篩選膠囊 -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <button onclick="window.setPlanSubjectFilter('all')" class="plan-sub-tab sub-tab active-sub px-3.5 py-1.5 font-bold text-xs sm:text-sm" data-psub="all">全部科目</button>
+          <button onclick="window.setPlanSubjectFilter('english')" class="plan-sub-tab sub-tab px-3.5 py-1.5 font-bold text-xs sm:text-sm" data-psub="english">英文</button>
+          <button onclick="window.setPlanSubjectFilter('mandarin')" class="plan-sub-tab sub-tab px-3.5 py-1.5 font-bold text-xs sm:text-sm" data-psub="mandarin">國語</button>
+          <button onclick="window.setPlanSubjectFilter('natural')" class="hidden" data-psub="natural"></button>
+          <button onclick="window.setPlanSubjectFilter('science')" class="plan-sub-tab sub-tab px-3.5 py-1.5 font-bold text-xs sm:text-sm" data-psub="science">自然</button>
+          <button onclick="window.setPlanSubjectFilter('math')" class="plan-sub-tab sub-tab px-3.5 py-1.5 font-bold text-xs sm:text-sm" data-psub="math">數學</button>
+          <button onclick="window.setPlanSubjectFilter('social')" class="plan-sub-tab sub-tab px-3.5 py-1.5 font-bold text-xs sm:text-sm" data-psub="social">社會</button>
+        </div>
+
+        <!-- 完成狀態與週課表總覽切換 -->
+        <div class="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 sm:gap-2">
+          <div class="flex items-center gap-1.5">
+            <button onclick="window.setPlanStatusFilter('all')" class="plan-filter-tab sub-tab active-sub px-3 py-1.5 font-bold text-xs" data-pfilter="all">全部</button>
+            <button onclick="window.setPlanStatusFilter('todo')" class="plan-filter-tab sub-tab px-3 py-1.5 font-bold text-xs" data-pfilter="todo">⏳ 待完成</button>
+            <button onclick="window.setPlanStatusFilter('done')" class="plan-filter-tab sub-tab px-3 py-1.5 font-bold text-xs" data-pfilter="done">✅ 已完成</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="planTopProgressPill" class="grade-pill">0 / 0</span>
+            <button onclick="window.openPlanWeeklyOverview()" class="ed-btn-primary px-3.5 py-1.5 rounded-full font-bold text-xs">📊 週課表總覽</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- 核心雙欄佈局區 -->
     <div id="mainLayout" class="flex flex-col lg:flex-row gap-4 h-[calc(100vh-225px)] min-h-[560px] transition-all w-full min-w-0">
 
       <!-- 左側：清單面板 -->
-      <div id="listPanel" class="w-full lg:w-[390px] glass-panel flex flex-col shrink-0 relative transition-all rounded-3xl overflow-hidden min-w-0">
+      <div id="listPanel" class="w-full lg:w-[400px] glass-panel flex flex-col shrink-0 relative transition-all rounded-3xl overflow-hidden min-w-0">
         <div class="panel-bar px-4 py-3.5 flex justify-between items-center gap-2">
           <span id="listTitle" class="font-bold text-sm ed-ink truncate">📚 教學資源庫</span>
           <span id="leftHeaderAction" class="shrink-0"><button onclick="window.openAddModal()" class="ed-btn-primary text-xs px-3.5 py-1.5 rounded-full font-bold">+ 嵌入教具</button></span>
@@ -552,7 +674,7 @@
               </div>
               <iframe id="previewIframe" src="" class="w-full h-full border-none absolute inset-0 bg-white hidden" allowfullscreen></iframe>
 
-              <!-- 圖片與文字重點專用預覽容器（含疊加畫布） -->
+              <!-- 圖片與文字重點專用預覽容器 -->
               <div id="previewCustomScroll" class="hidden absolute inset-0 overflow-y-auto overflow-x-hidden p-3.5 sm:p-7" style="background: var(--ed-bg);">
                 <div id="unitCanvasContainer" class="canvas-container relative min-h-full">
                   <canvas id="unitDrawCanvas"></canvas>
@@ -563,16 +685,115 @@
           </div>
         </div>
 
-        <!-- 2. 學習計畫區 -->
+        <!-- 2. 學習規劃中心（週課表總覽＋可新增修改規劃清單＋批次匯入） -->
         <div id="view-plan" class="right-content-view ed-panel-bg">
-          <div class="panel-bar p-3.5 sm:p-4 flex items-center gap-3 shrink-0">
-            <button onclick="window.backToList()" class="lg:hidden ed-btn-soft shrink-0 px-3 py-1.5 rounded-full text-xs font-bold">🔙 返回</button>
-            <h2 class="text-base font-bold ed-ink">📅 計畫內容調整</h2>
+          <div class="panel-bar p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2">
+              <button onclick="window.backToList()" class="lg:hidden ed-btn-soft shrink-0 px-3 py-1.5 rounded-full text-xs font-bold">🔙 返回清單</button>
+              <h2 class="text-base font-bold ed-ink">📅 學習規劃與週課表總覽</h2>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button onclick="window.togglePlanSubPanel('single')" class="ed-btn-primary px-3 py-1.5 rounded-full font-bold text-xs">➕ 新增規劃</button>
+              <button onclick="window.togglePlanSubPanel('batch')" class="ed-btn-accent px-3 py-1.5 rounded-full font-bold text-xs">📋 貼上文字匯入</button>
+            </div>
           </div>
-          <div class="flex-1 flex items-center justify-center ed-muted text-sm font-semibold p-6 text-center">👈 請由左側選擇計畫項目進行實作。</div>
+
+          <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4" style="background: var(--ed-bg);">
+            <!-- 1. 新增 / 修改單筆規劃表單 -->
+            <div id="customPlanForm" class="hidden ed-surface rounded-3xl p-4 sm:p-5 space-y-3 shadow-sm" style="border: 1px solid var(--ed-border);">
+              <div class="flex items-center justify-between">
+                <h4 id="customPlanFormTitle" class="font-bold text-sm ed-ink">➕ 新增單筆學習規劃</h4>
+                <button type="button" onclick="window.closeCustomPlanForm()" class="ed-muted text-xs font-bold">✕ 關閉</button>
+              </div>
+              <input type="text" id="customPlanTitle" placeholder="任務標題（例如：1/9（六）上午｜國語 L7–L12 圈詞聽寫）" class="ed-input w-full p-2.5 rounded-2xl text-xs sm:text-sm">
+              <input type="text" id="customPlanSubNote" placeholder="執行細項或補充說明（選填）" class="ed-input w-full p-2.5 rounded-2xl text-xs">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <select id="customPlanSubject" class="ed-input p-2.5 rounded-2xl text-xs">
+                  <option value="other">✨ 跨科/自動判斷</option>
+                  <option value="english">🔤 英文</option>
+                  <option value="mandarin">📖 國語</option>
+                  <option value="science">🧪 自然</option>
+                  <option value="math">📐 數學</option>
+                  <option value="social">🗺️ 社會</option>
+                </select>
+                <select id="customPlanGrade" class="ed-input p-2.5 rounded-2xl text-xs">
+                  <option value="三年級">三年級</option>
+                  <option value="四年級">四年級</option>
+                  <option value="五年級">五年級</option>
+                  <option value="六年級">六年級</option>
+                </select>
+                <select id="customPlanStage" class="ed-input p-2.5 rounded-2xl text-xs">
+                  <option value="日常打底">日常打底</option>
+                  <option value="考前衝刺">考前衝刺</option>
+                  <option value="模擬測驗">模擬測驗</option>
+                  <option value="考週收尾">考週收尾</option>
+                </select>
+                <input type="date" id="customPlanDate" class="ed-input p-2.5 rounded-2xl text-xs">
+              </div>
+              <div class="flex justify-end gap-2">
+                <button type="button" onclick="window.closeCustomPlanForm()" class="ed-btn-soft px-3.5 py-1.5 rounded-xl text-xs font-bold">取消</button>
+                <button type="button" id="btnSaveCustomPlan" onclick="window.saveCustomPlanItem()" class="ed-btn-primary px-4 py-1.5 rounded-xl text-xs font-bold">💾 加入規劃清單</button>
+              </div>
+            </div>
+
+            <!-- 2. 批次貼上文字自動轉規劃清單 -->
+            <div id="batchPlanForm" class="hidden ed-surface rounded-3xl p-4 sm:p-5 space-y-3 shadow-sm" style="border: 1px solid var(--ed-border);">
+              <div class="flex items-center justify-between">
+                <h4 class="font-bold text-sm ed-ink">📋 貼上複習文字一鍵轉成勾選清單</h4>
+                <button type="button" onclick="document.getElementById('batchPlanForm').classList.add('hidden')" class="ed-muted text-xs font-bold">✕ 關閉</button>
+              </div>
+              <p class="text-xs ed-muted">每行會自動建立一張可勾選與修改的學習規劃卡片，並自動辨識科目標籤：</p>
+              <textarea id="batchPlanText" rows="5" placeholder="請貼上每日複習清單（每行一項）..." class="ed-input w-full p-3 rounded-2xl text-xs leading-relaxed"></textarea>
+              <div class="flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('batchPlanForm').classList.add('hidden')" class="ed-btn-soft px-3.5 py-1.5 rounded-xl text-xs font-bold">取消</button>
+                <button type="button" onclick="window.importBatchPlanFromText()" class="ed-btn-primary px-4 py-1.5 rounded-xl text-xs font-bold">✨ 轉換並加入清單</button>
+              </div>
+            </div>
+
+            <!-- 3. 總進度進度條卡片 -->
+            <div class="ed-surface rounded-3xl p-4 sm:p-5 shadow-sm" style="border: 1px solid var(--ed-border); border-left: 6px solid var(--ed-stripe-1);">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <h3 id="planSummaryHeading" class="font-bold text-sm sm:text-base ed-ink">🎯 學習規劃總進度</h3>
+                <span id="planProgressText" class="text-xs sm:text-sm font-bold px-3 py-1 rounded-full" style="background: var(--ed-badge-bg); color: var(--ed-ink);">已完成 0 / 0 項 (0%)</span>
+              </div>
+              <div class="w-full h-3 rounded-full overflow-hidden" style="background: var(--ed-surface-2); border: 1px solid var(--ed-border);">
+                <div id="planProgressBarFill" class="h-full rounded-full transition-all duration-300" style="width: 0%; background: var(--ed-primary);"></div>
+              </div>
+            </div>
+
+            <!-- 4. 週一～週日週課表總覽（可直接點擊格子編輯與新增週次） -->
+            <div class="ed-surface rounded-3xl p-4 sm:p-5 shadow-sm" style="border: 1px solid var(--ed-border);">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <h3 class="font-bold text-sm sm:text-base ed-ink">🗓️ 週一～週日安排總覽表</h3>
+                  <p class="text-[11px] ed-muted mt-0.5">點擊任一格子即可直接輸入或修改每日安排，離開輸入框自動儲存。</p>
+                </div>
+                <button type="button" onclick="window.addWeeklyRow()" class="ed-btn-soft px-3 py-1.5 rounded-full text-xs font-bold shrink-0">➕ 新增一週</button>
+              </div>
+
+              <div class="overflow-x-auto pb-1">
+                <table class="w-full text-xs text-left border-separate" style="border-spacing: 6px; min-width: 760px;">
+                  <thead>
+                    <tr style="color: var(--ed-muted);">
+                      <th class="px-2 py-1 font-bold w-24">週次 / 日期</th>
+                      <th class="px-2 py-1 font-bold">週一</th>
+                      <th class="px-2 py-1 font-bold">週二</th>
+                      <th class="px-2 py-1 font-bold">週三</th>
+                      <th class="px-2 py-1 font-bold">週四</th>
+                      <th class="px-2 py-1 font-bold">週五</th>
+                      <th class="px-2 py-1 font-bold">週六</th>
+                      <th class="px-2 py-1 font-bold">週日</th>
+                      <th class="px-1 py-1 w-7"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="weeklyScheduleBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <!-- 3. 重點筆記區 -->
+        <!-- 3. 重點筆記區（含編輯修改功能＋米白暖粉配色） -->
         <div id="view-notes" class="right-content-view ed-panel-bg">
           <div class="panel-bar p-3.5 sm:p-4 flex flex-col xl:flex-row justify-between xl:items-center shrink-0 gap-2.5">
             <div class="flex items-center gap-2.5 overflow-hidden min-w-0">
@@ -582,14 +803,15 @@
 
             <div class="flex gap-1.5 sm:gap-2 shrink-0 items-center flex-wrap max-w-full" id="noteToolbar" style="display:none;">
               <a id="btnExternalNotebook" href="#" target="_blank" class="hidden ed-btn-accent px-3 py-1.5 text-xs font-bold rounded-full shadow">📖 NotebookLM ↗</a>
+              <button onclick="window.editCurrentNote()" id="editNoteBtn" class="ed-btn-soft px-3 py-1.5 text-xs font-bold rounded-full shrink-0">✏️ 編輯筆記</button>
 
               <!-- 進階畫筆控制列 -->
               <div id="drawSubToolbar" class="hidden flex-wrap items-center gap-2 ed-surface px-3 py-1.5 rounded-full max-w-full" style="border: 1px solid var(--ed-border);">
                 <div class="flex gap-1.5 items-center">
                   <button onclick="window.setPenColor('241, 212, 157', this)" class="w-5 h-5 rounded-full bg-amber-300 border-2 border-white color-btn shadow" title="暖黃"></button>
-                  <button onclick="window.setPenColor('143, 212, 182', this)" class="w-5 h-5 rounded-full bg-emerald-300 border-2 border-transparent color-btn" title="薄荷綠"></button>
-                  <button onclick="window.setPenColor('197, 195, 223', this)" class="w-5 h-5 rounded-full bg-violet-300 border-2 border-transparent color-btn" title="淡紫"></button>
-                  <button onclick="window.setPenColor('233, 139, 152', this)" class="w-5 h-5 rounded-full bg-rose-300 border-2 border-transparent color-btn" title="柔粉"></button>
+                  <button onclick="window.setPenColor('122, 148, 125', this)" class="w-5 h-5 rounded-full bg-emerald-400 border-2 border-transparent color-btn" title="草綠"></button>
+                  <button onclick="window.setPenColor('78, 99, 128', this)" class="w-5 h-5 rounded-full bg-slate-500 border-2 border-transparent color-btn" title="霧藍"></button>
+                  <button onclick="window.setPenColor('184, 66, 79', this)" class="w-5 h-5 rounded-full bg-rose-500 border-2 border-transparent color-btn" title="暖粉"></button>
                 </div>
                 <div class="flex items-center gap-1">
                   <span class="text-[10px] font-bold ed-muted">粗細</span>
@@ -606,35 +828,38 @@
             </div>
           </div>
 
-          <div class="flex-1 overflow-y-auto overflow-x-hidden relative p-3.5 sm:p-6 no-scrollbar" id="notesScrollArea" style="background: var(--ed-bg);">
-            <!-- 新增筆記表單 -->
+          <div class="flex-1 overflow-y-auto overflow-x-hidden relative p-3.5 sm:p-6" id="notesScrollArea" style="background: var(--ed-bg);">
+            <!-- 新增 / 修改筆記表單 -->
             <div id="noteEditorForm" class="max-w-3xl mx-auto w-full">
               <div class="ed-surface p-4 sm:p-6 rounded-3xl shadow-md" style="border: 1px solid var(--ed-border);">
-                <h3 class="font-bold text-base mb-4 ed-ink">📝 建立學習筆記</h3>
+                <div class="flex items-center justify-between gap-2 mb-4">
+                  <h3 id="noteFormHeading" class="font-bold text-base ed-ink">📝 建立學習筆記</h3>
+                  <button type="button" id="cancelEditNoteBtn" onclick="window.cancelNoteEdit()" class="hidden ed-btn-soft px-3 py-1 rounded-full text-xs font-bold">取消修改</button>
+                </div>
 
                 <label class="text-xs font-bold ml-1 block mb-1 ed-muted">筆記標題 (必填)：</label>
-                <input type="text" id="newNoteTitle" placeholder="例如：三年級自然重點整理" class="ed-input w-full p-3 rounded-2xl text-sm mb-4">
+                <input type="text" id="newNoteTitle" placeholder="請輸入筆記標題..." class="ed-input w-full p-3 rounded-2xl text-sm mb-4">
 
                 <label class="text-xs font-bold ml-1 block mb-1 ed-muted">綁定外部 NotebookLM 連結 (選填)：</label>
                 <input type="text" id="newNoteUrl" placeholder="https://notebook.google.com/..." class="ed-input w-full p-3 rounded-2xl text-sm mb-4">
 
-                <label class="text-xs font-bold ml-1 mb-1 block ed-muted">筆記內容 (選填，支援貼上格式化文本)：</label>
-                <div id="newNoteContent" contenteditable="true" class="ed-input w-full p-3.5 rounded-2xl text-sm min-h-[220px] leading-relaxed overflow-y-auto break-words"></div>
+                <label class="text-xs font-bold ml-1 mb-1 block ed-muted">筆記內容 (支援貼上表格、重點清單與格式化文本)：</label>
+                <div id="newNoteContent" contenteditable="true" class="rich-content ed-input w-full p-3.5 rounded-2xl text-sm min-h-[220px] leading-relaxed overflow-y-auto break-words"></div>
 
                 <div class="flex gap-3 pt-4 mt-5" style="border-top: 1px solid var(--ed-border);">
-                  <button onclick="document.getElementById('newNoteTitle').value=''; document.getElementById('newNoteContent').innerHTML=''; document.getElementById('newNoteUrl').value='';" class="ed-btn-soft font-bold py-2.5 px-4 rounded-2xl text-sm">清空</button>
-                  <button onclick="window.saveNewNote()" class="ed-btn-primary flex-1 font-bold py-2.5 px-4 rounded-2xl text-sm">💾 儲存至我的筆記本</button>
+                  <button type="button" onclick="window.clearNoteFormInputs()" class="ed-btn-soft font-bold py-2.5 px-4 rounded-2xl text-sm">清空</button>
+                  <button type="button" id="saveNoteBtn" onclick="window.saveNewNote()" class="ed-btn-primary flex-1 font-bold py-2.5 px-4 rounded-2xl text-sm">💾 儲存至我的筆記本</button>
                 </div>
               </div>
             </div>
 
             <!-- 閱讀筆記與精準疊加畫布 -->
-            <div id="noteViewerArea" class="hidden relative max-w-3xl mx-auto h-full pb-8 w-full">
+            <div id="noteViewerArea" class="hidden relative max-w-3xl mx-auto min-h-full pb-8 w-full">
               <div class="canvas-container relative min-h-[380px]" id="canvasContainer">
                 <canvas id="drawCanvas"></canvas>
                 <div class="relative z-0 p-5 sm:p-6 ed-surface rounded-3xl shadow-md min-h-[380px] w-full" style="border: 1px solid var(--ed-border);">
                   <h1 id="viewNoteTitle" class="text-lg sm:text-2xl font-bold mb-5 pb-3 break-words ed-ink" style="border-bottom: 1px solid var(--ed-border);"></h1>
-                  <div id="viewNoteContent" class="text-sm sm:text-base leading-loose whitespace-pre-wrap break-words"></div>
+                  <div id="viewNoteContent" class="rich-content text-sm sm:text-base leading-loose whitespace-pre-wrap break-words"></div>
                 </div>
               </div>
             </div>
@@ -679,7 +904,6 @@
         <button onclick="window.closeModal('addExternalModal')" class="ed-muted hover:opacity-75 text-xl leading-none px-1">✕</button>
       </div>
 
-      <!-- 模式切換分頁 -->
       <div class="grid grid-cols-3 gap-1.5 ed-surface p-1 rounded-2xl mb-3.5 shrink-0 text-[11px] sm:text-xs font-bold" style="border: 1px solid var(--ed-border);">
         <button type="button" onclick="window.switchEmbedType('url')" id="tab-embed-url" class="embed-tab active-embed-tab py-2 px-1 rounded-xl truncate">🔗 網址</button>
         <button type="button" onclick="window.switchEmbedType('image')" id="tab-embed-image" class="embed-tab py-2 px-1 rounded-xl truncate">🖼️ 上傳圖片</button>
@@ -687,9 +911,9 @@
       </div>
 
       <div class="space-y-3 text-sm overflow-y-auto overflow-x-hidden pr-0.5 flex-1">
-        <input id="inputTitle" type="text" placeholder="單元名稱 (必填，例如：分數的加減重點)..." class="ed-input w-full p-2.5 rounded-2xl" />
+        <input id="inputTitle" type="text" placeholder="單元名稱 (必填)..." class="ed-input w-full p-2.5 rounded-2xl" />
         <div class="grid grid-cols-2 gap-2">
-          <select id="inputSubject" class="ed-input w-full p-2.5 rounded-2xl text-xs sm:text-sm"><option value="other">✨ 跨領域</option><option value="math">📐 數學</option><option value="science">🧪 自然</option><option value="mandarin">🌸 國語</option><option value="social">🗺️ 社會</option></select>
+          <select id="inputSubject" class="ed-input w-full p-2.5 rounded-2xl text-xs sm:text-sm"><option value="other">✨ 跨領域</option><option value="english">🔤 英文</option><option value="math">📐 數學</option><option value="science">🧪 自然</option><option value="mandarin">🌸 國語</option><option value="social">🗺️ 社會</option></select>
           <select id="inputGrade" class="ed-input w-full p-2.5 rounded-2xl text-xs sm:text-sm"><option value="三年級">三年級</option><option value="四年級">四年級</option><option value="五年級">五年級</option><option value="六年級">六年級</option></select>
         </div>
 
@@ -755,8 +979,8 @@
             <button type="button" onmousedown="event.preventDefault(); window.execRichCmd('insertHorizontalRule')" class="ed-btn-soft px-2 py-1 rounded-lg" title="插入分隔線">― 分隔</button>
 
             <input type="file" id="richTextImageInput" accept="image/*" class="hidden" onchange="window.handleRichTextImageInsert(this)">
-            <button type="button" id="btnInsertRichImg" onmousedown="window.saveRichSelection()" onclick="document.getElementById('richTextImageInput').click()" class="ed-btn-primary px-2.5 py-1 rounded-lg font-bold" title="在游標位置插入圖片並存至 Google Drive">🖼️ 插圖</button>
-            <button type="button" onclick="window.cleanRichEditorPaste()" class="ed-btn-soft px-2 py-1 rounded-lg font-bold" title="清除外部貼上的雜亂底色與字體">🧹 清格式</button>
+            <button type="button" id="btnInsertRichImg" onmousedown="window.saveRichSelection()" onclick="document.getElementById('richTextImageInput').click()" class="ed-btn-primary px-2.5 py-1 rounded-lg font-bold" title="在游標位置插入圖片">🖼️ 插圖</button>
+            <button type="button" onclick="window.cleanRichEditorPaste()" class="ed-btn-soft px-2 py-1 rounded-lg font-bold" title="清除雜亂格式">🧹 清格式</button>
           </div>
 
           <div id="inputRichText" contenteditable="true" placeholder="請直接貼上或輸入教材文字（亦支援 Ctrl+V 直接貼上截圖）..." class="rich-content ed-input w-full p-3.5 rounded-2xl text-sm min-h-[200px] max-h-[320px] overflow-y-auto"></div>
@@ -783,7 +1007,6 @@
       .replace(/ on\w+=\w+/gi, '');
   }
 
-  // 內建輕量通知條與確認對話框
   var toastTimer = null;
   window.showToast = function(msg, isWarn) {
       var el = document.getElementById('eduToast');
@@ -823,14 +1046,77 @@
     return [];
   }
 
+  const SUBJECT_LABELS = {
+      english: '英文',
+      mandarin: '國語',
+      science: '自然',
+      math: '數學',
+      social: '社會'
+  };
+
+  function detectSubjectsFromText(text) {
+      const s = String(text || '');
+      const found = [];
+      if (/英文|英語|Unit|Review|單字|聽力/i.test(s)) found.push('english');
+      if (/國語|國文|生字|圈詞|形近字|多音字|語文天地|L\d+/i.test(s)) found.push('mandarin');
+      if (/自然|動物|磁鐵|實驗|指北針|酸鹼/i.test(s)) found.push('science');
+      if (/數學|公斤|公克|分數|除法|圓規|半徑|直徑|計算|單元\s*\d+/i.test(s)) found.push('math');
+      if (/社會|習作|權利|責任|班級/i.test(s)) found.push('social');
+      if (/五科|全科/.test(s)) return ['english', 'mandarin', 'science', 'math', 'social'];
+      if (/國數/.test(s)) return ['mandarin', 'math'];
+      if (/國自/.test(s)) return ['mandarin', 'science'];
+      if (/數社/.test(s)) return ['math', 'social'];
+      return Array.from(new Set(found));
+  }
+
+  function itemMatchesPlanSubject(item, filterSub) {
+      if (!filterSub || filterSub === 'all') return true;
+      if (Array.isArray(item.subjects) && item.subjects.length > 0) {
+          return item.subjects.includes(filterSub);
+      }
+      if (item.subject && item.subject !== 'other') {
+          return item.subject === filterSub;
+      }
+      const detected = detectSubjectsFromText((item.title || '') + ' ' + (item.subNote || ''));
+      return detected.includes(filterSub);
+  }
+
+  function formatPlanSubjectTags(item) {
+      let subs = Array.isArray(item.subjects) && item.subjects.length > 0
+          ? item.subjects.slice()
+          : (item.subject && item.subject !== 'other' ? [item.subject] : detectSubjectsFromText((item.title || '') + ' ' + (item.subNote || '')));
+      if (!subs.length) return '';
+      return subs.filter(k => SUBJECT_LABELS[k]).map(k => `<span class="subject-chip">${esc(SUBJECT_LABELS[k])}</span>`).join('');
+  }
+
+  function createEmptyWeeklyRow(label) {
+      return {
+          id: 'wk-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
+          label: label || '第 1 週',
+          mon: '',
+          tue: '',
+          wed: '',
+          thu: '',
+          fri: '',
+          sat: '',
+          sun: ''
+      };
+  }
+
   window.cloudReady = false;
   window.resources = [];
   window.planItems = [];
+  window.weeklySchedule = [];
   window.savedNotes = [];
   window.currentMode = 'unit';
   window.currentSubject = 'all';
   window.currentGrade = 'all';
+  window.planSubjectFilter = 'all';
+  window.planStatusFilter = 'all';
+  window.editingPlanId = null;
   window.activeResourceId = null;
+  window.activeNoteId = null;
+  window.editingNoteId = null;
   window.isGridLayout = false;
 
   window.currentEmbedType = 'url';
@@ -840,7 +1126,12 @@
 
   var saveT = null;
   window.saveToCloud = function() {
-      var payload = { resources: window.resources, planList: window.planItems, notesList: window.savedNotes };
+      var payload = {
+          resources: window.resources,
+          planList: window.planItems,
+          weeklySchedule: window.weeklySchedule,
+          notesList: window.savedNotes
+      };
       if (window.google && window.google.script) {
           if (!window.cloudReady) return;
           clearTimeout(saveT);
@@ -921,6 +1212,18 @@
       }
   };
 
+  window.openPlanWeeklyOverview = function() {
+      window.renderWeeklySchedule();
+      if (window.innerWidth < 1024) {
+          document.getElementById('listPanel').classList.add('hidden');
+          document.getElementById('listPanel').classList.remove('flex');
+          document.getElementById('previewPanel').classList.remove('hidden');
+          document.getElementById('previewPanel').classList.add('flex');
+          window.openRightPanel('plan');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+  };
+
   window.switchMode = function(mode) {
       window.currentMode = mode;
       document.body.setAttribute('data-mode', mode);
@@ -928,7 +1231,7 @@
       var modeMeta = {
           unit:     { subtitle: '晴空探險', themeColor: '#F5F2EB' },
           plan:     { subtitle: '森林小隊', themeColor: '#F4EBDD' },
-          notes:    { subtitle: '星空夜讀', themeColor: '#483A50' },
+          notes:    { subtitle: '米白手札', themeColor: '#DDD0B9' },
           analysis: { subtitle: '弱點分析', themeColor: '#F5F2EB' }
       };
       var meta = modeMeta[mode] || modeMeta.unit;
@@ -938,28 +1241,38 @@
       if (metaTheme) metaTheme.setAttribute('content', meta.themeColor);
 
       document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active-mode'));
-      document.getElementById('btn-mode-' + mode).classList.add('active-mode');
+      var activeBtn = document.getElementById('btn-mode-' + mode);
+      if (activeBtn) activeBtn.classList.add('active-mode');
 
-      const filterBar = document.getElementById('unitFilterBar');
+      const unitFilterBar = document.getElementById('unitFilterBar');
+      const planFilterBar = document.getElementById('planFilterBar');
       const leftTitle = document.getElementById('listTitle');
       const leftAction = document.getElementById('leftHeaderAction');
 
+      if (unitFilterBar) unitFilterBar.classList.remove('active-block');
+      if (planFilterBar) planFilterBar.classList.remove('active-block');
+
       if (mode === 'unit') {
-          filterBar.classList.add('active-block');
+          if (unitFilterBar) unitFilterBar.classList.add('active-block');
           leftTitle.innerHTML = '📚 教學資源庫';
           leftAction.innerHTML = `<button onclick="window.openAddModal()" class="ed-btn-primary text-xs px-3.5 py-1.5 rounded-full font-bold">+ 嵌入教具</button>`;
-      } else {
-          filterBar.classList.remove('active-block');
-          if (mode === 'plan') { leftTitle.innerHTML = '📅 學習計畫清單'; leftAction.innerHTML = ''; }
-          if (mode === 'notes') { leftTitle.innerHTML = '🔖 我的筆記本'; leftAction.innerHTML = `<button onclick="window.showNoteEditor()" class="ed-btn-primary text-xs px-3.5 py-1.5 rounded-full font-bold">+ 新增筆記</button>`; }
-          if (mode === 'analysis') { leftTitle.innerHTML = '🎯 弱點分析報告'; leftAction.innerHTML = ''; }
+      } else if (mode === 'plan') {
+          if (planFilterBar) planFilterBar.classList.add('active-block');
+          leftTitle.innerHTML = '📅 學習規劃清單';
+          leftAction.innerHTML = `<button onclick="window.openAddPlanItemPrompt()" class="ed-btn-primary text-xs px-3.5 py-1.5 rounded-full font-bold">+ 新增規劃</button>`;
+          window.renderWeeklySchedule();
+      } else if (mode === 'notes') {
+          leftTitle.innerHTML = '🔖 我的筆記本';
+          leftAction.innerHTML = `<button onclick="window.showNoteEditor()" class="ed-btn-primary text-xs px-3.5 py-1.5 rounded-full font-bold">+ 新增筆記</button>`;
+      } else if (mode === 'analysis') {
+          leftTitle.innerHTML = '🎯 弱點分析報告';
+          leftAction.innerHTML = '';
       }
 
       window.renderLeftList();
       window.openRightPanel(mode);
       window.backToList();
 
-      // 手機版切到弱點分析時直接顯示分析面板
       if (mode === 'analysis' && window.innerWidth < 1024) {
           document.getElementById('listPanel').classList.add('hidden');
           document.getElementById('listPanel').classList.remove('flex');
@@ -974,22 +1287,68 @@
       if (target) target.classList.add('active-view');
   };
 
+  window.updatePlanProgressUI = function() {
+      const filtered = window.planItems.filter(p => itemMatchesPlanSubject(p, window.planSubjectFilter));
+      const total = filtered.length;
+      const done = filtered.filter(p => p.completed).length;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+      const badge = document.getElementById('planCountBadge');
+      if (badge) badge.innerText = window.planItems.length;
+
+      const subName = window.planSubjectFilter === 'all' ? '全部科目' : (SUBJECT_LABELS[window.planSubjectFilter] || '');
+      const heading = document.getElementById('planSummaryHeading');
+      if (heading) heading.innerText = `🎯 ${subName}規劃總進度`;
+
+      const progEl = document.getElementById('planProgressText');
+      if (progEl) progEl.innerText = `已完成 ${done} / ${total} 項 (${pct}%)`;
+      const topPill = document.getElementById('planTopProgressPill');
+      if (topPill) topPill.innerText = `${done} / ${total}`;
+      const fill = document.getElementById('planProgressBarFill');
+      if (fill) fill.style.width = pct + '%';
+  };
+
+  window.setPlanSubjectFilter = function(sub) {
+      window.planSubjectFilter = sub;
+      document.querySelectorAll('.plan-sub-tab').forEach(b => {
+          b.classList.toggle('active-sub', b.dataset.psub === sub);
+      });
+      window.renderLeftList();
+  };
+
+  window.setPlanStatusFilter = function(status) {
+      window.planStatusFilter = status;
+      document.querySelectorAll('.plan-filter-tab').forEach(b => {
+          b.classList.toggle('active-sub', b.dataset.pfilter === status);
+      });
+      window.renderLeftList();
+  };
+
   window.renderLeftList = function() {
       const grid = document.getElementById('cardsGrid');
       grid.innerHTML = '';
-      document.getElementById('planCountBadge').innerText = window.planItems.length;
+      window.updatePlanProgressUI();
       let itemsToRender = [];
 
       if (window.currentMode === 'unit') {
           itemsToRender = window.resources.filter(r => (window.currentSubject === 'all' || r.subject === window.currentSubject) && (window.currentGrade === 'all' || r.gradeLevel === window.currentGrade));
       } else if (window.currentMode === 'plan') {
-          itemsToRender = window.planItems;
+          itemsToRender = window.planItems.filter(p => {
+              if (!itemMatchesPlanSubject(p, window.planSubjectFilter)) return false;
+              if (window.planStatusFilter === 'todo') return !p.completed;
+              if (window.planStatusFilter === 'done') return !!p.completed;
+              return true;
+          });
       } else if (window.currentMode === 'notes') {
           itemsToRender = window.savedNotes;
       }
 
       if (itemsToRender.length === 0) {
-          grid.innerHTML = `<div class="text-center ed-muted text-xs mt-10 font-semibold">目前沒有資料</div>`;
+          if (window.currentMode === 'plan') {
+              grid.innerHTML = `<div class="text-center ed-muted text-xs mt-10 space-y-3 font-semibold"><p>目前沒有學習規劃項目</p><button onclick="window.openAddPlanItemPrompt()" class="ed-btn-primary px-4 py-2 rounded-full text-xs font-bold">➕ 新增第一筆學習規劃</button></div>`;
+          } else {
+              grid.innerHTML = `<div class="text-center ed-muted text-xs mt-10 font-semibold">目前沒有資料</div>`;
+          }
           return;
       }
 
@@ -1033,27 +1392,51 @@
                     <span class="font-bold" style="color: var(--ed-primary);">▶ 預覽</span>
                   </div>`;
           } else if (window.currentMode === 'plan') {
-              const isSelected = (!window.isGridLayout && item.id === window.activeResourceId) ? 'is-selected' : '';
-              card.className = `edu-card ${altStripe} ${isSelected} min-w-0`;
-              card.onclick = () => { window.switchMode('unit'); window.openUnit(item.id); };
+              const isDone = !!item.completed;
+              card.className = `edu-card ${altStripe} ${isDone ? 'plan-done' : ''} min-w-0`;
+              card.onclick = () => {
+                  const linkedRes = window.resources.find(r => r.id === item.id);
+                  if (linkedRes) {
+                      window.switchMode('unit');
+                      window.openUnit(item.id);
+                  } else {
+                      window.togglePlanItemDone(null, item.id);
+                  }
+              };
+              const subChips = formatPlanSubjectTags(item);
+              const stageTag = item.stage ? `<span class="type-text">${esc(item.stage)}</span>` : '';
+              const subNoteHtml = item.subNote ? `<p class="text-xs mb-2.5 leading-relaxed ed-muted break-words">${esc(item.subNote)}</p>` : '';
               card.innerHTML = `
                   <div class="flex items-center justify-between gap-2 mb-2">
-                    <span class="grade-pill">${esc(item.gradeLevel)}</span>
-                    <button onclick="window.removeFromPlan(event, '${esc(item.id)}')" class="ed-muted hover:opacity-75 text-xs z-10 px-1" title="移除計畫">🗑️</button>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <input type="checkbox" ${isDone ? 'checked' : ''} onclick="window.togglePlanItemDone(event, '${esc(item.id)}')" class="w-4 h-4 rounded cursor-pointer" style="accent-color: var(--ed-primary);">
+                      <span class="grade-pill">${esc(item.gradeLevel || '三年級')}</span>
+                      ${subChips}
+                      ${stageTag}
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button onclick="window.editPlanItem(event, '${esc(item.id)}')" class="ed-muted hover:opacity-75 text-xs z-10 px-1" title="修改規劃">✏️</button>
+                      <button onclick="window.removeFromPlan(event, '${esc(item.id)}')" class="ed-muted hover:opacity-75 text-xs z-10 px-1" title="移除計畫">🗑️</button>
+                    </div>
                   </div>
-                  <h3 class="text-sm sm:text-[15px] font-bold mb-3 leading-snug break-words ed-ink">${esc(item.title)}</h3>
+                  <h3 class="text-sm sm:text-[15px] font-bold mb-1.5 leading-snug break-words ed-ink ${isDone ? 'line-through' : ''}">${esc(item.title)}</h3>
+                  ${subNoteHtml}
                   <div class="pt-2.5 flex items-center justify-between gap-2 text-xs" style="border-top: 1px solid var(--ed-border);">
                     <span class="font-bold shrink-0 ed-muted">目標日:</span>
-                    <input type="date" value="${esc(item.targetDate)}" class="ed-input rounded-xl px-2 py-1 text-xs z-10 max-w-[160px]" onclick="event.stopPropagation()" onchange="window.updatePlanDate('${esc(item.id)}', this.value)">
+                    <input type="date" value="${esc(item.targetDate || '')}" class="ed-input rounded-xl px-2 py-1 text-xs z-10 max-w-[160px]" onclick="event.stopPropagation()" onchange="window.updatePlanDate('${esc(item.id)}', this.value)">
                   </div>`;
           } else if (window.currentMode === 'notes') {
-              card.className = `edu-card ${altStripe} min-w-0`;
+              const isSelected = String(item.id) === String(window.activeNoteId) ? 'is-selected' : '';
+              card.className = `edu-card ${altStripe} ${isSelected} min-w-0`;
               card.onclick = () => window.viewNote(item.id);
               const plainText = String(item.content || '').replace(/<[^>]*>?/gm, '');
               card.innerHTML = `
                   <div class="flex items-center justify-between gap-2 mb-2">
                     <span class="grade-pill">筆記</span>
-                    <button onclick="window.deleteNote(event, '${esc(item.id)}')" class="ed-muted hover:opacity-75 text-xs z-10 px-1" title="刪除筆記">🗑️</button>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button onclick="window.editNoteById(event, '${esc(item.id)}')" class="ed-muted hover:opacity-75 text-xs z-10 px-1" title="修改筆記">✏️</button>
+                      <button onclick="window.deleteNote(event, '${esc(item.id)}')" class="ed-muted hover:opacity-75 text-xs z-10 px-1" title="刪除筆記">🗑️</button>
+                    </div>
                   </div>
                   <h3 class="text-sm sm:text-[15px] font-bold mb-1.5 leading-snug break-words ed-ink">${esc(item.title)}</h3>
                   <div class="text-xs line-clamp-2 leading-relaxed break-words ed-muted">${esc(plainText)}</div>`;
@@ -1197,6 +1580,70 @@
       window.renderLeftList();
   };
 
+  // ==========================================
+  // 學習規劃管理（新增、修改、批次匯入、週一～週日總覽表）
+  // ==========================================
+  window.closeCustomPlanForm = function() {
+      window.editingPlanId = null;
+      document.getElementById('customPlanTitle').value = '';
+      document.getElementById('customPlanSubNote').value = '';
+      document.getElementById('customPlanSubject').value = 'other';
+      document.getElementById('customPlanDate').value = '';
+      document.getElementById('customPlanForm').classList.add('hidden');
+  };
+
+  window.togglePlanSubPanel = function(type) {
+      const singleForm = document.getElementById('customPlanForm');
+      const batchForm = document.getElementById('batchPlanForm');
+      if (type === 'single') {
+          batchForm.classList.add('hidden');
+          if (!singleForm.classList.contains('hidden') && !window.editingPlanId) {
+              window.closeCustomPlanForm();
+          } else {
+              window.editingPlanId = null;
+              document.getElementById('customPlanFormTitle').innerText = '➕ 新增單筆學習規劃';
+              document.getElementById('btnSaveCustomPlan').innerText = '💾 加入規劃清單';
+              document.getElementById('customPlanTitle').value = '';
+              document.getElementById('customPlanSubNote').value = '';
+              document.getElementById('customPlanSubject').value = 'other';
+              document.getElementById('customPlanDate').value = '';
+              singleForm.classList.remove('hidden');
+              document.getElementById('customPlanTitle').focus();
+          }
+      } else {
+          window.closeCustomPlanForm();
+          batchForm.classList.toggle('hidden');
+          if (!batchForm.classList.contains('hidden')) document.getElementById('batchPlanText').focus();
+      }
+      window.openPlanWeeklyOverview();
+  };
+
+  window.openAddPlanItemPrompt = function() {
+      window.togglePlanSubPanel('single');
+  };
+
+  window.editPlanItem = function(e, id) {
+      if (e && e.stopPropagation) e.stopPropagation();
+      const item = window.planItems.find(p => String(p.id) === String(id));
+      if (!item) return;
+
+      window.editingPlanId = item.id;
+      document.getElementById('batchPlanForm').classList.add('hidden');
+      document.getElementById('customPlanFormTitle').innerText = '✏️ 修改學習規劃項目';
+      document.getElementById('btnSaveCustomPlan').innerText = '💾 儲存修改';
+      document.getElementById('customPlanTitle').value = item.title || '';
+      document.getElementById('customPlanSubNote').value = item.subNote || '';
+      document.getElementById('customPlanSubject').value = item.subject || 'other';
+      document.getElementById('customPlanGrade').value = item.gradeLevel || '三年級';
+      document.getElementById('customPlanStage').value = item.stage || '日常打底';
+      document.getElementById('customPlanDate').value = item.targetDate || '';
+
+      const singleForm = document.getElementById('customPlanForm');
+      singleForm.classList.remove('hidden');
+      window.openPlanWeeklyOverview();
+      document.getElementById('customPlanTitle').focus();
+  };
+
   window.togglePlanStatus = function(e, id) {
       if (e && e.stopPropagation) e.stopPropagation();
       const targetId = id || window.activeResourceId;
@@ -1205,20 +1652,184 @@
       if (!res) return;
       const planIndex = window.planItems.findIndex(p => p.id === targetId);
       if (planIndex > -1) { window.planItems.splice(planIndex, 1); }
-      else { window.planItems.push({ id: res.id, title: res.title, subject: res.subject, gradeLevel: res.gradeLevel, targetDate: '' }); }
+      else {
+          const subs = (res.subject && res.subject !== 'other') ? [res.subject] : detectSubjectsFromText(res.title);
+          window.planItems.unshift({ id: res.id, title: res.title, subject: res.subject, subjects: subs, gradeLevel: res.gradeLevel, stage: '教具練習', targetDate: '', completed: false });
+      }
       window.saveToCloud();
       if (window.currentMode === 'unit' || window.currentMode === 'plan') window.renderLeftList();
       if (window.activeResourceId === targetId && window.currentMode === 'unit') window.openUnit(targetId);
   };
-  window.removeFromPlan = function(e, id) { e.stopPropagation(); window.planItems = window.planItems.filter(p => p.id !== id); window.saveToCloud(); window.renderLeftList(); };
-  window.updatePlanDate = function(id, dateStr) { const item = window.planItems.find(p => p.id === id); if (item) { item.targetDate = dateStr; window.saveToCloud(); } };
+
+  window.togglePlanItemDone = function(e, id) {
+      if (e && e.stopPropagation) e.stopPropagation();
+      const item = window.planItems.find(p => String(p.id) === String(id));
+      if (!item) return;
+      item.completed = !item.completed;
+      window.saveToCloud();
+      window.renderLeftList();
+  };
+
+  window.removeFromPlan = function(e, id) {
+      e.stopPropagation();
+      window.planItems = window.planItems.filter(p => String(p.id) !== String(id));
+      if (String(window.editingPlanId) === String(id)) window.closeCustomPlanForm();
+      window.saveToCloud();
+      window.renderLeftList();
+  };
+
+  window.updatePlanDate = function(id, dateStr) {
+      const item = window.planItems.find(p => String(p.id) === String(id));
+      if (item) { item.targetDate = dateStr; window.saveToCloud(); }
+  };
+
+  window.saveCustomPlanItem = function() {
+      const title = document.getElementById('customPlanTitle').value.trim();
+      const subNote = document.getElementById('customPlanSubNote').value.trim();
+      const selectedSub = document.getElementById('customPlanSubject').value;
+      const gradeLevel = document.getElementById('customPlanGrade').value;
+      const stage = document.getElementById('customPlanStage').value;
+      const targetDate = document.getElementById('customPlanDate').value;
+      if (!title) { window.showToast('請輸入規劃項目標題！', true); return; }
+
+      const subs = selectedSub !== 'other' ? [selectedSub] : detectSubjectsFromText(title + ' ' + subNote);
+
+      if (window.editingPlanId) {
+          const idx = window.planItems.findIndex(p => String(p.id) === String(window.editingPlanId));
+          if (idx > -1) {
+              window.planItems[idx].title = title;
+              window.planItems[idx].subNote = subNote;
+              window.planItems[idx].subject = selectedSub;
+              window.planItems[idx].subjects = subs;
+              window.planItems[idx].gradeLevel = gradeLevel;
+              window.planItems[idx].stage = stage;
+              window.planItems[idx].targetDate = targetDate;
+          }
+          window.closeCustomPlanForm();
+          window.saveToCloud();
+          window.renderLeftList();
+          window.showToast('✅ 已更新學習規劃');
+          return;
+      }
+
+      window.planItems.unshift({
+          id: 'plan-custom-' + Date.now(),
+          title: title,
+          subNote: subNote,
+          stage: stage,
+          subject: selectedSub,
+          subjects: subs,
+          gradeLevel: gradeLevel,
+          targetDate: targetDate,
+          completed: false
+      });
+      window.closeCustomPlanForm();
+      window.saveToCloud();
+      window.renderLeftList();
+      window.showToast('✅ 已新增學習規劃');
+  };
+
+  window.importBatchPlanFromText = function() {
+      const raw = document.getElementById('batchPlanText').value.trim();
+      if (!raw) { window.showToast('請先貼上規劃文字！', true); return; }
+      const lines = raw.split(/\r?\n/).map(l => l.replace(/^[-*•\d.)、\s]+/, '').trim()).filter(Boolean);
+      if (!lines.length) { window.showToast('沒有偵測到有效行數！', true); return; }
+
+      lines.reverse().forEach((line, idx) => {
+          const subs = detectSubjectsFromText(line);
+          window.planItems.unshift({
+              id: 'plan-batch-' + Date.now() + '-' + idx,
+              title: line,
+              subNote: '',
+              stage: '自訂規劃',
+              subject: subs.length === 1 ? subs[0] : 'other',
+              subjects: subs,
+              gradeLevel: '三年級',
+              targetDate: '',
+              completed: false
+          });
+      });
+
+      document.getElementById('batchPlanText').value = '';
+      document.getElementById('batchPlanForm').classList.add('hidden');
+      window.saveToCloud();
+      window.renderLeftList();
+      window.showToast(`✅ 已轉換 ${lines.length} 項規劃並加入清單！`);
+  };
+
+  // ==========================================
+  // 週一～週日週課表總覽渲染與編輯
+  // ==========================================
+  window.renderWeeklySchedule = function() {
+      const tbody = document.getElementById('weeklyScheduleBody');
+      if (!tbody) return;
+      if (!Array.isArray(window.weeklySchedule) || window.weeklySchedule.length === 0) {
+          window.weeklySchedule = [
+              createEmptyWeeklyRow('第 1 週'),
+              createEmptyWeeklyRow('第 2 週'),
+              createEmptyWeeklyRow('第 3 週'),
+              createEmptyWeeklyRow('第 4 週')
+          ];
+      }
+
+      const days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+      tbody.innerHTML = window.weeklySchedule.map((row, rIdx) => {
+          const dayCells = days.map(d => `
+              <td class="align-top">
+                <div contenteditable="true"
+                     data-placeholder="點此輸入..."
+                     onblur="window.updateWeeklyCell(${rIdx}, '${d}', this.innerText)"
+                     class="weekly-cell">${esc(row[d] || '')}</div>
+              </td>
+          `).join('');
+
+          return `
+              <tr>
+                <td class="align-top">
+                  <div contenteditable="true"
+                       data-placeholder="週次"
+                       onblur="window.updateWeeklyCell(${rIdx}, 'label', this.innerText)"
+                       class="weekly-cell font-bold" style="background: var(--ed-badge-bg);">${esc(row.label || '')}</div>
+                </td>
+                ${dayCells}
+                <td class="align-middle text-center">
+                  <button type="button" onclick="window.removeWeeklyRow(${rIdx})" class="ed-muted hover:opacity-75 text-xs p-1" title="刪除此週">🗑️</button>
+                </td>
+              </tr>
+          `;
+      }).join('');
+  };
+
+  window.updateWeeklyCell = function(rowIndex, field, text) {
+      if (!window.weeklySchedule[rowIndex]) return;
+      window.weeklySchedule[rowIndex][field] = String(text || '').trim();
+      window.saveToCloud();
+  };
+
+  window.addWeeklyRow = function() {
+      const nextNum = (window.weeklySchedule ? window.weeklySchedule.length : 0) + 1;
+      window.weeklySchedule.push(createEmptyWeeklyRow(`第 ${nextNum} 週`));
+      window.saveToCloud();
+      window.renderWeeklySchedule();
+      window.showToast('✅ 已新增一週欄位');
+  };
+
+  window.removeWeeklyRow = function(rowIndex) {
+      if (window.weeklySchedule.length <= 1) {
+          window.showToast('至少需保留一週欄位喔！', true);
+          return;
+      }
+      window.weeklySchedule.splice(rowIndex, 1);
+      window.saveToCloud();
+      window.renderWeeklySchedule();
+  };
 
   // ==========================================
   // 教具預覽區：進階螢光筆畫布
   // ==========================================
   window.isUnitDrawing = false;
-  window.unitPenBaseColor = '253, 224, 71';
-  window.unitPenOpacity = 0.35;
+  window.unitPenBaseColor = '241, 212, 157';
+  window.unitPenOpacity = 0.4;
   window.unitPenSize = 18;
 
   const unitCanvas = document.getElementById('unitDrawCanvas');
@@ -1235,15 +1846,11 @@
       window.unitPenBaseColor = rgb;
       window.updateUnitPenStyle();
       document.querySelectorAll('.unit-color-btn').forEach(b => {
-          b.classList.remove('border-white', 'shadow-[0_0_6px_rgba(253,224,71,0.6)]', 'shadow-[0_0_6px_rgba(74,222,128,0.6)]', 'shadow-[0_0_6px_rgba(96,165,250,0.6)]', 'shadow-[0_0_6px_rgba(251,146,60,0.6)]');
+          b.classList.remove('border-white', 'shadow');
           b.classList.add('border-transparent');
       });
       btn.classList.remove('border-transparent');
-      btn.classList.add('border-white');
-      if (rgb.includes('253')) btn.classList.add('shadow-[0_0_6px_rgba(253,224,71,0.6)]');
-      else if (rgb.includes('74')) btn.classList.add('shadow-[0_0_6px_rgba(74,222,128,0.6)]');
-      else if (rgb.includes('96')) btn.classList.add('shadow-[0_0_6px_rgba(96,165,250,0.6)]');
-      else btn.classList.add('shadow-[0_0_6px_rgba(251,146,60,0.6)]');
+      btn.classList.add('border-white', 'shadow');
   };
 
   window.setUnitPenSize = function(size) { window.unitPenSize = size; window.updateUnitPenStyle(); };
@@ -1715,17 +2322,45 @@
   };
 
   // ==========================================
-  // 筆記編輯器與進階螢光筆
+  // 筆記編輯器（支援新增 + 修改）與進階螢光筆
   // ==========================================
-  window.penBaseColor = '253, 224, 71';
-  window.penOpacity = 0.35;
+  window.penBaseColor = '241, 212, 157';
+  window.penOpacity = 0.4;
   window.penSize = 18;
 
-  window.showNoteEditor = function() {
+  window.clearNoteFormInputs = function() {
+      document.getElementById('newNoteTitle').value = '';
+      document.getElementById('newNoteContent').innerHTML = '';
+      document.getElementById('newNoteUrl').value = '';
+  };
+
+  window.showNoteEditor = function(noteToEdit) {
       document.getElementById('noteViewerArea').classList.add('hidden');
       document.getElementById('noteEditorForm').classList.remove('hidden');
-      document.getElementById('noteRightTitle').innerText = '📝 建立學習筆記';
       document.getElementById('noteToolbar').style.display = 'none';
+
+      const formHeading = document.getElementById('noteFormHeading');
+      const saveBtn = document.getElementById('saveNoteBtn');
+      const cancelBtn = document.getElementById('cancelEditNoteBtn');
+
+      if (noteToEdit) {
+          window.editingNoteId = noteToEdit.id;
+          document.getElementById('noteRightTitle').innerText = '✏️ 修改筆記內容';
+          formHeading.innerText = '✏️ 修改學習筆記';
+          saveBtn.innerText = '💾 儲存修改';
+          cancelBtn.classList.remove('hidden');
+          document.getElementById('newNoteTitle').value = noteToEdit.title || '';
+          document.getElementById('newNoteUrl').value = noteToEdit.url || '';
+          document.getElementById('newNoteContent').innerHTML = sanitizeHtml(noteToEdit.content || '');
+      } else {
+          window.editingNoteId = null;
+          document.getElementById('noteRightTitle').innerText = '📝 新增重點筆記';
+          formHeading.innerText = '📝 建立學習筆記';
+          saveBtn.innerText = '💾 儲存至我的筆記本';
+          cancelBtn.classList.add('hidden');
+          window.clearNoteFormInputs();
+      }
+
       window.openRightPanel('notes');
 
       if (window.innerWidth < 1024) {
@@ -1737,9 +2372,38 @@
       }
   };
 
+  window.editCurrentNote = function() {
+      if (!window.activeNoteId) return;
+      const note = window.savedNotes.find(n => String(n.id) === String(window.activeNoteId));
+      if (note) window.showNoteEditor(note);
+  };
+
+  window.editNoteById = function(e, id) {
+      if (e && e.stopPropagation) e.stopPropagation();
+      const note = window.savedNotes.find(n => String(n.id) === String(id));
+      if (note) {
+          window.activeNoteId = note.id;
+          window.showNoteEditor(note);
+      }
+  };
+
+  window.cancelNoteEdit = function() {
+      const prevId = window.editingNoteId;
+      window.editingNoteId = null;
+      if (prevId && window.savedNotes.some(n => String(n.id) === String(prevId))) {
+          window.viewNote(prevId);
+      } else {
+          window.showNoteEditor();
+      }
+  };
+
   window.viewNote = function(id) {
       const note = window.savedNotes.find(n => String(n.id) === String(id));
       if (!note) return;
+
+      window.activeNoteId = note.id;
+      window.editingNoteId = null;
+      window.renderLeftList();
 
       document.getElementById('noteEditorForm').classList.add('hidden');
       document.getElementById('noteViewerArea').classList.remove('hidden');
@@ -1772,9 +2436,6 @@
 
       window.openRightPanel('notes');
 
-      window.clearCanvas();
-      setTimeout(window.resizeCanvas, 300);
-
       if (window.innerWidth < 1024) {
           document.getElementById('listPanel').classList.add('hidden');
           document.getElementById('listPanel').classList.remove('flex');
@@ -1782,6 +2443,9 @@
           document.getElementById('previewPanel').classList.add('flex');
           window.scrollTo({ top: 0, behavior: 'smooth' });
       }
+
+      window.clearCanvas();
+      setTimeout(window.resizeCanvas, 200);
   };
 
   window.saveNewNote = function() {
@@ -1792,23 +2456,34 @@
       if (!title) { window.showToast('請填寫筆記標題！', true); return; }
       if (!content && !url) { window.showToast('筆記內容與外部連結不能同時為空！', true); return; }
 
-      const newId = Date.now();
-      window.savedNotes.unshift({ id: newId, title: title, content: content, url: url });
+      let targetId;
+      if (window.editingNoteId) {
+          const idx = window.savedNotes.findIndex(n => String(n.id) === String(window.editingNoteId));
+          if (idx > -1) {
+              window.savedNotes[idx].title = title;
+              window.savedNotes[idx].content = content;
+              window.savedNotes[idx].url = url;
+              targetId = window.savedNotes[idx].id;
+          }
+          window.editingNoteId = null;
+          window.showToast('✅ 筆記修改已儲存');
+      } else {
+          targetId = Date.now();
+          window.savedNotes.unshift({ id: targetId, title: title, content: content, url: url });
+          window.showToast('✅ 筆記已儲存');
+      }
+
       window.saveToCloud();
-
-      document.getElementById('newNoteTitle').value = '';
-      document.getElementById('newNoteContent').innerHTML = '';
-      document.getElementById('newNoteUrl').value = '';
-
+      window.clearNoteFormInputs();
       window.renderLeftList();
-      window.viewNote(newId);
-      window.showToast('✅ 筆記已儲存');
+      window.viewNote(targetId);
   };
 
   window.deleteNote = function(e, id) {
       e.stopPropagation();
       window.openConfirmModal('🗑️ 刪除筆記', '確定要刪除這則筆記嗎？刪除後無法復原。', function() {
           window.savedNotes = window.savedNotes.filter(n => String(n.id) !== String(id));
+          if (String(window.activeNoteId) === String(id)) window.activeNoteId = null;
           window.saveToCloud();
           window.renderLeftList();
           window.showNoteEditor();
@@ -1830,16 +2505,11 @@
       window.updatePenStyle();
 
       document.querySelectorAll('.color-btn').forEach(b => {
-          b.classList.remove('border-white', 'shadow-[0_0_6px_rgba(253,224,71,0.6)]', 'shadow-[0_0_6px_rgba(74,222,128,0.6)]', 'shadow-[0_0_6px_rgba(96,165,250,0.6)]', 'shadow-[0_0_6px_rgba(251,146,60,0.6)]');
+          b.classList.remove('border-white', 'shadow');
           b.classList.add('border-transparent');
       });
       btn.classList.remove('border-transparent');
-      btn.classList.add('border-white');
-
-      if (rgb.includes('253')) btn.classList.add('shadow-[0_0_6px_rgba(253,224,71,0.6)]');
-      else if (rgb.includes('74')) btn.classList.add('shadow-[0_0_6px_rgba(74,222,128,0.6)]');
-      else if (rgb.includes('96')) btn.classList.add('shadow-[0_0_6px_rgba(96,165,250,0.6)]');
-      else btn.classList.add('shadow-[0_0_6px_rgba(251,146,60,0.6)]');
+      btn.classList.add('border-white', 'shadow');
   };
 
   window.setPenSize = function(size) { window.penSize = size; window.updatePenStyle(); };
@@ -1847,6 +2517,7 @@
 
   window.resizeCanvas = function() {
       const container = document.getElementById('canvasContainer');
+      if (!container || container.offsetWidth === 0) return;
       canvas.width = container.offsetWidth;
       canvas.height = container.offsetHeight;
       ctx.lineCap = 'round';
@@ -1896,7 +2567,7 @@
 
   window.setSubject = function(sub) {
       window.currentSubject = sub;
-      document.querySelectorAll('.sub-tab').forEach(b => {
+      document.querySelectorAll('.sub-tab[data-sub]').forEach(b => {
           b.classList.toggle('active-sub', b.dataset.sub === sub);
       });
       window.renderLeftList();
@@ -1931,41 +2602,36 @@
   };
 
   window.initApp = function() {
-      const defaultUnits = [
-          { "id": "res-math-1", "title": "數學幾何探險：動態三角形內角和", "subject": "math", "gradeLevel": "五年級", "sourceType": "code", "code": { "html": "<div style=\"padding:20px;text-align:center;\"><h2>📐 動態三角形內角和</h2><canvas id=\"geoCanvas\" width=\"400\" height=\"200\" style=\"background:#f8fafc;border:1px solid #e2e8f0;margin:0 auto;\"></canvas></div>", "css": "", "js": "const c=document.getElementById('geoCanvas');const ctx=c.getContext('2d');ctx.fillStyle='#3b82f6';ctx.fillRect(150,50,100,100);" } },
-          { "id": "res-science-1", "title": "水溶液酸鹼性與石蕊試驗模擬", "subject": "science", "gradeLevel": "六年級", "sourceType": "code", "code": { "html": "<div style=\"padding:20px;text-align:center;\"><h2>🧪 酸鹼試紙實驗室</h2><button style=\"padding:10px;background:#ef4444;color:#fff;border:none;border-radius:6px;\">點擊測試酸性</button></div>", "css": "", "js": "" } },
-          { "id": "res-mandarin-1", "title": "國語成語造句與字義辨析大考驗", "subject": "mandarin", "gradeLevel": "三年級", "sourceType": "code", "code": { "html": "<div style=\"padding:20px;text-align:center;\"><h2>📖 國語成語造句與字形辨析</h2><p>互動式成語配對闖關！</p></div>", "css": "", "js": "" } }
-      ];
-
       if (window.google && window.google.script) {
           google.script.run
             .withSuccessHandler(function(response) {
                 if (response && response.status === 'success' && response.data) {
                     try {
                         let cloudData = JSON.parse(response.data);
-                        if (cloudData.resources && cloudData.resources.length > 0) { window.resources = cloudData.resources; } else if (!cloudData.resources) { window.resources = defaultUnits; }
-                        if (cloudData.planList) window.planItems = cloudData.planList;
-                        if (cloudData.notesList) window.savedNotes = cloudData.notesList;
+                        if (Array.isArray(cloudData.resources)) window.resources = cloudData.resources;
+                        if (Array.isArray(cloudData.planList)) window.planItems = cloudData.planList;
+                        if (Array.isArray(cloudData.weeklySchedule)) window.weeklySchedule = cloudData.weeklySchedule;
+                        if (Array.isArray(cloudData.notesList)) window.savedNotes = cloudData.notesList;
                     } catch(e) {}
-                } else { window.resources = defaultUnits; }
+                }
                 window.cloudReady = true;
                 window.switchMode('unit');
             })
             .withFailureHandler(function() {
-                window.resources = defaultUnits;
                 window.switchMode('unit');
-                window.showToast('雲端載入失敗，目前為預設資料，請重新整理再試。', true);
+                window.showToast('雲端載入失敗，請重新整理再試。', true);
             })
             .loadUserData();
       } else {
           try {
               let saved = JSON.parse(localStorage.getItem('edulabCloudData'));
               if (saved) {
-                  if (saved.resources && saved.resources.length > 0) window.resources = saved.resources; else window.resources = defaultUnits;
-                  if (saved.planList) window.planItems = saved.planList;
-                  if (saved.notesList) window.savedNotes = saved.notesList;
-              } else { window.resources = defaultUnits; }
-          } catch(err) { window.resources = defaultUnits; }
+                  if (Array.isArray(saved.resources)) window.resources = saved.resources;
+                  if (Array.isArray(saved.planList)) window.planItems = saved.planList;
+                  if (Array.isArray(saved.weeklySchedule)) window.weeklySchedule = saved.weeklySchedule;
+                  if (Array.isArray(saved.notesList)) window.savedNotes = saved.notesList;
+              }
+          } catch(err) {}
           window.cloudReady = true;
           window.switchMode('unit');
       }
@@ -1974,7 +2640,5 @@
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', window.initApp); }
   else { window.initApp(); }
   </script>
-
-  <script src="/dock.js"></script>
 </body>
 </html>
