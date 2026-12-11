@@ -762,34 +762,17 @@
               </div>
             </div>
 
-            <!-- 4. 週一～週日週課表總覽（可直接點擊格子編輯與新增週次） -->
+            <!-- 4. 週一～週日週課表總覽（免左右滑動直式週次卡片，可直接點擊格子編輯） -->
             <div class="ed-surface rounded-3xl p-4 sm:p-5 shadow-sm" style="border: 1px solid var(--ed-border);">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
                 <div>
-                  <h3 class="font-bold text-sm sm:text-base ed-ink">🗓️ 週一～週日安排總覽表</h3>
-                  <p class="text-[11px] ed-muted mt-0.5">點擊任一格子即可直接輸入或修改每日安排，離開輸入框自動儲存。</p>
+                  <h3 class="font-bold text-sm sm:text-base ed-ink">🗓️ 週一～週日安排總覽</h3>
+                  <p class="text-[11px] ed-muted mt-0.5">點擊任一星期格子即可直接輸入或修改內容，免左右滑動、自動儲存。</p>
                 </div>
-                <button type="button" onclick="window.addWeeklyRow()" class="ed-btn-soft px-3 py-1.5 rounded-full text-xs font-bold shrink-0">➕ 新增一週</button>
+                <button type="button" onclick="window.addWeeklyRow()" class="ed-btn-primary px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0">➕ 新增一週</button>
               </div>
 
-              <div class="overflow-x-auto pb-1">
-                <table class="w-full text-xs text-left border-separate" style="border-spacing: 6px; min-width: 760px;">
-                  <thead>
-                    <tr style="color: var(--ed-muted);">
-                      <th class="px-2 py-1 font-bold w-24">週次 / 日期</th>
-                      <th class="px-2 py-1 font-bold">週一</th>
-                      <th class="px-2 py-1 font-bold">週二</th>
-                      <th class="px-2 py-1 font-bold">週三</th>
-                      <th class="px-2 py-1 font-bold">週四</th>
-                      <th class="px-2 py-1 font-bold">週五</th>
-                      <th class="px-2 py-1 font-bold">週六</th>
-                      <th class="px-2 py-1 font-bold">週日</th>
-                      <th class="px-1 py-1 w-7"></th>
-                    </tr>
-                  </thead>
-                  <tbody id="weeklyScheduleBody"></tbody>
-                </table>
-              </div>
+              <div id="weeklyScheduleContainer" class="space-y-3.5"></div>
             </div>
           </div>
         </div>
@@ -1582,17 +1565,90 @@
   };
 
   // ==========================================
-  // 學習規劃管理（新增、修改、批次匯入、週一～週日總覽表）
+  // 週一～週日週課表總覽渲染與編輯（免左右滑動卡片式）
   // ==========================================
-  window.closeCustomPlanForm = function() {
-      window.editingPlanId = null;
-      document.getElementById('customPlanTitle').value = '';
-      document.getElementById('customPlanSubNote').value = '';
-      document.getElementById('customPlanSubject').value = 'other';
-      document.getElementById('customPlanDate').value = '';
-      document.getElementById('customPlanForm').classList.add('hidden');
+  window.renderWeeklySchedule = function() {
+      const container = document.getElementById('weeklyScheduleContainer');
+      if (!container) return;
+      if (!Array.isArray(window.weeklySchedule) || window.weeklySchedule.length === 0) {
+          window.weeklySchedule = [
+              createEmptyWeeklyRow('第 1 週'),
+              createEmptyWeeklyRow('第 2 週'),
+              createEmptyWeeklyRow('第 3 週'),
+              createEmptyWeeklyRow('第 4 週')
+          ];
+      }
+
+      const dayMeta = [
+          { key: 'mon', label: '週一' },
+          { key: 'tue', label: '週二' },
+          { key: 'wed', label: '週三' },
+          { key: 'thu', label: '週四' },
+          { key: 'fri', label: '週五' },
+          { key: 'sat', label: '週六', isWeekend: true },
+          { key: 'sun', label: '週日', isWeekend: true }
+      ];
+
+      container.innerHTML = window.weeklySchedule.map((row, rIdx) => {
+          const dayBoxes = dayMeta.map(d => `
+              <div class="rounded-2xl p-2 flex flex-col gap-1" style="background: var(--ed-panel); border: 1px solid var(--ed-border);">
+                <div class="flex items-center justify-between px-1">
+                  <span class="text-[11px] font-extrabold" style="color: ${d.isWeekend ? 'var(--ed-primary)' : 'var(--ed-muted)'};">${d.label}</span>
+                </div>
+                <div contenteditable="true"
+                     data-placeholder="點此輸入安排..."
+                     onblur="window.updateWeeklyCell(${rIdx}, '${d.key}', this.innerText)"
+                     class="weekly-cell">${esc(row[d.key] || '')}</div>
+              </div>
+          `).join('');
+
+          return `
+              <div class="rounded-2xl p-3.5 sm:p-4 space-y-2.5" style="background: var(--ed-bg); border: 1px solid var(--ed-border); border-left: 5px solid ${rIdx % 2 === 0 ? 'var(--ed-stripe-1)' : 'var(--ed-stripe-2)'};">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 flex-1 min-w-0">
+                    <span class="grade-pill shrink-0">週次</span>
+                    <div contenteditable="true"
+                         data-placeholder="輸入週次或日期範圍..."
+                         onblur="window.updateWeeklyCell(${rIdx}, 'label', this.innerText)"
+                         class="font-bold text-sm px-2.5 py-1 rounded-xl flex-1 min-w-0 outline-none ed-input">${esc(row.label || '')}</div>
+                  </div>
+                  <button type="button" onclick="window.removeWeeklyRow(${rIdx})" class="ed-btn-soft px-2.5 py-1 rounded-full text-xs font-bold shrink-0" title="刪除此週">🗑️ 刪除</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
+                  ${dayBoxes}
+                </div>
+              </div>
+          `;
+      }).join('');
   };
 
+  window.updateWeeklyCell = function(rowIndex, field, text) {
+      if (!window.weeklySchedule[rowIndex]) return;
+      window.weeklySchedule[rowIndex][field] = String(text || '').trim();
+      window.saveToCloud();
+  };
+
+  window.addWeeklyRow = function() {
+      const nextNum = (window.weeklySchedule ? window.weeklySchedule.length : 0) + 1;
+      window.weeklySchedule.push(createEmptyWeeklyRow(`第 ${nextNum} 週`));
+      window.saveToCloud();
+      window.renderWeeklySchedule();
+      window.showToast('✅ 已新增一週欄位');
+  };
+
+  window.removeWeeklyRow = function(rowIndex) {
+      if (window.weeklySchedule.length <= 1) {
+          window.showToast('至少需保留一週欄位喔！', true);
+          return;
+      }
+      window.weeklySchedule.splice(rowIndex, 1);
+      window.saveToCloud();
+      window.renderWeeklySchedule();
+  };
+
+  // ==========================================
+  // 學習規劃清單：新增、修改、勾選完成、批次匯入
+  // ==========================================
   window.togglePlanSubPanel = function(type) {
       const singleForm = document.getElementById('customPlanForm');
       const batchForm = document.getElementById('batchPlanForm');
@@ -1600,19 +1656,21 @@
           batchForm.classList.add('hidden');
           if (!singleForm.classList.contains('hidden') && !window.editingPlanId) {
               window.closeCustomPlanForm();
-          } else {
-              window.editingPlanId = null;
-              document.getElementById('customPlanFormTitle').innerText = '➕ 新增單筆學習規劃';
-              document.getElementById('btnSaveCustomPlan').innerText = '💾 加入規劃清單';
-              document.getElementById('customPlanTitle').value = '';
-              document.getElementById('customPlanSubNote').value = '';
-              document.getElementById('customPlanSubject').value = 'other';
-              document.getElementById('customPlanDate').value = '';
-              singleForm.classList.remove('hidden');
-              document.getElementById('customPlanTitle').focus();
+              return;
           }
+          window.editingPlanId = null;
+          document.getElementById('customPlanFormTitle').innerText = '➕ 新增單筆學習規劃';
+          document.getElementById('btnSaveCustomPlan').innerText = '💾 加入規劃清單';
+          document.getElementById('customPlanTitle').value = '';
+          document.getElementById('customPlanSubNote').value = '';
+          document.getElementById('customPlanSubject').value = 'other';
+          document.getElementById('customPlanGrade').value = '三年級';
+          document.getElementById('customPlanStage').value = '日常打底';
+          document.getElementById('customPlanDate').value = '';
+          singleForm.classList.remove('hidden');
+          document.getElementById('customPlanTitle').focus();
       } else {
-          window.closeCustomPlanForm();
+          singleForm.classList.add('hidden');
           batchForm.classList.toggle('hidden');
           if (!batchForm.classList.contains('hidden')) document.getElementById('batchPlanText').focus();
       }
@@ -1623,6 +1681,11 @@
       window.togglePlanSubPanel('single');
   };
 
+  window.closeCustomPlanForm = function() {
+      window.editingPlanId = null;
+      document.getElementById('customPlanForm').classList.add('hidden');
+  };
+
   window.editPlanItem = function(e, id) {
       if (e && e.stopPropagation) e.stopPropagation();
       const item = window.planItems.find(p => String(p.id) === String(id));
@@ -1630,16 +1693,16 @@
 
       window.editingPlanId = item.id;
       document.getElementById('batchPlanForm').classList.add('hidden');
+      const singleForm = document.getElementById('customPlanForm');
       document.getElementById('customPlanFormTitle').innerText = '✏️ 修改學習規劃項目';
       document.getElementById('btnSaveCustomPlan').innerText = '💾 儲存修改';
       document.getElementById('customPlanTitle').value = item.title || '';
       document.getElementById('customPlanSubNote').value = item.subNote || '';
-      document.getElementById('customPlanSubject').value = item.subject || 'other';
+      const subVal = (Array.isArray(item.subjects) && item.subjects.length === 1) ? item.subjects[0] : (item.subject || 'other');
+      document.getElementById('customPlanSubject').value = SUBJECT_LABELS[subVal] ? subVal : 'other';
       document.getElementById('customPlanGrade').value = item.gradeLevel || '三年級';
       document.getElementById('customPlanStage').value = item.stage || '日常打底';
       document.getElementById('customPlanDate').value = item.targetDate || '';
-
-      const singleForm = document.getElementById('customPlanForm');
       singleForm.classList.remove('hidden');
       window.openPlanWeeklyOverview();
       document.getElementById('customPlanTitle').focus();
@@ -1654,8 +1717,16 @@
       const planIndex = window.planItems.findIndex(p => p.id === targetId);
       if (planIndex > -1) { window.planItems.splice(planIndex, 1); }
       else {
-          const subs = (res.subject && res.subject !== 'other') ? [res.subject] : detectSubjectsFromText(res.title);
-          window.planItems.unshift({ id: res.id, title: res.title, subject: res.subject, subjects: subs, gradeLevel: res.gradeLevel, stage: '教具練習', targetDate: '', completed: false });
+          window.planItems.unshift({
+              id: res.id,
+              title: res.title,
+              subject: res.subject,
+              subjects: res.subject && res.subject !== 'other' ? [res.subject] : detectSubjectsFromText(res.title),
+              gradeLevel: res.gradeLevel,
+              stage: '教具練習',
+              targetDate: '',
+              completed: false
+          });
       }
       window.saveToCloud();
       if (window.currentMode === 'unit' || window.currentMode === 'plan') window.renderLeftList();
@@ -1687,47 +1758,44 @@
   window.saveCustomPlanItem = function() {
       const title = document.getElementById('customPlanTitle').value.trim();
       const subNote = document.getElementById('customPlanSubNote').value.trim();
-      const selectedSub = document.getElementById('customPlanSubject').value;
+      const subject = document.getElementById('customPlanSubject').value;
       const gradeLevel = document.getElementById('customPlanGrade').value;
       const stage = document.getElementById('customPlanStage').value;
       const targetDate = document.getElementById('customPlanDate').value;
       if (!title) { window.showToast('請輸入規劃項目標題！', true); return; }
 
-      const subs = selectedSub !== 'other' ? [selectedSub] : detectSubjectsFromText(title + ' ' + subNote);
+      const subjects = subject !== 'other' ? [subject] : detectSubjectsFromText(title + ' ' + subNote);
 
       if (window.editingPlanId) {
           const idx = window.planItems.findIndex(p => String(p.id) === String(window.editingPlanId));
           if (idx > -1) {
               window.planItems[idx].title = title;
               window.planItems[idx].subNote = subNote;
-              window.planItems[idx].subject = selectedSub;
-              window.planItems[idx].subjects = subs;
+              window.planItems[idx].subject = subject;
+              window.planItems[idx].subjects = subjects;
               window.planItems[idx].gradeLevel = gradeLevel;
               window.planItems[idx].stage = stage;
               window.planItems[idx].targetDate = targetDate;
           }
-          window.closeCustomPlanForm();
-          window.saveToCloud();
-          window.renderLeftList();
-          window.showToast('✅ 已更新學習規劃');
-          return;
+          window.showToast('✅ 已儲存規劃修改');
+      } else {
+          window.planItems.unshift({
+              id: 'plan-custom-' + Date.now(),
+              title: title,
+              subNote: subNote,
+              stage: stage,
+              subject: subject,
+              subjects: subjects,
+              gradeLevel: gradeLevel,
+              targetDate: targetDate,
+              completed: false
+          });
+          window.showToast('✅ 已新增學習規劃');
       }
 
-      window.planItems.unshift({
-          id: 'plan-custom-' + Date.now(),
-          title: title,
-          subNote: subNote,
-          stage: stage,
-          subject: selectedSub,
-          subjects: subs,
-          gradeLevel: gradeLevel,
-          targetDate: targetDate,
-          completed: false
-      });
       window.closeCustomPlanForm();
       window.saveToCloud();
       window.renderLeftList();
-      window.showToast('✅ 已新增學習規劃');
   };
 
   window.importBatchPlanFromText = function() {
@@ -1756,73 +1824,6 @@
       window.saveToCloud();
       window.renderLeftList();
       window.showToast(`✅ 已轉換 ${lines.length} 項規劃並加入清單！`);
-  };
-
-  // ==========================================
-  // 週一～週日週課表總覽渲染與編輯
-  // ==========================================
-  window.renderWeeklySchedule = function() {
-      const tbody = document.getElementById('weeklyScheduleBody');
-      if (!tbody) return;
-      if (!Array.isArray(window.weeklySchedule) || window.weeklySchedule.length === 0) {
-          window.weeklySchedule = [
-              createEmptyWeeklyRow('第 1 週'),
-              createEmptyWeeklyRow('第 2 週'),
-              createEmptyWeeklyRow('第 3 週'),
-              createEmptyWeeklyRow('第 4 週')
-          ];
-      }
-
-      const days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
-      tbody.innerHTML = window.weeklySchedule.map((row, rIdx) => {
-          const dayCells = days.map(d => `
-              <td class="align-top">
-                <div contenteditable="true"
-                     data-placeholder="點此輸入..."
-                     onblur="window.updateWeeklyCell(${rIdx}, '${d}', this.innerText)"
-                     class="weekly-cell">${esc(row[d] || '')}</div>
-              </td>
-          `).join('');
-
-          return `
-              <tr>
-                <td class="align-top">
-                  <div contenteditable="true"
-                       data-placeholder="週次"
-                       onblur="window.updateWeeklyCell(${rIdx}, 'label', this.innerText)"
-                       class="weekly-cell font-bold" style="background: var(--ed-badge-bg);">${esc(row.label || '')}</div>
-                </td>
-                ${dayCells}
-                <td class="align-middle text-center">
-                  <button type="button" onclick="window.removeWeeklyRow(${rIdx})" class="ed-muted hover:opacity-75 text-xs p-1" title="刪除此週">🗑️</button>
-                </td>
-              </tr>
-          `;
-      }).join('');
-  };
-
-  window.updateWeeklyCell = function(rowIndex, field, text) {
-      if (!window.weeklySchedule[rowIndex]) return;
-      window.weeklySchedule[rowIndex][field] = String(text || '').trim();
-      window.saveToCloud();
-  };
-
-  window.addWeeklyRow = function() {
-      const nextNum = (window.weeklySchedule ? window.weeklySchedule.length : 0) + 1;
-      window.weeklySchedule.push(createEmptyWeeklyRow(`第 ${nextNum} 週`));
-      window.saveToCloud();
-      window.renderWeeklySchedule();
-      window.showToast('✅ 已新增一週欄位');
-  };
-
-  window.removeWeeklyRow = function(rowIndex) {
-      if (window.weeklySchedule.length <= 1) {
-          window.showToast('至少需保留一週欄位喔！', true);
-          return;
-      }
-      window.weeklySchedule.splice(rowIndex, 1);
-      window.saveToCloud();
-      window.renderWeeklySchedule();
   };
 
   // ==========================================
