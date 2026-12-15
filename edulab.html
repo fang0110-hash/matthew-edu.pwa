@@ -845,7 +845,7 @@
                 <h4 id="customPlanFormTitle" class="font-bold text-sm ed-ink">➕ 新增單筆學習規劃</h4>
                 <button type="button" onclick="window.closeCustomPlanForm()" class="ed-muted text-xs font-bold">✕ 關閉</button>
               </div>
-              <input type="text" id="customPlanTitle" placeholder="任務標題（例如：1/9（六）上午｜國語 L7–L12 圈詞聽寫）" class="ed-input w-full p-2.5 rounded-2xl text-xs sm:text-sm">
+              <input type="text" id="customPlanTitle" placeholder="任務標題（例如：12/16 國語生字、英文單字）" class="ed-input w-full p-2.5 rounded-2xl text-xs sm:text-sm">
               <input type="text" id="customPlanSubNote" placeholder="執行細項或補充說明（選填）" class="ed-input w-full p-2.5 rounded-2xl text-xs">
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <select id="customPlanSubject" class="ed-input p-2.5 rounded-2xl text-xs">
@@ -882,8 +882,8 @@
                 <h4 class="font-bold text-sm ed-ink">📋 貼上複習文字一鍵轉成勾選清單</h4>
                 <button type="button" onclick="document.getElementById('batchPlanForm').classList.add('hidden')" class="ed-muted text-xs font-bold">✕ 關閉</button>
               </div>
-              <p class="text-xs ed-muted">每行會自動建立一張可勾選與修改的學習規劃卡片，並自動辨識科目標籤：</p>
-              <textarea id="batchPlanText" rows="5" placeholder="請貼上每日複習清單（每行一項）..." class="ed-input w-full p-3 rounded-2xl text-xs leading-relaxed"></textarea>
+              <p class="text-xs ed-muted">每行會自動建立一張可勾選與修改的學習規劃卡片，若含日期將同步寫入週課表：</p>
+              <textarea id="batchPlanText" rows="5" placeholder="例如：&#10;12/16 國語生字、英文單字&#10;12/17 數學分數練習" class="ed-input w-full p-3 rounded-2xl text-xs leading-relaxed"></textarea>
               <div class="flex justify-end gap-2">
                 <button type="button" onclick="document.getElementById('batchPlanForm').classList.add('hidden')" class="ed-btn-soft px-3.5 py-1.5 rounded-xl text-xs font-bold">取消</button>
                 <button type="button" onclick="window.importBatchPlanFromText()" class="ed-btn-primary px-4 py-1.5 rounded-xl text-xs font-bold">✨ 轉換並加入清單</button>
@@ -1025,7 +1025,7 @@
                   <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('removeFormat')" class="ed-btn-soft px-2 py-1 rounded-lg font-bold" title="清除選取文字格式">🧹 清格式</button>
                 </div>
 
-                <!-- 表格建立與調整專屬工具列（含合併／拆分與拖曳欄寬提示） -->
+                <!-- 表格建立與調整專屬工具列（含合併／拆分與拖曳欄寬） -->
                 <div id="noteTableToolbar" class="hidden ed-panel-bg rounded-2xl p-2.5 mb-2 flex-wrap items-center gap-2 text-xs" style="border: 1px dashed var(--ed-primary);">
                   <div class="flex items-center gap-1.5 pr-2" style="border-right: 1px solid var(--ed-border);">
                     <span class="font-bold ed-ink">建立：</span>
@@ -1307,10 +1307,14 @@
       return subs.filter(k => SUBJECT_LABELS[k]).map(k => `<span class="subject-chip">${esc(SUBJECT_LABELS[k])}</span>`).join('');
   }
 
-  function createEmptyWeeklyRow(label) {
+  // ==========================================
+  // 週課表資料結構與日期自動對應工具
+  // ==========================================
+  function createEmptyWeeklyRow(label, weekStart) {
       return {
           id: 'wk-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
           label: label || '第 1 週',
+          weekStart: weekStart || '',
           mon: '',
           tue: '',
           wed: '',
@@ -1319,6 +1323,186 @@
           sat: '',
           sun: ''
       };
+  }
+
+  // 判斷週課表列是否全空（可作為新日期自動填入的預設列）
+  function isWeeklyRowEmpty(row) {
+      if (!row) return true;
+      return !row.mon && !row.tue && !row.wed && !row.thu && !row.fri && !row.sat && !row.sun;
+  }
+
+  // 從目標日期或標題文字自動解析日期與對應星期
+  function parsePlanDateInfo(targetDateStr, titleStr) {
+      const dayKeys = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+      const dayZh = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+      let d = null;
+
+      // 1. 優先使用日期選擇器的 YYYY-MM-DD
+      if (targetDateStr && /^\d{4}-\d{1,2}-\d{1,2}$/.test(targetDateStr.trim())) {
+          const parts = targetDateStr.trim().split('-').map(Number);
+          d = new Date(parts[0], parts[1] - 1, parts[2]);
+      }
+
+      // 2. 若未選日期，嘗試從標題解析 YYYY/M/D、M/D 或 M月D日
+      if (!d && titleStr) {
+          const s = String(titleStr);
+          let m = s.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+          if (m) {
+              d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+          } else {
+              m = s.match(/(?:^|[^\d])(\d{1,2})[\/](\d{1,2})(?:$|[^\d])/) || s.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*[日號]?/);
+              if (m) {
+                  const month = Number(m[1]);
+                  const day = Number(m[2]);
+                  if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+                      d = new Date(new Date().getFullYear(), month - 1, day);
+                  }
+              }
+          }
+      }
+
+      if (d && !isNaN(d.getTime())) {
+          const y = d.getFullYear();
+          const m = d.getMonth() + 1;
+          const day = d.getDate();
+          const pad = n => String(n).padStart(2, '0');
+          const isoDate = `${y}-${pad(m)}-${pad(day)}`;
+          const mdLabel = `${m}/${day}`;
+          const dow = d.getDay();
+
+          // 計算該日期所屬的週一～週日區間
+          const offsetToMon = (dow + 6) % 7;
+          const monDate = new Date(y, m - 1, day - offsetToMon);
+          const sunDate = new Date(monDate.getFullYear(), monDate.getMonth(), monDate.getDate() + 6);
+          const weekStart = `${monDate.getFullYear()}-${pad(monDate.getMonth() + 1)}-${pad(monDate.getDate())}`;
+          const weekLabel = `${monDate.getMonth() + 1}/${monDate.getDate()}–${sunDate.getMonth() + 1}/${sunDate.getDate()}`;
+
+          return {
+              hasDate: true,
+              isoDate,
+              mdLabel,
+              dayKey: dayKeys[dow],
+              dayZh: dayZh[dow],
+              weekStart,
+              weekLabel
+          };
+      }
+
+      // 3. 若無具體日期，嘗試從標題辨識星期（例如：週三、星期三）
+      if (titleStr) {
+          const wm = String(titleStr).match(/(?:週|星期|禮拜)\s*([一二三四五六日天])/);
+          if (wm) {
+              const map = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '日': 0, '天': 0 };
+              const dow = map[wm[1]];
+              if (dow !== undefined) {
+                  return {
+                      hasDate: false,
+                      isoDate: '',
+                      mdLabel: '',
+                      dayKey: dayKeys[dow],
+                      dayZh: dayZh[dow],
+                      weekStart: '',
+                      weekLabel: ''
+                  };
+              }
+          }
+      }
+
+      return null;
+  }
+
+  // 組合寫入週課表的顯示文字（避免重複日期，僅保留日期與標題）
+  function buildWeeklyEntryText(dateInfo, title) {
+      let cleanTitle = String(title || '').trim();
+      if (dateInfo && dateInfo.mdLabel) {
+          const escapedMd = dateInfo.mdLabel.replace('/', '[\\/月]');
+          const startsWithDate = new RegExp(`^(?:\\d{4}[\\/\\-])?0?${escapedMd}(?:[日號])?\\s*(?:[（(][一二三四五六日天][）)])?\\s*`);
+          cleanTitle = cleanTitle.replace(startsWithDate, '').trim();
+          cleanTitle = cleanTitle ? `${dateInfo.mdLabel} ${cleanTitle}` : dateInfo.mdLabel;
+      }
+      return cleanTitle;
+  }
+
+  // 將學習規劃項目同步寫入對應週次與星期的週課表
+  window.syncPlanItemToWeeklySchedule = function(item) {
+      if (!item) return null;
+      const info = parsePlanDateInfo(item.targetDate, item.title);
+      if (!info || !info.dayKey) return null;
+
+      // 若是從標題解析出日期，順便回填至項目的 targetDate
+      if (info.isoDate && !item.targetDate) {
+          item.targetDate = info.isoDate;
+      }
+
+      if (!Array.isArray(window.weeklySchedule) || window.weeklySchedule.length === 0) {
+          window.weeklySchedule = [createEmptyWeeklyRow(info.weekLabel || '第 1 週', info.weekStart)];
+      }
+
+      let targetRow = null;
+      if (info.weekStart) {
+          // 1. 先找相同週次（weekStart 或 label 吻合）
+          targetRow = window.weeklySchedule.find(r => r.weekStart === info.weekStart || (r.label && r.label.trim() === info.weekLabel));
+          // 2. 若找不到，優先借用第一列尚未填寫內容的空白預設週
+          if (!targetRow) {
+              targetRow = window.weeklySchedule.find(r => !r.weekStart && isWeeklyRowEmpty(r));
+              if (targetRow) {
+                  targetRow.weekStart = info.weekStart;
+                  targetRow.label = info.weekLabel;
+              }
+          }
+          // 3. 若都已有內容，則自動新增一週並依日期順序排列
+          if (!targetRow) {
+              targetRow = createEmptyWeeklyRow(info.weekLabel, info.weekStart);
+              window.weeklySchedule.push(targetRow);
+              window.weeklySchedule.sort((a, b) => {
+                  if (a.weekStart && b.weekStart) return a.weekStart.localeCompare(b.weekStart);
+                  if (a.weekStart) return -1;
+                  if (b.weekStart) return 1;
+                  return 0;
+              });
+          }
+      } else {
+          targetRow = window.weeklySchedule[0];
+      }
+
+      const entryText = buildWeeklyEntryText(info, item.title);
+      const existing = String(targetRow[info.dayKey] || '').trim();
+      const lines = existing ? existing.split(/\r?\n/).map(s => s.trim()).filter(Boolean) : [];
+
+      if (!lines.includes(entryText)) {
+          lines.push(entryText);
+          targetRow[info.dayKey] = lines.join('\n');
+      }
+
+      return { info, entryText };
+  };
+
+  // 從雲端資料還原週課表與純淨規劃清單（同時相容頂層欄位與 planList 備份中繼資料）
+  function extractCloudCollections(cloudData) {
+      let rawPlans = Array.isArray(cloudData && cloudData.planList) ? cloudData.planList : [];
+      let metaWeekly = null;
+      let cleanPlans = [];
+
+      rawPlans.forEach(item => {
+          if (item && (item.id === '__weekly_schedule_meta__' || item.isMeta === true)) {
+              if (Array.isArray(item.weeklySchedule)) {
+                  metaWeekly = item.weeklySchedule;
+              }
+          } else if (item) {
+              cleanPlans.push(item);
+          }
+      });
+
+      let topWeekly = Array.isArray(cloudData && cloudData.weeklySchedule) ? cloudData.weeklySchedule : null;
+      const hasContent = arr => Array.isArray(arr) && arr.some(r => r && !isWeeklyRowEmpty(r));
+
+      let resolvedWeekly = [];
+      if (hasContent(topWeekly)) resolvedWeekly = topWeekly;
+      else if (hasContent(metaWeekly)) resolvedWeekly = metaWeekly;
+      else if (topWeekly && topWeekly.length) resolvedWeekly = topWeekly;
+      else if (metaWeekly && metaWeekly.length) resolvedWeekly = metaWeekly;
+
+      return { cleanPlans, resolvedWeekly };
   }
 
   // 全域狀態管理
@@ -1356,9 +1540,17 @@
   }
 
   window.saveToCloud = function(immediate) {
+      // 同時將週課表寫入頂層欄位與 planList 隱藏中繼項目，確保後端無論是否支援新欄位皆能 100% 跨裝置同步
+      var planListWithWeeklyMeta = window.planItems.concat([{
+          id: '__weekly_schedule_meta__',
+          isMeta: true,
+          weeklySchedule: window.weeklySchedule,
+          updatedAt: Date.now()
+      }]);
+
       var payload = {
           resources: window.resources,
-          planList: window.planItems,
+          planList: planListWithWeeklyMeta,
           weeklySchedule: window.weeklySchedule,
           notesList: window.savedNotes
       };
@@ -1391,7 +1583,7 @@
           };
 
           if (immediate) doSave();
-          else saveT = setTimeout(doSave, 600);
+          else saveT = setTimeout(doSave, 500);
       } else {
           setSyncStatusText('💾 本機模式');
       }
@@ -1408,9 +1600,10 @@
               if (response && response.status === 'success' && response.data) {
                   try {
                       let cloudData = JSON.parse(response.data);
+                      const extracted = extractCloudCollections(cloudData);
                       if (Array.isArray(cloudData.resources)) window.resources = cloudData.resources;
-                      if (Array.isArray(cloudData.planList)) window.planItems = cloudData.planList;
-                      if (Array.isArray(cloudData.weeklySchedule)) window.weeklySchedule = cloudData.weeklySchedule;
+                      window.planItems = extracted.cleanPlans;
+                      if (extracted.resolvedWeekly.length > 0) window.weeklySchedule = extracted.resolvedWeekly;
                       if (Array.isArray(cloudData.notesList)) window.savedNotes = cloudData.notesList;
                       try { localStorage.setItem('edulabCloudData', JSON.stringify(cloudData)); } catch (e) {}
                   } catch(e) {}
@@ -1439,6 +1632,9 @@
               window.syncFromCloud(false);
           }
       }
+  });
+  window.addEventListener('pagehide', function() {
+      if (hasPendingCloudSave) window.saveToCloud(true);
   });
 
   window.openModal = function(id) { document.getElementById(id).classList.remove('hidden'); document.getElementById(id).classList.add('flex'); };
@@ -2021,7 +2217,7 @@
   };
 
   // ==========================================
-  // 學習規劃清單：新增、修改、勾選完成、批次匯入
+  // 學習規劃清單：新增、修改、勾選完成、批次匯入（自動同步週課表）
   // ==========================================
   window.togglePlanSubPanel = function(type) {
       const singleForm = document.getElementById('customPlanForm');
@@ -2126,7 +2322,15 @@
 
   window.updatePlanDate = function(id, dateStr) {
       const item = window.planItems.find(p => String(p.id) === String(id));
-      if (item) { item.targetDate = dateStr; window.saveToCloud(true); }
+      if (item) {
+          item.targetDate = dateStr;
+          const synced = window.syncPlanItemToWeeklySchedule(item);
+          if (synced) {
+              window.renderWeeklySchedule();
+              window.showToast(`✅ 已同步至週課表（${synced.info.dayZh} ${synced.info.mdLabel}）`);
+          }
+          window.saveToCloud(true);
+      }
   };
 
   window.saveCustomPlanItem = function() {
@@ -2139,8 +2343,10 @@
       if (!title) { window.showToast('請輸入規劃項目標題！', true); return; }
 
       const subjects = subject !== 'other' ? [subject] : detectSubjectsFromText(title + ' ' + subNote);
+      const isEdit = !!window.editingPlanId;
+      let savedItem = null;
 
-      if (window.editingPlanId) {
+      if (isEdit) {
           const idx = window.planItems.findIndex(p => String(p.id) === String(window.editingPlanId));
           if (idx > -1) {
               window.planItems[idx].title = title;
@@ -2150,10 +2356,10 @@
               window.planItems[idx].gradeLevel = gradeLevel;
               window.planItems[idx].stage = stage;
               window.planItems[idx].targetDate = targetDate;
+              savedItem = window.planItems[idx];
           }
-          window.showToast('✅ 已儲存規劃修改');
       } else {
-          window.planItems.unshift({
+          savedItem = {
               id: 'plan-custom-' + Date.now(),
               title: title,
               subNote: subNote,
@@ -2163,13 +2369,22 @@
               gradeLevel: gradeLevel,
               targetDate: targetDate,
               completed: false
-          });
-          window.showToast('✅ 已新增學習規劃');
+          };
+          window.planItems.unshift(savedItem);
       }
 
+      const synced = window.syncPlanItemToWeeklySchedule(savedItem);
       window.closeCustomPlanForm();
       window.saveToCloud(true);
       window.renderLeftList();
+      window.renderWeeklySchedule();
+
+      if (synced) {
+          const dayText = synced.info.mdLabel ? `${synced.info.dayZh} ${synced.info.mdLabel}` : synced.info.dayZh;
+          window.showToast(isEdit ? `✅ 已儲存並同步至週課表（${dayText}）` : `✅ 已新增並同步至週課表（${dayText}）`);
+      } else {
+          window.showToast(isEdit ? '✅ 已儲存規劃修改' : '✅ 已新增學習規劃');
+      }
   };
 
   window.importBatchPlanFromText = function() {
@@ -2178,9 +2393,10 @@
       const lines = raw.split(/\r?\n/).map(l => l.replace(/^[-*•\d.)、\s]+/, '').trim()).filter(Boolean);
       if (!lines.length) { window.showToast('沒有偵測到有效行數！', true); return; }
 
+      let syncedCount = 0;
       lines.reverse().forEach((line, idx) => {
           const subs = detectSubjectsFromText(line);
-          window.planItems.unshift({
+          const newItem = {
               id: 'plan-batch-' + Date.now() + '-' + idx,
               title: line,
               subNote: '',
@@ -2190,14 +2406,17 @@
               gradeLevel: '三年級',
               targetDate: '',
               completed: false
-          });
+          };
+          window.planItems.unshift(newItem);
+          if (window.syncPlanItemToWeeklySchedule(newItem)) syncedCount++;
       });
 
       document.getElementById('batchPlanText').value = '';
       document.getElementById('batchPlanForm').classList.add('hidden');
       window.saveToCloud(true);
       window.renderLeftList();
-      window.showToast(`✅ 已轉換 ${lines.length} 項規劃並加入清單！`);
+      window.renderWeeklySchedule();
+      window.showToast(syncedCount > 0 ? `✅ 已匯入 ${lines.length} 項並同步 ${syncedCount} 項至週課表！` : `✅ 已轉換 ${lines.length} 項規劃並加入清單！`);
   };
 
   // ==========================================
@@ -3506,9 +3725,10 @@
                 if (response && response.status === 'success' && response.data) {
                     try {
                         let cloudData = JSON.parse(response.data);
+                        const extracted = extractCloudCollections(cloudData);
                         if (Array.isArray(cloudData.resources)) window.resources = cloudData.resources;
-                        if (Array.isArray(cloudData.planList)) window.planItems = cloudData.planList;
-                        if (Array.isArray(cloudData.weeklySchedule)) window.weeklySchedule = cloudData.weeklySchedule;
+                        window.planItems = extracted.cleanPlans;
+                        if (extracted.resolvedWeekly.length > 0) window.weeklySchedule = extracted.resolvedWeekly;
                         if (Array.isArray(cloudData.notesList)) window.savedNotes = cloudData.notesList;
                     } catch(e) {}
                 }
@@ -3526,9 +3746,10 @@
           try {
               let saved = JSON.parse(localStorage.getItem('edulabCloudData'));
               if (saved) {
+                  const extracted = extractCloudCollections(saved);
                   if (Array.isArray(saved.resources)) window.resources = saved.resources;
-                  if (Array.isArray(saved.planList)) window.planItems = saved.planList;
-                  if (Array.isArray(saved.weeklySchedule)) window.weeklySchedule = saved.weeklySchedule;
+                  window.planItems = extracted.cleanPlans;
+                  if (extracted.resolvedWeekly.length > 0) window.weeklySchedule = extracted.resolvedWeekly;
                   if (Array.isArray(saved.notesList)) window.savedNotes = saved.notesList;
               }
           } catch(err) {}
