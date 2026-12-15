@@ -1,6 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
-<head>
+<html lang="zh-TW"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>EduLab 自學庫 - 進階螢光筆版</title>
@@ -11,10 +10,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Matthew學習">
-  <meta name="theme-color" content="#F5F2EB">
+  <meta name="theme-color" content="#DDD0B9">
   <script src="/gas-client.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Lexend:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <style>
     /* ================= 四大模式專屬色系變數 ================= */
     /* 1. 教具庫：晴空探險 */
@@ -412,6 +411,24 @@
       -webkit-user-select: text;
     }
 
+    /* 拖曳欄寬或多選儲存格時暫時停用文字反白 */
+    #newNoteContent.table-interacting {
+      user-select: none !important;
+      -webkit-user-select: none !important;
+    }
+
+    /* 拖曳調整欄寬時的垂直參考輔助線 */
+    #tableResizeGuide {
+      position: fixed;
+      top: 0;
+      width: 2px;
+      background: var(--ed-primary);
+      box-shadow: 0 0 0 2px var(--ed-highlight-bg);
+      z-index: 12500;
+      pointer-events: none;
+      display: none;
+    }
+
     /* 手機與平板響應式佈局 */
     @media (max-width: 1023px) {
       #mainLayout {
@@ -453,16 +470,55 @@
         max-width: 100%;
       }
     }
+
+    /* 筆記與重點區富文本與表格樣式 */
     .rich-content * { max-width: 100%; }
     .rich-content pre, .rich-content code { white-space: pre-wrap; word-break: break-word; }
-    .rich-content table { display: block; max-width: 100%; overflow-x: auto; }
+    .rich-content h2 { font-size: 1.35em; font-weight: 700; margin: 0.75rem 0 0.4rem; line-height: 1.35; }
+    .rich-content h3 { font-size: 1.15em; font-weight: 700; margin: 0.65rem 0 0.35rem; line-height: 1.4; }
+    .rich-content .note-table-wrap { width: 100%; overflow-x: auto; margin: 0.75rem 0; }
+    .rich-content table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--ed-surface-2);
+      border-radius: 10px;
+      overflow: hidden;
+      table-layout: auto;
+      margin: 0.5rem 0;
+    }
+    .rich-content th,
+    .rich-content td {
+      border: 1px solid var(--ed-border);
+      padding: 8px 10px;
+      min-width: 48px;
+      vertical-align: top;
+      word-break: break-word;
+      position: relative;
+    }
+    .rich-content th,
+    .rich-content tr.is-header td {
+      background: var(--ed-badge-bg);
+      font-weight: 700;
+    }
+    #newNoteContent td.active-cell,
+    #newNoteContent th.active-cell {
+      outline: 2px solid var(--ed-primary);
+      outline-offset: -2px;
+    }
+    /* 多格選取（準備合併）時的醒目高亮 */
+    #newNoteContent td.selected-cell,
+    #newNoteContent th.selected-cell {
+      background-color: rgba(121, 60, 75, 0.16) !important;
+      box-shadow: inset 0 0 0 2px var(--ed-primary);
+    }
     .rich-content ul { list-style-type: disc; padding-left: 1.4rem; margin: 0.5rem 0; }
     .rich-content ol { list-style-type: decimal; padding-left: 1.4rem; margin: 0.5rem 0; }
     .rich-content li { margin-bottom: 0.25rem; }
     .rich-content hr { border: none; border-top: 1px solid var(--ed-border); margin: 1rem 0; }
     .rich-content blockquote { border-left: 4px solid var(--ed-primary); padding: 0.4rem 0.9rem; color: var(--ed-ink); margin: 0.6rem 0; background: var(--ed-highlight-bg); border-radius: 0 0.75rem 0.75rem 0; }
     .rich-content img { display: block; max-width: 100%; max-height: 520px; width: auto; height: auto; margin: 0.75rem auto; border-radius: 0.85rem; border: 1px solid var(--ed-border); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14); object-fit: contain; }
-    #inputRichText img { max-height: 240px; }
+    #inputRichText img,
+    #newNoteContent img { max-height: 240px; }
 
     /* 預覽面板滿版全螢幕模式 */
     .panel-fullscreen { position: fixed !important; inset: 0 !important; z-index: 9999 !important; width: 100vw !important; height: 100dvh !important; border-radius: 0 !important; max-width: none !important; }
@@ -483,11 +539,12 @@
     .edu-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     .edu-toast.warn { background: var(--ed-danger); color: #FFFFFF; }
   </style>
-</head>
-<body class="antialiased select-none relative" data-dock-page="edulab" data-mode="unit">
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.top-0{top:0px}.z-10{z-index:10}.z-30{z-index:30}.z-\[11000\]{z-index:11000}.z-0{z-index:0}.z-\[10000\]{z-index:10000}.mx-auto{margin-left:auto;margin-right:auto}.my-auto{margin-top:auto;margin-bottom:auto}.mb-2{margin-bottom:0.5rem}.mb-3{margin-bottom:0.75rem}.mb-5{margin-bottom:1.25rem}.mt-0\.5{margin-top:0.125rem}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-2\.5{margin-bottom:0.625rem}.mb-3\.5{margin-bottom:0.875rem}.mb-4{margin-bottom:1rem}.ml-1{margin-left:0.25rem}.mt-1{margin-top:0.25rem}.mt-2{margin-top:0.5rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.mt-10{margin-top:2.5rem}.block{display:block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.h-10{height:2.5rem}.h-5{height:1.25rem}.h-\[calc\(100vh-225px\)\]{height:calc(100vh - 225px)}.h-full{height:100%}.h-3{height:0.75rem}.h-36{height:9rem}.h-4{height:1rem}.max-h-\[240px\]{max-height:240px}.max-h-\[320px\]{max-height:320px}.max-h-\[520px\]{max-height:520px}.max-h-\[92vh\]{max-height:92vh}.min-h-0{min-height:0px}.min-h-\[380px\]{min-height:380px}.min-h-\[560px\]{min-height:560px}.min-h-\[200px\]{min-height:200px}.min-h-\[260px\]{min-height:260px}.min-h-full{min-height:100%}.w-10{width:2.5rem}.w-14{width:3.5rem}.w-5{width:1.25rem}.w-full{width:100%}.w-12{width:3rem}.w-4{width:1rem}.min-w-0{min-width:0px}.max-w-\[1440px\]{max-width:1440px}.max-w-sm{max-width:24rem}.max-w-2xl{max-width:42rem}.max-w-3xl{max-width:48rem}.max-w-full{max-width:100%}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.resize-none{resize:none}.grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.gap-x-3{column-gap:0.75rem}.gap-y-0\.5{row-gap:0.125rem}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.overflow-x-hidden{overflow-x:hidden}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-pre-wrap{white-space:pre-wrap}.break-words{overflow-wrap:break-word}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-xl{border-radius:0.75rem}.rounded{border-radius:0.25rem}.rounded-lg{border-radius:0.5rem}.border-2{border-width:2px}.border{border-width:1px}.border-0{border-width:0px}.border-none{border-style:none}.border-transparent{border-color:transparent}.border-white{--tw-border-opacity:1;border-color:rgb(255 255 255 / var(--tw-border-opacity, 1))}.border-amber-400{--tw-border-opacity:1;border-color:rgb(251 191 36 / var(--tw-border-opacity, 1))}.border-emerald-400{--tw-border-opacity:1;border-color:rgb(52 211 153 / var(--tw-border-opacity, 1))}.border-rose-400{--tw-border-opacity:1;border-color:rgb(251 113 133 / var(--tw-border-opacity, 1))}.border-sky-400{--tw-border-opacity:1;border-color:rgb(56 189 248 / var(--tw-border-opacity, 1))}.border-slate-400{--tw-border-opacity:1;border-color:rgb(148 163 184 / var(--tw-border-opacity, 1))}.bg-amber-300{--tw-bg-opacity:1;background-color:rgb(252 211 77 / var(--tw-bg-opacity, 1))}.bg-black\/60{background-color:rgb(0 0 0 / 0.6)}.bg-emerald-400{--tw-bg-opacity:1;background-color:rgb(52 211 153 / var(--tw-bg-opacity, 1))}.bg-rose-400{--tw-bg-opacity:1;background-color:rgb(251 113 133 / var(--tw-bg-opacity, 1))}.bg-sky-400{--tw-bg-opacity:1;background-color:rgb(56 189 248 / var(--tw-bg-opacity, 1))}.bg-transparent{background-color:transparent}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-amber-200{--tw-bg-opacity:1;background-color:rgb(253 230 138 / var(--tw-bg-opacity, 1))}.bg-amber-600{--tw-bg-opacity:1;background-color:rgb(217 119 6 / var(--tw-bg-opacity, 1))}.bg-blue-700{--tw-bg-opacity:1;background-color:rgb(29 78 216 / var(--tw-bg-opacity, 1))}.bg-emerald-200{--tw-bg-opacity:1;background-color:rgb(167 243 208 / var(--tw-bg-opacity, 1))}.bg-emerald-700{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.bg-rose-200{--tw-bg-opacity:1;background-color:rgb(254 205 211 / var(--tw-bg-opacity, 1))}.bg-rose-500{--tw-bg-opacity:1;background-color:rgb(244 63 94 / var(--tw-bg-opacity, 1))}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.bg-sky-200{--tw-bg-opacity:1;background-color:rgb(186 230 253 / var(--tw-bg-opacity, 1))}.bg-sky-600{--tw-bg-opacity:1;background-color:rgb(2 132 199 / var(--tw-bg-opacity, 1))}.bg-slate-500{--tw-bg-opacity:1;background-color:rgb(100 116 139 / var(--tw-bg-opacity, 1))}.bg-slate-700{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-0{padding:0px}.p-1{padding:0.25rem}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-6{padding:1.5rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.px-0\.5{padding-left:0.125rem;padding-right:0.125rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.pb-16{padding-bottom:4rem}.pb-3{padding-bottom:0.75rem}.pb-8{padding-bottom:2rem}.pr-0\.5{padding-right:0.125rem}.pr-2{padding-right:0.5rem}.pt-1{padding-top:0.25rem}.pt-3{padding-top:0.75rem}.pt-4{padding-top:1rem}.text-center{text-align:center}.text-5xl{font-size:3rem;line-height:1}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.italic{font-style:italic}.leading-relaxed{line-height:1.625}.leading-tight{line-height:1.25}.leading-loose{line-height:2}.leading-none{line-height:1}.tracking-tight{letter-spacing:-0.025em}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.line-through{-webkit-text-decoration-line:line-through;text-decoration-line:line-through}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.shadow{--tw-shadow:0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color), 0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.outline-none{outline:2px solid transparent;outline-offset:2px}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-colors{transition-property:color, background-color, border-color, fill, stroke, -webkit-text-decoration-color;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, -webkit-text-decoration-color;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.hover\:opacity-75:hover{opacity:0.75}@media (min-width: 640px){.sm\:flex{display:flex}.sm\:w-20{width:5rem}.sm\:w-auto{width:auto}.sm\:flex-none{flex:none}.sm\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:items-center{align-items:center}.sm\:justify-end{justify-content:flex-end}.sm\:justify-between{justify-content:space-between}.sm\:gap-2{gap:0.5rem}.sm\:gap-3{gap:0.75rem}.sm\:space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.sm\:whitespace-normal{white-space:normal}.sm\:p-4{padding:1rem}.sm\:p-6{padding:1.5rem}.sm\:p-5{padding:1.25rem}.sm\:p-7{padding:1.75rem}.sm\:p-8{padding:2rem}.sm\:px-4{padding-left:1rem;padding-right:1rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-xs{font-size:0.75rem;line-height:1rem}}@media (min-width: 768px){.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}}@media (min-width: 1024px){.lg\:flex{display:flex}.lg\:inline-flex{display:inline-flex}.lg\:hidden{display:none}.lg\:w-\[400px\]{width:400px}.lg\:w-auto{width:auto}.lg\:flex-row{flex-direction:row}.lg\:items-center{align-items:center}.lg\:justify-between{justify-content:space-between}}@media (min-width: 1280px){.xl\:flex-row{flex-direction:row}.xl\:items-center{align-items:center}}</style></head>
+<body class="antialiased select-none relative" data-dock-page="edulab" data-mode="notes">
 
-  <!-- 輕量提示條 -->
+  <!-- 輕量提示條與表格欄寬拖曳輔助線 -->
   <div id="eduToast" class="edu-toast" role="status" aria-live="polite"></div>
+  <div id="tableResizeGuide" aria-hidden="true"></div>
 
   <!-- 內建確認視窗 -->
   <div id="eduConfirmModal" class="fixed inset-0 z-[11000] bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
@@ -506,40 +563,40 @@
     <div class="flex items-center gap-3 min-w-0">
       <div class="brand-icon w-10 h-10 rounded-2xl flex items-center justify-center shrink-0" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5">
-          <path d="M5 10a7 7 0 0 1 14 0v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8Z"/>
-          <path d="M9 6V5a3 3 0 0 1 6 0v1"/>
-          <rect x="9" y="13" width="6" height="4" rx="1"/>
+          <path d="M5 10a7 7 0 0 1 14 0v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8Z"></path>
+          <path d="M9 6V5a3 3 0 0 1 6 0v1"></path>
+          <rect x="9" y="13" width="6" height="4" rx="1"></rect>
         </svg>
       </div>
       <div class="min-w-0 leading-tight">
         <h1 class="text-base sm:text-lg font-bold tracking-tight truncate ed-ink">EduLab 自學庫</h1>
-        <p id="modeSubtitle" class="text-xs font-semibold ed-muted mt-0.5">晴空探險</p>
+        <p id="modeSubtitle" class="text-xs font-semibold ed-muted mt-0.5">米白手札</p>
       </div>
     </div>
 
     <div class="grid grid-cols-4 sm:flex items-center gap-2 w-full sm:w-auto">
-      <button onclick="window.switchMode('unit')" id="btn-mode-unit" class="mode-btn active-mode px-2 sm:px-4 py-2.5 font-bold text-xs flex items-center justify-center gap-1.5 min-w-0">
+      <button onclick="window.switchMode('unit')" id="btn-mode-unit" class="mode-btn px-2 sm:px-4 py-2.5 font-bold text-xs flex items-center justify-center gap-1.5 min-w-0">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M5 10a7 7 0 0 1 14 0v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8Z"/><path d="M9 6V5a3 3 0 0 1 6 0v1"/><rect x="9" y="13" width="6" height="4" rx="1"/>
+          <path d="M5 10a7 7 0 0 1 14 0v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8Z"></path><path d="M9 6V5a3 3 0 0 1 6 0v1"></path><rect x="9" y="13" width="6" height="4" rx="1"></rect>
         </svg>
         <span class="truncate">教具庫</span>
       </button>
       <button onclick="window.switchMode('plan')" id="btn-mode-plan" class="mode-btn px-2 sm:px-4 py-2.5 font-bold text-xs flex items-center justify-center gap-1.5 min-w-0">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>
+          <rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path>
         </svg>
         <span class="truncate">計畫</span>
         <span class="mode-badge shrink-0" id="planCountBadge">0</span>
       </button>
-      <button onclick="window.switchMode('notes')" id="btn-mode-notes" class="mode-btn px-2 sm:px-4 py-2.5 font-bold text-xs flex items-center justify-center gap-1.5 min-w-0">
+      <button onclick="window.switchMode('notes')" id="btn-mode-notes" class="mode-btn px-2 sm:px-4 py-2.5 font-bold text-xs flex items-center justify-center gap-1.5 min-w-0 active-mode">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M6 4h12a1 1 0 0 1 1 1v16l-7-4-7 4V5a1 1 0 0 1 1-1Z"/>
+          <path d="M6 4h12a1 1 0 0 1 1 1v16l-7-4-7 4V5a1 1 0 0 1 1-1Z"></path>
         </svg>
         <span class="truncate">筆記</span>
       </button>
       <button onclick="window.switchMode('analysis')" id="btn-mode-analysis" class="mode-btn px-2 sm:px-4 py-2.5 font-bold text-xs flex items-center justify-center gap-1.5 min-w-0">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>
+          <circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="4"></circle><circle cx="12" cy="12" r="1"></circle>
         </svg>
         <span class="truncate">分析</span>
       </button>
@@ -549,7 +606,7 @@
   <main class="max-w-[1440px] w-full mx-auto p-3.5 sm:p-6 space-y-3.5 sm:space-y-4">
 
     <!-- 篩選列（教具庫專用） -->
-    <section id="unitFilterBar" class="view-section active-block">
+    <section id="unitFilterBar" class="view-section">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sm:gap-3 w-full">
         <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
           <button onclick="window.setSubject('all')" class="sub-tab active-sub px-4 py-1.5 font-bold text-xs sm:text-sm" data-sub="all">全部</button>
@@ -610,19 +667,19 @@
     <div id="mainLayout" class="flex flex-col lg:flex-row gap-4 h-[calc(100vh-225px)] min-h-[560px] transition-all w-full min-w-0">
 
       <!-- 左側：清單面板 -->
-      <div id="listPanel" class="w-full lg:w-[400px] glass-panel flex flex-col shrink-0 relative transition-all rounded-3xl overflow-hidden min-w-0">
+      <div id="listPanel" class="w-full lg:w-[400px] glass-panel flex-col shrink-0 relative transition-all rounded-3xl overflow-hidden min-w-0 hidden">
         <div class="panel-bar px-4 py-3.5 flex justify-between items-center gap-2">
-          <span id="listTitle" class="font-bold text-sm ed-ink truncate">📚 教學資源庫</span>
-          <span id="leftHeaderAction" class="shrink-0"><button onclick="window.openAddModal()" class="ed-btn-primary text-xs px-3.5 py-1.5 rounded-full font-bold">+ 嵌入教具</button></span>
+          <span id="listTitle" class="font-bold text-sm ed-ink truncate">🔖 我的筆記本</span>
+          <span id="leftHeaderAction" class="shrink-0"><button onclick="window.showNoteEditor()" class="ed-btn-primary text-xs px-3.5 py-1.5 rounded-full font-bold">+ 新增筆記</button></span>
         </div>
-        <div id="cardsGrid" class="flex-1 min-h-0 overflow-y-auto p-3.5 flex flex-col gap-3 pb-16"></div>
+        <div id="cardsGrid" class="flex-1 min-h-0 overflow-y-auto p-3.5 flex flex-col gap-3 pb-16"><div class="text-center ed-muted text-xs mt-10 font-semibold">目前沒有資料</div></div>
       </div>
 
       <!-- 右側：多功能預覽面板 -->
-      <div id="previewPanel" class="flex-1 glass-panel flex flex-col overflow-hidden relative w-full min-w-0 hidden lg:flex rounded-3xl">
+      <div id="previewPanel" class="flex-1 glass-panel flex-col overflow-hidden relative w-full min-w-0 lg:flex rounded-3xl flex">
 
         <!-- 1. 教具預覽 -->
-        <div id="view-unit" class="right-content-view active-view ed-panel-bg">
+        <div id="view-unit" class="right-content-view ed-panel-bg">
           <div class="panel-bar p-3.5 sm:p-4 flex flex-wrap justify-between items-center gap-2 shrink-0">
             <div class="flex items-center gap-2 sm:gap-3 overflow-hidden min-w-0 flex-1">
               <button onclick="window.backToList()" class="lg:hidden ed-btn-soft shrink-0 px-3 py-1.5 rounded-full text-xs font-bold">🔙 返回</button>
@@ -673,7 +730,7 @@
                 <div class="text-5xl mb-3">🧩</div>
                 <p class="text-sm font-semibold">點擊左側卡片以載入教具</p>
               </div>
-              <iframe id="previewIframe" src="" class="w-full h-full border-none absolute inset-0 bg-white hidden" allowfullscreen></iframe>
+              <iframe id="previewIframe" src="" class="w-full h-full border-none absolute inset-0 bg-white hidden" allowfullscreen=""></iframe>
 
               <!-- 圖片與文字重點專用預覽容器 -->
               <div id="previewCustomScroll" class="hidden absolute inset-0 overflow-y-auto overflow-x-hidden p-3.5 sm:p-7" style="background: var(--ed-bg);">
@@ -754,7 +811,7 @@
             <!-- 3. 總進度進度條卡片 -->
             <div class="ed-surface rounded-3xl p-4 sm:p-5 shadow-sm" style="border: 1px solid var(--ed-border); border-left: 6px solid var(--ed-stripe-1);">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                <h3 id="planSummaryHeading" class="font-bold text-sm sm:text-base ed-ink">🎯 學習規劃總進度</h3>
+                <h3 id="planSummaryHeading" class="font-bold text-sm sm:text-base ed-ink">🎯 全部科目規劃總進度</h3>
                 <span id="planProgressText" class="text-xs sm:text-sm font-bold px-3 py-1 rounded-full" style="background: var(--ed-badge-bg); color: var(--ed-ink);">已完成 0 / 0 項 (0%)</span>
               </div>
               <div class="w-full h-3 rounded-full overflow-hidden" style="background: var(--ed-surface-2); border: 1px solid var(--ed-border);">
@@ -777,8 +834,8 @@
           </div>
         </div>
 
-        <!-- 3. 重點筆記區（含編輯修改功能＋米白暖粉配色） -->
-        <div id="view-notes" class="right-content-view ed-panel-bg">
+        <!-- 3. 重點筆記區（含進階排版、字級顏色、表格拖拉欄寬與合併拆分） -->
+        <div id="view-notes" class="right-content-view ed-panel-bg active-view">
           <div class="panel-bar p-3.5 sm:p-4 flex flex-col xl:flex-row justify-between xl:items-center shrink-0 gap-2.5">
             <div class="flex items-center gap-2.5 overflow-hidden min-w-0">
               <button onclick="window.backToList()" class="lg:hidden ed-btn-soft shrink-0 px-3 py-1.5 rounded-full text-xs font-bold">🔙 返回</button>
@@ -827,8 +884,168 @@
                 <label class="text-xs font-bold ml-1 block mb-1 ed-muted">綁定外部 NotebookLM 連結 (選填)：</label>
                 <input type="text" id="newNoteUrl" placeholder="https://notebook.google.com/..." class="ed-input w-full p-3 rounded-2xl text-sm mb-4">
 
-                <label class="text-xs font-bold ml-1 mb-1 block ed-muted">筆記內容 (支援貼上表格、重點清單與格式化文本)：</label>
-                <div id="newNoteContent" contenteditable="true" class="rich-content ed-input w-full p-3.5 rounded-2xl text-sm min-h-[220px] leading-relaxed overflow-y-auto break-words"></div>
+                <label class="text-xs font-bold ml-1 mb-1.5 block ed-muted">筆記內容（支援排版、文字大小與顏色、表格拖拉欄寬與合併拆分）：</label>
+
+                <!-- 筆記主排版工具列 -->
+                <div id="noteFormatToolbar" class="ed-surface-2 rounded-2xl p-2 mb-2 flex flex-wrap items-center gap-1.5 text-xs" style="border: 1px solid var(--ed-border);">
+                  <!-- 復原 / 重做 -->
+                  <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('undo')" class="ed-btn-soft px-2 py-1 rounded-lg" title="復原">↩️</button>
+                  <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('redo')" class="ed-btn-soft px-2 py-1 rounded-lg" title="重做">↪️</button>
+
+                  <!-- 文字大小（精準 px） -->
+                  <select id="noteFontSizeSelect" onmousedown="window.saveNoteSelection()" onchange="window.applyNoteFontSize(this.value); this.value='';" class="ed-input rounded-lg px-2 py-1 text-xs cursor-pointer" title="文字大小">
+                    <option value="">字級 ▾</option>
+                    <option value="24">大標題 (24px)</option>
+                    <option value="19">小標題 (19px)</option>
+                    <option value="16">偏大 (16px)</option>
+                    <option value="14">一般內文 (14px)</option>
+                    <option value="12">補充小字 (12px)</option>
+                  </select>
+
+                  <!-- 字體樣式 -->
+                  <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('bold')" class="ed-btn-soft px-2.5 py-1 rounded-lg font-bold" title="粗體">B</button>
+                  <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('italic')" class="ed-btn-soft px-2.5 py-1 rounded-lg italic" title="斜體">I</button>
+                  <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('underline')" class="ed-btn-soft px-2.5 py-1 rounded-lg underline" title="底線">U</button>
+                  <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('strikeThrough')" class="ed-btn-soft px-2 py-1 rounded-lg line-through" title="刪除線">S</button>
+
+                  <!-- 文字顏色 -->
+                  <div class="flex items-center gap-1 px-1" title="文字顏色">
+                    <span class="text-[10px] font-bold ed-muted">字色</span>
+                    <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('foreColor', '#212B2C')" class="w-4 h-4 rounded-full bg-slate-800 border border-slate-400" title="深墨黑"></button>
+                    <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('foreColor', '#793C4B')" class="w-4 h-4 rounded-full border border-slate-400" style="background:#793C4B" title="酒紅重點"></button>
+                    <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('foreColor', '#1D4ED8')" class="w-4 h-4 rounded-full bg-blue-700 border border-slate-400" title="重點藍"></button>
+                    <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('foreColor', '#2F6F4E')" class="w-4 h-4 rounded-full bg-emerald-700 border border-slate-400" title="森林綠"></button>
+                    <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('foreColor', '#C95B67')" class="w-4 h-4 rounded-full bg-rose-600 border border-slate-400" title="易錯紅"></button>
+                    <input type="color" id="noteCustomForeColor" value="#212B2C" onmousedown="window.saveNoteSelection()" oninput="window.execNoteCmd('foreColor', this.value)" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0" title="自訂文字顏色">
+                  </div>
+
+                  <!-- 螢光底色 -->
+                  <div class="flex items-center gap-1 px-1" title="文字底色">
+                    <span class="text-[10px] font-bold ed-muted">底色</span>
+                    <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('hiliteColor', 'transparent')" class="ed-btn-soft px-1.5 py-0.5 rounded text-[10px]" title="無底色">無</button>
+                    <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('hiliteColor', 'rgba(241, 212, 157, 0.75)')" class="w-4 h-4 rounded bg-amber-200 border border-amber-400" title="柔和黃"></button>
+                    <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('hiliteColor', 'rgba(107, 145, 170, 0.35)')" class="w-4 h-4 rounded bg-sky-200 border border-sky-400" title="柔和藍"></button>
+                    <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('hiliteColor', 'rgba(233, 139, 152, 0.4)')" class="w-4 h-4 rounded bg-rose-200 border border-rose-400" title="柔和粉"></button>
+                  </div>
+
+                  <!-- 對齊與縮排 -->
+                  <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('justifyLeft')" class="ed-btn-soft px-2 py-1 rounded-lg" title="靠左對齊">⬅️</button>
+                  <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('justifyCenter')" class="ed-btn-soft px-2 py-1 rounded-lg" title="置中對齊">↔️</button>
+                  <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('justifyRight')" class="ed-btn-soft px-2 py-1 rounded-lg" title="靠右對齊">➡️</button>
+                  <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('outdent')" class="ed-btn-soft px-2 py-1 rounded-lg" title="減少縮排">⇤</button>
+                  <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('indent')" class="ed-btn-soft px-2 py-1 rounded-lg" title="增加縮排">⇥</button>
+
+                  <!-- 清單、引言、分隔線 -->
+                  <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('insertUnorderedList')" class="ed-btn-soft px-2 py-1 rounded-lg" title="項目符號">• 清單</button>
+                  <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('insertOrderedList')" class="ed-btn-soft px-2 py-1 rounded-lg" title="編號清單">1. 編號</button>
+                  <button type="button" onmousedown="event.preventDefault(); window.insertNoteBlockquote()" class="ed-btn-soft px-2 py-1 rounded-lg" title="重點引言框">❝ 引言</button>
+                  <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('insertHorizontalRule')" class="ed-btn-soft px-2 py-1 rounded-lg" title="分隔線">― 線</button>
+
+                  <!-- 表格面板開關與插圖 -->
+                  <button type="button" onmousedown="window.saveNoteSelection()" onclick="window.toggleNoteTableBar()" class="ed-btn-accent px-2.5 py-1 rounded-lg font-bold" title="插入與調整表格">📊 表格</button>
+                  <input type="file" id="noteImageInput" accept="image/*" class="hidden" onchange="window.handleNoteImageInsert(this)">
+                  <button type="button" id="btnInsertNoteImg" onmousedown="window.saveNoteSelection()" onclick="document.getElementById('noteImageInput').click()" class="ed-btn-primary px-2.5 py-1 rounded-lg font-bold" title="插入圖片">🖼️ 插圖</button>
+                  <button type="button" onmousedown="event.preventDefault(); window.execNoteCmd('removeFormat')" class="ed-btn-soft px-2 py-1 rounded-lg font-bold" title="清除選取文字格式">🧹 清格式</button>
+                </div>
+
+                <!-- 表格建立與調整專屬工具列 -->
+                <div id="noteTableToolbar" class="ed-panel-bg rounded-2xl p-2.5 mb-2 flex-col gap-2 text-xs flex" style="border: 1px dashed var(--ed-primary);">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <!-- 建立新表格 -->
+                    <div class="flex items-center gap-1.5 pr-2" style="border-right: 1px solid var(--ed-border);">
+                      <span class="font-bold ed-ink">建立：</span>
+                      <input type="number" id="noteTableRows" min="1" max="20" value="3" class="ed-input w-12 px-1.5 py-1 rounded-lg text-center text-xs" title="列數">
+                      <span class="ed-muted">列 ×</span>
+                      <input type="number" id="noteTableCols" min="1" max="10" value="3" class="ed-input w-12 px-1.5 py-1 rounded-lg text-center text-xs" title="欄數">
+                      <span class="ed-muted">欄</span>
+                      <button type="button" onmousedown="event.preventDefault()" onclick="window.insertNoteTable()" class="ed-btn-primary px-2.5 py-1 rounded-lg font-bold">＋插入</button>
+                    </div>
+
+                    <!-- 調整現有表格（先點擊表格內任一格） -->
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <button type="button" onmousedown="event.preventDefault(); window.noteTableAddRow('below')" class="ed-btn-soft px-2 py-1 rounded-lg" title="在下方新增一列">＋下增列</button>
+                      <button type="button" onmousedown="event.preventDefault(); window.noteTableAddCol('right')" class="ed-btn-soft px-2 py-1 rounded-lg" title="在右側新增一欄">＋右增欄</button>
+                      <button type="button" onmousedown="event.preventDefault(); window.noteTableDeleteRow()" class="ed-btn-soft px-2 py-1 rounded-lg" title="刪除目前這一列">－刪列</button>
+                      <button type="button" onmousedown="event.preventDefault(); window.noteTableDeleteCol()" class="ed-btn-soft px-2 py-1 rounded-lg" title="刪除目前這一欄">－刪欄</button>
+                      <button type="button" onmousedown="event.preventDefault(); window.noteTableMergeCells()" class="ed-btn-accent px-2.5 py-1 rounded-lg font-bold" title="合併已選取的多個儲存格">🔗 合併格</button>
+                      <button type="button" onmousedown="event.preventDefault(); window.noteTableSplitCell()" class="ed-btn-soft px-2.5 py-1 rounded-lg font-bold" title="將已合併的儲存格拆分還原">✂️ 拆分格</button>
+                      <button type="button" onmousedown="event.preventDefault(); window.noteTableToggleHeader()" class="ed-btn-soft px-2 py-1 rounded-lg" title="切換目前列為表頭底色">🏷️ 表頭</button>
+                      <button type="button" onmousedown="event.preventDefault(); window.noteTableResizeCol(40)" class="ed-btn-soft px-2 py-1 rounded-lg" title="加寬目前欄位">↔️ 加寬</button>
+                      <button type="button" onmousedown="event.preventDefault(); window.noteTableResizeCol(-40)" class="ed-btn-soft px-2 py-1 rounded-lg" title="縮窄目前欄位">↔️ 縮窄</button>
+                      <select onchange="window.noteTableSetCellBg(this.value); this.value='';" class="ed-input rounded-lg px-2 py-1 text-xs cursor-pointer" title="儲存格底色">
+                        <option value="">格底色 ▾</option>
+                        <option value="">無底色</option>
+                        <option value="rgba(241, 212, 157, 0.45)">暖黃</option>
+                        <option value="rgba(122, 148, 125, 0.25)">草綠</option>
+                        <option value="rgba(107, 145, 170, 0.25)">晴藍</option>
+                        <option value="rgba(201, 91, 103, 0.22)">淡紅</option>
+                      </select>
+                      <button type="button" onmousedown="event.preventDefault(); window.noteTableDelete()" class="ed-btn-danger px-2 py-1 rounded-lg font-bold" title="刪除整個表格">🗑️ 刪表</button>
+                    </div>
+                  </div>
+                  <div class="text-[11px] ed-muted flex flex-wrap items-center gap-x-3 gap-y-0.5 px-0.5">
+                    <span>💡 <b>調欄寬：</b>將滑鼠移至表格垂直框線上左右拖曳</span>
+                    <span>💡 <b>合併格：</b>滑鼠跨格拖選（或按住 Shift 點選起訖格）後按「合併格」</span>
+                  </div>
+                </div>
+
+                <!-- 筆記編輯主體 -->
+                <div id="newNoteContent" contenteditable="true" class="rich-content ed-input w-full p-4 rounded-2xl text-sm min-h-[260px] max-h-[520px] leading-relaxed overflow-y-auto break-words"><p><br></p>
+<div class="note-table-wrap"><table><tbody><tr class="is-header"><td>標題 1</td><td>標題 2</td><td>標題 3</td></tr><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></tbody></table></div><div><br></div>
+<p>社會 單元4</p>
+<p>英文 U3 單字</p>
+<p>聽力與句型</p>
+<p>國數前半段</p>
+<p>評量練習</p>
+<p>錯題訂正</p>
+<p>彈性補進度</p>
+<p>第 2 週</p>
+<p>12/21–12/27	</p>
+<p>國語 L9–L10</p>
+<p>數學 單元8</p>
+<p>自然 單元3–4</p>
+<p>社會 單元5</p>
+<p>英文 U4 單字</p>
+<p>對話與字母</p>
+<p>自然＋社會</p>
+<p>重點複習卷</p>
+<p>國語圈詞聽寫</p>
+<p>數學計算練熟</p>
+<p>第 3 週</p>
+<p>12/28–1/3	</p>
+<p>國語 L11–L12</p>
+<p>數學 單元9</p>
+<p>自然 單元4</p>
+<p>社會 單元6</p>
+<p>英文 Review</p>
+<p>模擬聽力卷</p>
+<p>五科總模擬</p>
+<p>計時寫考卷</p>
+<p>整理各科</p>
+<p>易錯題清單</p>
+<p>第 4 週</p>
+<p>1/4–1/10	</p>
+<p>英文總衝刺</p>
+<p>國語 L7–L12</p>
+<p>英文總衝刺</p>
+<p>自然全範圍</p>
+<p>1/8 考英文</p>
+<p>下午複習國自</p>
+<p>國語＋自然</p>
+<p>模擬卷與訂正</p>
+<p>國自最後總檢</p>
+<p>早睡養精神</p>
+<p>考週收尾</p>
+<p>1/11–1/13	</p>
+<p>1/11 國自掃描</p>
+<p>1/12 考國自</p>
+<p>1/12 下午數社</p>
+<p>1/13 考數社</p>
+<p>期末考結束</p>
+<p>輕鬆收心</p>
+<p>休息放鬆</p>
+<p>休息放鬆</p>
+<p>1/8 考完英文後的週末（1/9–1/10）是關鍵黃金期，集中火力專攻 1/12 的國語與自然。</p></div>
 
                 <div class="flex gap-3 pt-4 mt-5" style="border-top: 1px solid var(--ed-border);">
                   <button type="button" onclick="window.clearNoteFormInputs()" class="ed-btn-soft font-bold py-2.5 px-4 rounded-2xl text-sm">清空</button>
@@ -895,7 +1112,7 @@
       </div>
 
       <div class="space-y-3 text-sm overflow-y-auto overflow-x-hidden pr-0.5 flex-1">
-        <input id="inputTitle" type="text" placeholder="單元名稱 (必填)..." class="ed-input w-full p-2.5 rounded-2xl" />
+        <input id="inputTitle" type="text" placeholder="單元名稱 (必填)..." class="ed-input w-full p-2.5 rounded-2xl">
         <div class="grid grid-cols-2 gap-2">
           <select id="inputSubject" class="ed-input w-full p-2.5 rounded-2xl text-xs sm:text-sm"><option value="other">✨ 跨領域</option><option value="english">🔤 英文</option><option value="math">📐 數學</option><option value="science">🧪 自然</option><option value="mandarin">🌸 國語</option><option value="social">🗺️ 社會</option></select>
           <select id="inputGrade" class="ed-input w-full p-2.5 rounded-2xl text-xs sm:text-sm"><option value="三年級">三年級</option><option value="四年級">四年級</option><option value="五年級">五年級</option><option value="六年級">六年級</option></select>
@@ -904,13 +1121,13 @@
         <!-- 1. 網址 / 嵌入碼面板 -->
         <div id="embedPanel-url" class="space-y-2 pt-1">
           <label class="text-xs font-bold block ed-muted">網頁連結或 iframe 嵌入碼：</label>
-          <input id="inputUrl" type="text" placeholder="https://... 或貼上 <iframe ...>" class="ed-input w-full p-2.5 rounded-2xl" />
+          <input id="inputUrl" type="text" placeholder="https://... 或貼上 &lt;iframe ...&gt;" class="ed-input w-full p-2.5 rounded-2xl">
         </div>
 
         <!-- 2. 多張圖片上傳面板 -->
         <div id="embedPanel-image" class="hidden space-y-3 pt-1">
           <label class="block rounded-2xl p-4 text-center cursor-pointer transition-colors ed-surface" style="border: 2px dashed var(--ed-primary);">
-            <input type="file" id="inputImageFile" accept="image/*" multiple class="hidden" onchange="window.handleEmbedImageUpload(this)">
+            <input type="file" id="inputImageFile" accept="image/*" multiple="" class="hidden" onchange="window.handleEmbedImageUpload(this)">
             <div class="flex flex-col items-center justify-center gap-1">
               <div class="text-2xl">🖼️</div>
               <div class="font-bold text-xs ed-ink">+ 選擇／追加多張圖片（JPG / PNG / WebP）</div>
@@ -924,7 +1141,7 @@
           </div>
           <div id="embedImagesGrid" class="hidden grid-cols-2 sm:grid-cols-3 gap-2 max-h-[240px] overflow-y-auto p-1"></div>
 
-          <input id="inputImageCaption" type="text" placeholder="圖片補充說明 (選填)..." class="ed-input w-full p-2.5 rounded-2xl text-xs" />
+          <input id="inputImageCaption" type="text" placeholder="圖片補充說明 (選填)..." class="ed-input w-full p-2.5 rounded-2xl text-xs">
         </div>
 
         <!-- 3. 文字重點整理面板 -->
@@ -2334,12 +2551,20 @@
       document.getElementById('newNoteTitle').value = '';
       document.getElementById('newNoteContent').innerHTML = '';
       document.getElementById('newNoteUrl').value = '';
+      window.activeNoteCell = null;
+      window.selectedNoteCells = [];
+      window.savedNoteRange = null;
   };
 
   window.showNoteEditor = function(noteToEdit) {
       document.getElementById('noteViewerArea').classList.add('hidden');
       document.getElementById('noteEditorForm').classList.remove('hidden');
       document.getElementById('noteToolbar').style.display = 'none';
+
+      window.activeNoteCell = null;
+      window.selectedNoteCells = [];
+      const tb = document.getElementById('noteTableToolbar');
+      if (tb) { tb.classList.add('hidden'); tb.classList.remove('flex'); }
 
       const formHeading = document.getElementById('noteFormHeading');
       const saveBtn = document.getElementById('saveNoteBtn');
@@ -2451,8 +2676,14 @@
   };
 
   window.saveNewNote = function() {
+      const noteBox = document.getElementById('newNoteContent');
+      // 儲存前移除編輯輔助樣式，保持乾淨 HTML
+      noteBox.querySelectorAll('.active-cell, .selected-cell').forEach(el => {
+          el.classList.remove('active-cell', 'selected-cell');
+      });
+
       const title = document.getElementById('newNoteTitle').value.trim();
-      let content = sanitizeHtml(document.getElementById('newNoteContent').innerHTML.trim());
+      let content = sanitizeHtml(noteBox.innerHTML.trim());
       const url = document.getElementById('newNoteUrl').value.trim();
 
       if (!title) { window.showToast('請填寫筆記標題！', true); return; }
@@ -2492,6 +2723,624 @@
           window.showToast('已刪除筆記');
       });
   };
+
+  // ==========================================
+  // 筆記進階編輯：字級、顏色、排版、表格（拖拉欄寬＋合併／拆分儲存格）
+  // ==========================================
+  window.savedNoteRange = null;
+  window.activeNoteCell = null;
+  window.selectedNoteCells = [];
+
+  const noteEditorEl = document.getElementById('newNoteContent');
+  const resizeGuideEl = document.getElementById('tableResizeGuide');
+
+  window.saveNoteSelection = function() {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0) {
+          const range = sel.getRangeAt(0);
+          if (noteEditorEl.contains(range.commonAncestorContainer)) {
+              window.savedNoteRange = range.cloneRange();
+          }
+      }
+  };
+
+  window.restoreNoteSelection = function() {
+      noteEditorEl.focus();
+      const sel = window.getSelection();
+      if (window.savedNoteRange && noteEditorEl.contains(window.savedNoteRange.commonAncestorContainer)) {
+          sel.removeAllRanges();
+          sel.addRange(window.savedNoteRange);
+      }
+  };
+
+  /**
+   * 建立表格的虛擬二維座標矩陣（完整支援 rowspan / colspan）
+   * 回傳 { grid, cellMap, numRows, numCols }
+   */
+  function buildTableGrid(table) {
+      const grid = [];
+      const cellMap = new Map();
+      const rows = Array.from(table.rows);
+      const numRows = rows.length;
+      let numCols = 0;
+
+      for (let r = 0; r < numRows; r++) {
+          if (!grid[r]) grid[r] = [];
+          let c = 0;
+          const cells = Array.from(rows[r].cells);
+          for (let i = 0; i < cells.length; i++) {
+              const cell = cells[i];
+              while (grid[r][c]) c++;
+              const rs = Math.max(1, cell.rowSpan || 1);
+              const cs = Math.max(1, cell.colSpan || 1);
+              const info = { cell, r, c, rs, cs };
+              cellMap.set(cell, info);
+              for (let dr = 0; dr < rs; dr++) {
+                  if (!grid[r + dr]) grid[r + dr] = [];
+                  for (let dc = 0; dc < cs; dc++) {
+                      grid[r + dr][c + dc] = info;
+                  }
+              }
+              c += cs;
+              if (c > numCols) numCols = c;
+          }
+      }
+      return { grid, cellMap, numRows, numCols };
+  }
+
+  function clearSelectedNoteCells() {
+      noteEditorEl.querySelectorAll('.selected-cell').forEach(el => el.classList.remove('selected-cell'));
+      window.selectedNoteCells = [];
+  }
+
+  function setActiveNoteCell(cell) {
+      noteEditorEl.querySelectorAll('.active-cell').forEach(el => el.classList.remove('active-cell'));
+      if (cell && noteEditorEl.contains(cell)) {
+          window.activeNoteCell = cell;
+          cell.classList.add('active-cell');
+          const tb = document.getElementById('noteTableToolbar');
+          if (tb && tb.classList.contains('hidden')) {
+              tb.classList.remove('hidden');
+              tb.classList.add('flex');
+          }
+      } else {
+          window.activeNoteCell = null;
+      }
+  }
+
+  /**
+   * 根據起訖儲存格計算最小完整矩形範圍，並高亮選取
+   */
+  function selectCellRectangle(table, cellA, cellB) {
+      clearSelectedNoteCells();
+      const { grid, cellMap, numRows, numCols } = buildTableGrid(table);
+      const infoA = cellMap.get(cellA);
+      const infoB = cellMap.get(cellB);
+      if (!infoA || !infoB) return;
+
+      let minR = Math.min(infoA.r, infoB.r);
+      let maxR = Math.max(infoA.r + infoA.rs - 1, infoB.r + infoB.rs - 1);
+      let minC = Math.min(infoA.c, infoB.c);
+      let maxC = Math.max(infoA.c + infoA.cs - 1, infoB.c + infoB.cs - 1);
+
+      // 若邊界碰到其他已合併的大格，自動向外擴展成合法矩形
+      let expanded = true;
+      while (expanded) {
+          expanded = false;
+          for (let r = minR; r <= maxR && r < numRows; r++) {
+              for (let c = minC; c <= maxC && c < numCols; c++) {
+                  const info = grid[r] && grid[r][c];
+                  if (!info) continue;
+                  if (info.r < minR) { minR = info.r; expanded = true; }
+                  if (info.r + info.rs - 1 > maxR) { maxR = info.r + info.rs - 1; expanded = true; }
+                  if (info.c < minC) { minC = info.c; expanded = true; }
+                  if (info.c + info.cs - 1 > maxC) { maxC = info.c + info.cs - 1; expanded = true; }
+              }
+          }
+      }
+
+      const selectedSet = new Set();
+      for (let r = minR; r <= maxR && r < numRows; r++) {
+          for (let c = minC; c <= maxC && c < numCols; c++) {
+              const info = grid[r] && grid[r][c];
+              if (info && info.cell) selectedSet.add(info.cell);
+          }
+      }
+
+      window.selectedNoteCells = Array.from(selectedSet);
+      window.selectedNoteCells.forEach(cEl => cEl.classList.add('selected-cell'));
+  }
+
+  // ---- 1. 滑鼠拖曳調整欄寬 + 跨格拖選合併 ----
+  const RESIZE_EDGE_PX = 7;
+  let colResizeState = null;
+  let cellDragState = null;
+
+  function getCellNearRightEdge(evt) {
+      const target = evt.target && evt.target.closest ? evt.target.closest('td, th') : null;
+      if (!target || !noteEditorEl.contains(target)) return null;
+      const rect = target.getBoundingClientRect();
+      if (rect.right - evt.clientX <= RESIZE_EDGE_PX && rect.right - evt.clientX >= -2) {
+          return target;
+      }
+      return null;
+  }
+
+  noteEditorEl.addEventListener('mousemove', function(e) {
+      if (colResizeState) return;
+      if (cellDragState) {
+          const overCell = e.target && e.target.closest ? e.target.closest('td, th') : null;
+          if (overCell && cellDragState.table.contains(overCell)) {
+              if (overCell !== cellDragState.startCell || cellDragState.hasMoved) {
+                  cellDragState.hasMoved = true;
+                  noteEditorEl.classList.add('table-interacting');
+                  const sel = window.getSelection();
+                  if (sel) sel.removeAllRanges();
+                  selectCellRectangle(cellDragState.table, cellDragState.startCell, overCell);
+              }
+          }
+          return;
+      }
+      const edgeCell = getCellNearRightEdge(e);
+      noteEditorEl.style.cursor = edgeCell ? 'col-resize' : '';
+  });
+
+  noteEditorEl.addEventListener('mouseleave', function() {
+      if (!colResizeState) noteEditorEl.style.cursor = '';
+  });
+
+  noteEditorEl.addEventListener('mousedown', function(e) {
+      if (e.button !== 0) return;
+
+      // 優先檢查是否在儲存格右側框線 -> 啟動拖曳欄寬
+      const edgeCell = getCellNearRightEdge(e);
+      if (edgeCell) {
+          e.preventDefault();
+          const table = edgeCell.closest('table');
+          if (!table) return;
+          const { grid, cellMap, numRows } = buildTableGrid(table);
+          const info = cellMap.get(edgeCell);
+          if (!info) return;
+
+          // 鎖定目標欄位索引（該儲存格最右側所屬的虛擬欄）
+          const targetCol = info.c + info.cs - 1;
+          const tableRect = table.getBoundingClientRect();
+
+          // 收集該欄位中所有寬度單獨落在此欄的儲存格
+          const colCells = [];
+          const seen = new Set();
+          for (let r = 0; r < numRows; r++) {
+              const cellInfo = grid[r] && grid[r][targetCol];
+              if (cellInfo && cellInfo.cs === 1 && !seen.has(cellInfo.cell)) {
+                  seen.add(cellInfo.cell);
+                  colCells.push(cellInfo.cell);
+              }
+          }
+          if (colCells.length === 0) colCells.push(edgeCell);
+
+          colResizeState = {
+              table: table,
+              targetCell: edgeCell,
+              colCells: colCells,
+              startX: e.clientX,
+              startWidth: edgeCell.getBoundingClientRect().width
+          };
+
+          noteEditorEl.classList.add('table-interacting');
+          document.body.style.cursor = 'col-resize';
+          resizeGuideEl.style.display = 'block';
+          resizeGuideEl.style.left = e.clientX + 'px';
+          resizeGuideEl.style.top = tableRect.top + 'px';
+          resizeGuideEl.style.height = tableRect.height + 'px';
+          return;
+      }
+
+      // 檢查是否點擊表格內的儲存格 -> 支援 Shift+Click 或跨格拖選
+      const clickedCell = e.target && e.target.closest ? e.target.closest('td, th') : null;
+      if (clickedCell && noteEditorEl.contains(clickedCell)) {
+          const table = clickedCell.closest('table');
+          if (e.shiftKey && window.activeNoteCell && table.contains(window.activeNoteCell)) {
+              e.preventDefault();
+              selectCellRectangle(table, window.activeNoteCell, clickedCell);
+              return;
+          }
+          clearSelectedNoteCells();
+          setActiveNoteCell(clickedCell);
+          cellDragState = {
+              table: table,
+              startCell: clickedCell,
+              hasMoved: false
+          };
+      } else {
+          clearSelectedNoteCells();
+      }
+  });
+
+  document.addEventListener('mousemove', function(e) {
+      if (!colResizeState) return;
+      const dx = e.clientX - colResizeState.startX;
+      const nextWidth = Math.max(48, Math.min(720, Math.round(colResizeState.startWidth + dx)));
+      colResizeState.colCells.forEach(cEl => {
+          cEl.style.width = nextWidth + 'px';
+          cEl.style.minWidth = nextWidth + 'px';
+      });
+      resizeGuideEl.style.left = e.clientX + 'px';
+  });
+
+  document.addEventListener('mouseup', function() {
+      if (colResizeState) {
+          colResizeState = null;
+          resizeGuideEl.style.display = 'none';
+          document.body.style.cursor = '';
+          noteEditorEl.style.cursor = '';
+          noteEditorEl.classList.remove('table-interacting');
+      }
+      if (cellDragState) {
+          const moved = cellDragState.hasMoved;
+          cellDragState = null;
+          noteEditorEl.classList.remove('table-interacting');
+          if (moved && window.selectedNoteCells.length > 1) {
+              window.showToast(`已選取 ${window.selectedNoteCells.length} 格，點擊「🔗 合併格」即可合併`);
+          }
+      }
+  });
+
+  function trackActiveNoteCell() {
+      if (cellDragState || colResizeState) return;
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount) { setActiveNoteCell(null); return; }
+      let node = sel.anchorNode;
+      if (node && node.nodeType === 3) node = node.parentElement;
+      const cell = node && node.closest ? node.closest('td, th') : null;
+      if (cell && noteEditorEl.contains(cell)) {
+          setActiveNoteCell(cell);
+      } else {
+          setActiveNoteCell(null);
+      }
+      window.saveNoteSelection();
+  }
+
+  noteEditorEl.addEventListener('mouseup', trackActiveNoteCell);
+  noteEditorEl.addEventListener('keyup', trackActiveNoteCell);
+
+  window.execNoteCmd = function(cmd, val) {
+      window.restoreNoteSelection();
+      document.execCommand(cmd, false, val || null);
+      window.saveNoteSelection();
+  };
+
+  window.applyNoteFontSize = function(px) {
+      if (!px) return;
+      window.restoreNoteSelection();
+      document.execCommand('fontSize', false, '7');
+      noteEditorEl.querySelectorAll('font[size="7"]').forEach(fontEl => {
+          const span = document.createElement('span');
+          span.style.fontSize = px + 'px';
+          span.innerHTML = fontEl.innerHTML;
+          fontEl.replaceWith(span);
+      });
+      window.saveNoteSelection();
+  };
+
+  window.insertNoteBlockquote = function() {
+      window.restoreNoteSelection();
+      const selText = window.getSelection().toString() || '在此輸入重點引言...';
+      document.execCommand('insertHTML', false, `<blockquote>${esc(selText)}</blockquote><div><br></div>`);
+      window.saveNoteSelection();
+  };
+
+  window.toggleNoteTableBar = function() {
+      const tb = document.getElementById('noteTableToolbar');
+      const isHidden = tb.classList.contains('hidden');
+      tb.classList.toggle('hidden', !isHidden);
+      tb.classList.toggle('flex', isHidden);
+  };
+
+  window.insertNoteTable = function() {
+      const rows = Math.min(20, Math.max(1, parseInt(document.getElementById('noteTableRows').value, 10) || 3));
+      const cols = Math.min(10, Math.max(1, parseInt(document.getElementById('noteTableCols').value, 10) || 3));
+      let html = '<div class="note-table-wrap"><table><tbody>';
+      for (let r = 0; r < rows; r++) {
+          html += r === 0 ? '<tr class="is-header">' : '<tr>';
+          for (let c = 0; c < cols; c++) {
+              html += r === 0 ? `<td>標題 ${c + 1}</td>` : '<td><br></td>';
+          }
+          html += '</tr>';
+      }
+      html += '</tbody></table></div><div><br></div>';
+
+      window.restoreNoteSelection();
+      document.execCommand('insertHTML', false, html);
+      window.saveNoteSelection();
+  };
+
+  function getActiveTableContext() {
+      const cell = window.activeNoteCell;
+      if (!cell || !noteEditorEl.contains(cell)) {
+          window.showToast('請先點選表格內的任一儲存格！', true);
+          return null;
+      }
+      const row = cell.parentElement;
+      const table = cell.closest('table');
+      const { grid, cellMap, numRows, numCols } = buildTableGrid(table);
+      const info = cellMap.get(cell);
+      return { cell, row, table, grid, cellMap, numRows, numCols, info, colIndex: info ? info.c : cell.cellIndex };
+  }
+
+  /**
+   * 合併已選取的多個儲存格
+   */
+  window.noteTableMergeCells = function() {
+      const cells = (window.selectedNoteCells || []).filter(c => noteEditorEl.contains(c));
+      if (cells.length < 2) {
+          window.showToast('請先用滑鼠跨格拖選（或按住 Shift 點選起訖格）至少 2 個儲存格！', true);
+          return;
+      }
+      const table = cells[0].closest('table');
+      if (!table || cells.some(c => c.closest('table') !== table)) {
+          window.showToast('只能合併同一個表格內的儲存格喔！', true);
+          return;
+      }
+
+      const { grid, cellMap } = buildTableGrid(table);
+      let minR = Infinity, maxR = -1, minC = Infinity, maxC = -1;
+      cells.forEach(c => {
+          const info = cellMap.get(c);
+          if (!info) return;
+          minR = Math.min(minR, info.r);
+          maxR = Math.max(maxR, info.r + info.rs - 1);
+          minC = Math.min(minC, info.c);
+          maxC = Math.max(maxC, info.c + info.cs - 1);
+      });
+
+      const masterInfo = grid[minR] && grid[minR][minC];
+      if (!masterInfo || !masterInfo.cell) return;
+      const masterCell = masterInfo.cell;
+
+      // 收集範圍內所有不重複儲存格，依左上到右下順序合併文字
+      const toRemove = new Set();
+      const contents = [];
+      const visited = new Set();
+
+      for (let r = minR; r <= maxR; r++) {
+          for (let c = minC; c <= maxC; c++) {
+              const info = grid[r] && grid[r][c];
+              if (!info || visited.has(info.cell)) continue;
+              visited.add(info.cell);
+              const rawHtml = info.cell.innerHTML.trim();
+              const plain = info.cell.textContent.trim();
+              if (plain || info.cell.querySelector('img')) {
+                  contents.push(rawHtml);
+              }
+              if (info.cell !== masterCell) {
+                  toRemove.add(info.cell);
+              }
+          }
+      }
+
+      masterCell.rowSpan = maxR - minR + 1;
+      masterCell.colSpan = maxC - minC + 1;
+      masterCell.innerHTML = contents.length > 0 ? contents.join('<br>') : '<br>';
+
+      toRemove.forEach(c => c.remove());
+
+      // 清理因合併而完全空掉的 <tr>
+      Array.from(table.rows).forEach(tr => {
+          if (tr.cells.length === 0) tr.remove();
+      });
+
+      clearSelectedNoteCells();
+      setActiveNoteCell(masterCell);
+      window.showToast('✅ 已合併選取的儲存格');
+  };
+
+  /**
+   * 拆分已合併的儲存格（還原為 1x1 並補齊對應格位）
+   */
+  window.noteTableSplitCell = function() {
+      const ctx = getActiveTableContext();
+      if (!ctx || !ctx.info) return;
+
+      const { cell, table, grid, info, numCols } = ctx;
+      if (info.rs <= 1 && info.cs <= 1) {
+          window.showToast('目前儲存格尚未合併，無需拆分喔！', true);
+          return;
+      }
+
+      const startR = info.r;
+      const startC = info.c;
+      const rs = info.rs;
+      const cs = info.cs;
+
+      cell.rowSpan = 1;
+      cell.colSpan = 1;
+
+      // 逐列補齊被拆分出來的空白 <td>
+      for (let r = startR; r < startR + rs; r++) {
+          const targetRow = table.rows[r];
+          if (!targetRow) continue;
+
+          // 找出該列中位於 startC + cs 右側的第一個實際 DOM 儲存格作為 insertBefore 錨點
+          let insertRef = null;
+          for (let c = startC + cs; c < numCols; c++) {
+              const rightInfo = grid[r] && grid[r][c];
+              if (rightInfo && rightInfo.r === r && rightInfo.cell.parentElement === targetRow) {
+                  insertRef = rightInfo.cell;
+                  break;
+              }
+          }
+
+          const startColForRow = (r === startR) ? startC + 1 : startC;
+          for (let c = startColForRow; c < startC + cs; c++) {
+              const newTd = document.createElement('td');
+              newTd.innerHTML = '<br>';
+              targetRow.insertBefore(newTd, insertRef);
+          }
+      }
+
+      clearSelectedNoteCells();
+      setActiveNoteCell(cell);
+      window.showToast('✅ 已拆分儲存格');
+  };
+
+  window.noteTableAddRow = function(pos) {
+      const ctx = getActiveTableContext();
+      if (!ctx) return;
+      const newRow = document.createElement('tr');
+      const colCount = ctx.numCols || ctx.row.cells.length;
+      for (let i = 0; i < colCount; i++) {
+          const td = document.createElement('td');
+          td.innerHTML = '<br>';
+          newRow.appendChild(td);
+      }
+      if (pos === 'above') ctx.row.parentElement.insertBefore(newRow, ctx.row);
+      else ctx.row.parentElement.insertBefore(newRow, ctx.row.nextSibling);
+  };
+
+  window.noteTableAddCol = function(pos) {
+      const ctx = getActiveTableContext();
+      if (!ctx || !ctx.info) return;
+      const targetCol = ctx.info.c + ctx.info.cs - 1;
+      const rows = Array.from(ctx.table.rows);
+
+      rows.forEach((tr, rIdx) => {
+          const refInfo = ctx.grid[rIdx] && ctx.grid[rIdx][targetCol];
+          const td = document.createElement('td');
+          td.innerHTML = tr.classList.contains('is-header') ? '新標題' : '<br>';
+
+          if (refInfo && refInfo.r === rIdx && refInfo.cell.parentElement === tr) {
+              if (pos === 'left') tr.insertBefore(td, refInfo.cell);
+              else tr.insertBefore(td, refInfo.cell.nextSibling);
+          } else {
+              tr.appendChild(td);
+          }
+      });
+  };
+
+  window.noteTableDeleteRow = function() {
+      const ctx = getActiveTableContext();
+      if (!ctx) return;
+      if (ctx.table.rows.length <= 1) {
+          window.noteTableDelete();
+          return;
+      }
+      ctx.row.remove();
+      window.activeNoteCell = null;
+      clearSelectedNoteCells();
+  };
+
+  window.noteTableDeleteCol = function() {
+      const ctx = getActiveTableContext();
+      if (!ctx || !ctx.info) return;
+      if (ctx.numCols <= 1) {
+          window.noteTableDelete();
+          return;
+      }
+      const targetCol = ctx.info.c;
+      const handled = new Set();
+      for (let r = 0; r < ctx.numRows; r++) {
+          const cInfo = ctx.grid[r] && ctx.grid[r][targetCol];
+          if (!cInfo || handled.has(cInfo.cell)) continue;
+          handled.add(cInfo.cell);
+          if (cInfo.cs > 1) {
+              cInfo.cell.colSpan = cInfo.cs - 1;
+          } else {
+              cInfo.cell.remove();
+          }
+      }
+      window.activeNoteCell = null;
+      clearSelectedNoteCells();
+  };
+
+  window.noteTableToggleHeader = function() {
+      const ctx = getActiveTableContext();
+      if (!ctx) return;
+      ctx.row.classList.toggle('is-header');
+  };
+
+  window.noteTableSetCellBg = function(color) {
+      const targets = (window.selectedNoteCells && window.selectedNoteCells.length > 0)
+          ? window.selectedNoteCells
+          : (window.activeNoteCell ? [window.activeNoteCell] : []);
+      if (!targets.length) {
+          window.showToast('請先點選表格內的儲存格！', true);
+          return;
+      }
+      targets.forEach(c => { c.style.backgroundColor = color || ''; });
+  };
+
+  window.noteTableResizeCol = function(deltaPx) {
+      const ctx = getActiveTableContext();
+      if (!ctx || !ctx.info) return;
+      const targetCol = ctx.info.c + ctx.info.cs - 1;
+      const curW = ctx.cell.offsetWidth || 120;
+      const nextW = Math.max(48, Math.min(720, curW + deltaPx));
+      const seen = new Set();
+      for (let r = 0; r < ctx.numRows; r++) {
+          const cInfo = ctx.grid[r] && ctx.grid[r][targetCol];
+          if (cInfo && cInfo.cs === 1 && !seen.has(cInfo.cell)) {
+              seen.add(cInfo.cell);
+              cInfo.cell.style.width = nextW + 'px';
+              cInfo.cell.style.minWidth = nextW + 'px';
+          }
+      }
+  };
+
+  window.noteTableDelete = function() {
+      const ctx = getActiveTableContext();
+      if (!ctx) return;
+      const wrap = ctx.table.closest('.note-table-wrap');
+      if (wrap) wrap.remove();
+      else ctx.table.remove();
+      window.activeNoteCell = null;
+      clearSelectedNoteCells();
+  };
+
+  window.uploadAndInsertNoteImage = function(file) {
+      const btn = document.getElementById('btnInsertNoteImg');
+      const origText = btn.innerText;
+      btn.disabled = true;
+      btn.innerText = '⏳ 上傳...';
+      const fileName = file.name || ('note_img_' + Date.now() + '.jpg');
+
+      window.compressImageFile(file, 1280, 0.82, function(compressed) {
+          const finish = function(src) {
+              btn.disabled = false;
+              btn.innerText = origText;
+              window.restoreNoteSelection();
+              document.execCommand('insertHTML', false, `<div class="my-2"><img src="${esc(src)}" alt="${esc(fileName)}"></div><div><br></div>`);
+          };
+          if (window.google && window.google.script) {
+              google.script.run
+                  .withSuccessHandler(res => (res && res.status === 'success' && res.url) ? finish(res.url) : (btn.disabled = false, btn.innerText = origText, window.showToast('圖片上傳失敗', true)))
+                  .withFailureHandler(() => { btn.disabled = false; btn.innerText = origText; window.showToast('圖片上傳失敗', true); })
+                  .uploadEduLabImage(compressed, fileName);
+          } else {
+              finish(compressed);
+          }
+      });
+  };
+
+  window.handleNoteImageInsert = function(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      window.uploadAndInsertNoteImage(file);
+      input.value = '';
+  };
+
+  noteEditorEl.addEventListener('paste', function(e) {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+          if (items[i].type && items[i].type.indexOf('image/') === 0) {
+              e.preventDefault();
+              window.saveNoteSelection();
+              const file = items[i].getAsFile();
+              if (file) window.uploadAndInsertNoteImage(file);
+              return;
+          }
+      }
+  });
 
   // 筆記區進階畫筆功能
   const canvas = document.getElementById('drawCanvas');
@@ -2644,5 +3493,5 @@
   </script>
 
   <script src="/dock.js"></script>
-</body>
-</html>
+
+</body></html>
