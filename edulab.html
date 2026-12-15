@@ -905,7 +905,8 @@
             <div class="ed-surface rounded-3xl p-3.5 sm:p-4 shadow-sm" style="border: 1px solid var(--ed-border);">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <h3 class="font-bold text-sm sm:text-base ed-ink">🗓️ 週課表</h3>
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <button type="button" onclick="window.syncAllPlansToWeeklySchedule(true)" class="ed-btn-accent px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0" title="將清單中所有含日期或星期的規劃帶入週課表">⚡ 帶入清單</button>
                   <div class="inline-flex rounded-full p-0.5 ed-panel-bg" style="border: 1px solid var(--ed-border);">
                     <button type="button" id="btnWeeklyViewTable" onclick="window.setWeeklyViewMode('table')" class="sub-tab active-sub px-2.5 py-1 text-[11px] font-bold">📅 表格</button>
                     <button type="button" id="btnWeeklyViewCard" onclick="window.setWeeklyViewMode('card')" class="sub-tab px-2.5 py-1 text-[11px] font-bold">📋 卡片</button>
@@ -1331,6 +1332,15 @@
       return !row.mon && !row.tue && !row.wed && !row.thu && !row.fri && !row.sat && !row.sun;
   }
 
+  // 將全形數字與常見日期符號正規化為半形，提高日期辨識率
+  function normalizeDateText(str) {
+      return String(str || '')
+          .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+          .replace(/[／]/g, '/')
+          .replace(/[－—–]/g, '-')
+          .replace(/[．]/g, '.');
+  }
+
   // 從目標日期或標題文字自動解析日期與對應星期
   function parsePlanDateInfo(targetDateStr, titleStr) {
       const dayKeys = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -1343,14 +1353,14 @@
           d = new Date(parts[0], parts[1] - 1, parts[2]);
       }
 
-      // 2. 若未選日期，嘗試從標題解析 YYYY/M/D、M/D 或 M月D日
+      // 2. 若未選日期，嘗試從標題解析 YYYY/M/D、M/D、M-D、M.D 或 M月D日
       if (!d && titleStr) {
-          const s = String(titleStr);
-          let m = s.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+          const s = normalizeDateText(titleStr);
+          let m = s.match(/(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})/);
           if (m) {
               d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
           } else {
-              m = s.match(/(?:^|[^\d])(\d{1,2})[\/](\d{1,2})(?:$|[^\d])/) || s.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*[日號]?/);
+              m = s.match(/(?:^|[^\d])(\d{1,2})[\/\-\.](\d{1,2})(?:$|[^\d])/) || s.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*[日號]?/);
               if (m) {
                   const month = Number(m[1]);
                   const day = Number(m[2]);
@@ -1415,9 +1425,9 @@
   function buildWeeklyEntryText(dateInfo, title) {
       let cleanTitle = String(title || '').trim();
       if (dateInfo && dateInfo.mdLabel) {
-          const escapedMd = dateInfo.mdLabel.replace('/', '[\\/月]');
-          const startsWithDate = new RegExp(`^(?:\\d{4}[\\/\\-])?0?${escapedMd}(?:[日號])?\\s*(?:[（(][一二三四五六日天][）)])?\\s*`);
-          cleanTitle = cleanTitle.replace(startsWithDate, '').trim();
+          const escapedMd = dateInfo.mdLabel.replace('/', '[\\/\\-\\.月／－．]');
+          const startsWithDate = new RegExp(`^(?:\\d{4}[\\/\\-\\.／－．])?0?${escapedMd}(?:[日號])?\\s*(?:[（(][一二三四五六日天][）)])?\\s*`);
+          cleanTitle = normalizeDateText(cleanTitle).replace(startsWithDate, '').trim();
           cleanTitle = cleanTitle ? `${dateInfo.mdLabel} ${cleanTitle}` : dateInfo.mdLabel;
       }
       return cleanTitle;
@@ -1475,6 +1485,28 @@
       }
 
       return { info, entryText };
+  };
+
+  // 將規劃清單內所有含日期或星期的項目一次帶入週課表
+  window.syncAllPlansToWeeklySchedule = function(showFeedback) {
+      if (!Array.isArray(window.planItems) || window.planItems.length === 0) {
+          if (showFeedback) window.showToast('目前學習規劃清單是空的喔！', true);
+          return 0;
+      }
+      let syncedCount = 0;
+      window.planItems.slice().reverse().forEach(item => {
+          if (window.syncPlanItemToWeeklySchedule(item)) syncedCount++;
+      });
+
+      if (syncedCount > 0) {
+          window.renderWeeklySchedule();
+          window.renderLeftList();
+          window.saveToCloud(true);
+          if (showFeedback) window.showToast(`✅ 已從清單帶入 ${syncedCount} 筆至週課表`);
+      } else if (showFeedback) {
+          window.showToast('清單中沒有含日期（如 12/16）或星期的項目，請先設定目標日或標題日期！', true);
+      }
+      return syncedCount;
   };
 
   // 從雲端資料還原週課表與純淨規劃清單（同時相容頂層欄位與 planList 備份中繼資料）
@@ -1609,6 +1641,10 @@
                   } catch(e) {}
               }
               window.cloudReady = true;
+              const isAllWeeklyEmpty = !Array.isArray(window.weeklySchedule) || window.weeklySchedule.every(isWeeklyRowEmpty);
+              if (isAllWeeklyEmpty && window.planItems.length > 0) {
+                  window.syncAllPlansToWeeklySchedule(false);
+              }
               setSyncStatusText('☁️ 已同步');
               window.renderLeftList();
               window.renderWeeklySchedule();
@@ -3733,6 +3769,10 @@
                     } catch(e) {}
                 }
                 window.cloudReady = true;
+                const isAllWeeklyEmpty = !Array.isArray(window.weeklySchedule) || window.weeklySchedule.every(isWeeklyRowEmpty);
+                if (isAllWeeklyEmpty && window.planItems.length > 0) {
+                    window.syncAllPlansToWeeklySchedule(false);
+                }
                 setSyncStatusText('☁️ 已同步');
                 window.switchMode('unit');
             })
@@ -3754,6 +3794,10 @@
               }
           } catch(err) {}
           window.cloudReady = true;
+          const isAllWeeklyEmpty = !Array.isArray(window.weeklySchedule) || window.weeklySchedule.every(isWeeklyRowEmpty);
+          if (isAllWeeklyEmpty && window.planItems.length > 0) {
+              window.syncAllPlansToWeeklySchedule(false);
+          }
           setSyncStatusText('💾 本機模式');
           window.switchMode('unit');
       }
