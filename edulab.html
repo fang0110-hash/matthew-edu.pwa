@@ -367,49 +367,46 @@
     }
     .weekly-cal-table {
       width: 100%;
-      min-width: 620px;
+      min-width: 310px;
       border-collapse: collapse;
       table-layout: fixed;
     }
     .weekly-cal-table th,
     .weekly-cal-table td {
       border: 1px solid var(--ed-border);
-      padding: 6px;
+      padding: 5px 4px;
       vertical-align: top;
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--ed-ink);
     }
     .weekly-cal-table thead th {
       background: var(--ed-panel);
       font-weight: 800;
       text-align: center;
-      padding: 8px 4px;
+      padding: 7px 2px;
       font-size: 12px;
     }
     .weekly-cal-table thead th.is-weekend {
       color: var(--ed-primary);
       background: var(--ed-badge-bg);
     }
-    .weekly-cal-table th.col-week,
-    .weekly-cal-table td.col-week {
-      width: 78px;
+    .weekly-cal-table tr.weekly-cal-banner-row td {
       background: var(--ed-panel);
-      position: sticky;
-      left: 0;
-      z-index: 2;
+      padding: 5px 8px;
+      border-top: 2px solid var(--ed-border);
     }
     .weekly-cal-table td.is-weekend-cell {
       background: rgba(122, 148, 125, 0.06);
     }
     .weekly-cal-input {
-      min-height: 52px;
+      min-height: 48px;
       width: 100%;
       outline: none;
       white-space: pre-wrap;
       word-break: break-word;
-      line-height: 1.4;
-      border-radius: 8px;
-      padding: 3px 4px;
+      line-height: 1.35;
+      border-radius: 6px;
+      padding: 2px 3px;
       transition: background-color 0.15s ease, box-shadow 0.15s ease;
     }
     .weekly-cal-input:focus {
@@ -419,20 +416,33 @@
     .weekly-cal-input:empty::before {
       content: attr(data-placeholder);
       color: var(--ed-muted);
-      opacity: 0.4;
+      opacity: 0.32;
+      display: block;
+      text-align: center;
     }
     .weekly-cal-label {
       font-weight: 800;
       font-size: 12px;
-      min-height: 24px;
-      padding: 2px 4px;
-      border-radius: 6px;
+      min-height: 22px;
+      padding: 2px 6px;
+      border-radius: 8px;
       outline: none;
       word-break: break-word;
     }
     .weekly-cal-label:focus {
       background: var(--ed-surface-2);
       box-shadow: 0 0 0 2px var(--ed-primary);
+    }
+    @media (max-width: 639px) {
+      .weekly-cal-table th,
+      .weekly-cal-table td {
+        padding: 4px 2px;
+        font-size: 10.5px;
+      }
+      .weekly-cal-input {
+        min-height: 44px;
+        padding: 1px 2px;
+      }
     }
 
     /* 網格檢視模式 CSS */
@@ -1384,8 +1394,14 @@
           const offsetToMon = (dow + 6) % 7;
           const monDate = new Date(y, m - 1, day - offsetToMon);
           const sunDate = new Date(monDate.getFullYear(), monDate.getMonth(), monDate.getDate() + 6);
-          const weekStart = `${monDate.getFullYear()}-${pad(monDate.getMonth() + 1)}-${pad(monDate.getDate())}`;
-          const weekLabel = `${monDate.getMonth() + 1}/${monDate.getDate()}–${sunDate.getMonth() + 1}/${sunDate.getDate()}`;
+          const monM = monDate.getMonth() + 1;
+          const monD = monDate.getDate();
+          const sunM = sunDate.getMonth() + 1;
+          const sunD = sunDate.getDate();
+          const weekOfMonth = Math.ceil(monD / 7);
+          const weekStart = `${monDate.getFullYear()}-${pad(monM)}-${pad(monD)}`;
+          const rangeStr = monM === sunM ? `${monM}/${monD}~${sunD}` : `${monM}/${monD}~${sunM}/${sunD}`;
+          const weekLabel = `${monM}月 第${weekOfMonth}週 (${rangeStr})`;
 
           return {
               hasDate: true,
@@ -2151,7 +2167,7 @@
               const cells = dayMeta.map(d => `
                   <td class="${d.isWeekend ? 'is-weekend-cell' : ''}">
                     <div contenteditable="true"
-                         data-placeholder="輸入..."
+                         data-placeholder="+"
                          oninput="window.updateWeeklyCell(${rIdx}, '${d.key}', this.innerText, false)"
                          onblur="window.updateWeeklyCell(${rIdx}, '${d.key}', this.innerText, true)"
                          class="weekly-cal-input">${esc(row[d.key] || '')}</div>
@@ -2159,17 +2175,22 @@
               `).join('');
 
               return `
-                  <tr>
-                    <td class="col-week">
-                      <div class="flex flex-col justify-between gap-1.5 h-full">
-                        <div contenteditable="true"
-                             data-placeholder="週次"
-                             oninput="window.updateWeeklyCell(${rIdx}, 'label', this.innerText, false)"
-                             onblur="window.updateWeeklyCell(${rIdx}, 'label', this.innerText, true)"
-                             class="weekly-cal-label">${esc(row.label || '')}</div>
-                        <button type="button" onclick="window.removeWeeklyRow(${rIdx})" class="self-start text-[10px] ed-muted hover:opacity-75 px-1" title="刪除此週">🗑️</button>
+                  <tr class="weekly-cal-banner-row">
+                    <td colspan="7">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5 flex-1 min-w-0">
+                          <span class="text-xs shrink-0">📆</span>
+                          <div contenteditable="true"
+                               data-placeholder="輸入週次..."
+                               oninput="window.updateWeeklyCell(${rIdx}, 'label', this.innerText, false)"
+                               onblur="window.updateWeeklyCell(${rIdx}, 'label', this.innerText, true)"
+                               class="weekly-cal-label flex-1 min-w-0">${esc(row.label || '')}</div>
+                        </div>
+                        <button type="button" onclick="window.removeWeeklyRow(${rIdx})" class="text-xs ed-muted hover:opacity-75 px-1.5 shrink-0" title="刪除此週">🗑️</button>
                       </div>
                     </td>
+                  </tr>
+                  <tr>
                     ${cells}
                   </tr>
               `;
@@ -2180,7 +2201,6 @@
                 <table class="weekly-cal-table">
                   <thead>
                     <tr>
-                      <th class="col-week">週次</th>
                       ${headCols}
                     </tr>
                   </thead>
