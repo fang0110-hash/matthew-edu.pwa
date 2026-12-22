@@ -1,12 +1,19 @@
 /**
-- =========================================================================
-- dock.js — GitHub + Vercel 獨立託管專用導覽列 (Dock v5)
-- 樣式：左下角發亮浮動圓形按鈕 + 展開長膠囊 + 圓胖雙色小臉圖示
-- 配色：自動連動三組主題色系（晴空奶油手帳 / 森林小探險 / 星空夜讀）
-- 字型：自動為全站各頁面注入閱讀障礙友善字型（Lexend / Atkinson Hyperlegible / Noto Sans TC）
-- 修正：將 <select> 移出自動隱藏清單，避免切換課別、版本等下拉選單時左下選單瞬間消失或卡住不見
-- 使用方式：將此檔案完整覆蓋專案中的 dock.js 即可
-- =========================================================================
+ * =========================================================================
+ * dock.js — GitHub + Vercel 獨立託管專用導覽列 (Dock v7 正式版)
+ * 功能亮點：
+ *   1. 內建 4 種手機友善導覽樣式，使用者可於「⚙️ 設定」中隨喜好自由切換並自動記憶：
+ *      - 側邊可愛小耳朵（預設）：彩色霓虹流動光圈＋全息漸層＋半透明毛玻璃＋微光呼吸
+ *      - 底部大宮格抽屜：全部功能一次攤開，免折疊 1 鍵直達
+ *      - 底部常駐列：經典 App 懸浮列＋上浮快捷條
+ *      - 低重心雙排拇指卡：單手大拇指全程按得到
+ *   2. 支援「靠左／靠右」慣用手位置切換，並自動跨分頁同步
+ *   3. 預設內建「🏘️ Phoebe小鎮」與「📚 Highlights」快捷連結，並提供自訂介面自由增減、編輯、刪除
+ *   4. 支援自訂按鈕圖示（Emoji／文字、自動抓取網站圖示、圖片網址），內建 10 顆按鈕也能客製圖示
+ *   5. 自動連動三組主題色系（晴空奶油手帳 / 森林小探險 / 星空夜讀）與全站閱讀障礙友善字型
+ *   6. 修正下拉選單 (<select>) 不會觸發隱藏，避免切換課別時選單瞬間消失
+ * 使用方式：將此檔案完整覆蓋專案中的 dock.js 即可（不需修改各 HTML 頁面）
+ * =========================================================================
  */
 (function () {
   'use strict';
@@ -19,6 +26,28 @@
     schedule: '/timetable.html',
     booker:   '/booker.html'
   };
+
+  // 本機儲存鍵名（全站同網域跨分頁共用）
+  var PREFS_KEY = 'matthewDockPrefs_V1';
+  var CUSTOM_LINKS_KEY = 'matthewDockCustomLinks_V1';
+  var BUILTIN_ICONS_KEY = 'matthewDockBuiltinIcons_V1';
+
+  var VALID_MODES = ['edge', 'sheet', 'tabbar', 'deck'];
+  var VALID_SIDES = ['left', 'right'];
+
+  var MODE_OPTIONS = [
+    { id: 'edge',   icon: '✨', name: '側邊可愛小耳朵', desc: '霓虹流光毛玻璃抽屜，寫字不誤觸' },
+    { id: 'sheet',  icon: '🧩', name: '底部大宮格抽屜', desc: '點開一次攤開全部按鈕，1 鍵直達' },
+    { id: 'tabbar', icon: '📱', name: '底部常駐列',     desc: '經典 App 懸浮列，點分類往上展開' },
+    { id: 'deck',   icon: '👍', name: '低重心拇指卡',   desc: '高度最矮不遮題目，單手好操控' }
+  ];
+
+  var EMOJI_PRESETS = ['🏘️', '📚', '🌍', '🎮', '🎨', '🎬', '🎵', '🧩', '🚀', '🌈', '🦊', '🐱', '⭐', '🍎', '✏️', '🔗'];
+
+  var DEFAULT_CUSTOM_LINKS = [
+    { id: 'ext_phoebe',     icon: '🏘️', name: 'Phoebe小鎮', url: 'https://phoebe-world.vercel.app/village.html', newTab: true },
+    { id: 'ext_highlights', icon: '📚', name: 'Highlights', url: 'https://library.highlights.com/member/login',  newTab: true }
+  ];
 
   // 從 localStorage 同步主頁儲存的主題設定（讓子頁面也能一致呈現三組色系）
   function applySavedThemeIfNeeded() {
@@ -125,13 +154,13 @@
     document.head.appendChild(fontStyle);
   }
 
-  // 動態注入 Dock v5 完整樣式（避免重複注入）
+  // 動態注入 Dock v7 完整樣式（含 4 種樣式、霓虹全息毛玻璃與設定彈窗）
   function injectStyles() {
-    if (document.getElementById('dock-v5-style')) return;
+    if (document.getElementById('dock-v7-style')) return;
     var style = document.createElement('style');
-    style.id = 'dock-v5-style';
+    style.id = 'dock-v7-style';
     style.textContent = [
-      /* 暖米靜謐（對應 晴空奶油手帳）：#F5F2EB, #EFE0CC, #334057, #4E6380, #8C3D51 */
+      /* 暖米靜謐（對應 晴空奶油手帳） */
       ':root, html[data-theme="cream_sky"] {',
       '  --dk-bg:   #F5F2EB;',
       '  --dk-bar:  #EFE0CC;',
@@ -145,10 +174,18 @@
       '  --dock-glow-core:  color-mix(in srgb, var(--c, #334057) 42%, transparent);',
       '  --dock-glow-outer: rgba(140, 61, 81, .22);',
       '  --dock-pulse-ring: color-mix(in srgb, var(--c, #334057) 70%, #EFE0CC);',
+      '  --dk-holo-grad: linear-gradient(125deg, #ff77b7, #ffd166, #4ef2c2, #5cc8ff, #a78bfa, #ff77b7, #ffd166);',
+      '  --dk-holo-sheen: linear-gradient(135deg, rgba(255, 130, 198, .18), rgba(255, 222, 130, .14) 26%, rgba(92, 236, 208, .16) 52%, rgba(120, 196, 255, .18) 76%, rgba(182, 146, 255, .18));',
+      '  --dk-drawer-surface: linear-gradient(155deg, rgba(255, 253, 249, .58), rgba(246, 236, 224, .48) 52%, rgba(241, 236, 249, .56));',
+      '  --dk-drawer-card: rgba(255, 255, 255, .60);',
+      '  --dk-breathe-glow: rgba(167, 139, 250, .28);',
+      '  --dk-aura-min: .52;',
+      '  --dk-aura-max: .86;',
+      '  --dk-sheen-op: .72;',
       '  --dock-spring: cubic-bezier(.34, 1.45, .64, 1);',
       '  --dock-ease: cubic-bezier(.22, 1, .36, 1);',
       '}',
-      /* 莓果薰衣草（對應 森林小探險）：#F3DBDF, #F5F2EB, #51334F, #796184, #9C8B54 */
+      /* 莓果薰衣草（對應 森林小探險） */
       'html[data-theme="forest_adventure"] {',
       '  --dk-bg:   #F5F2EB;',
       '  --dk-bar:  #F3DBDF;',
@@ -161,8 +198,16 @@
       '  --dock-glow-core:  color-mix(in srgb, var(--c, #51334F) 40%, transparent);',
       '  --dock-glow-outer: rgba(156, 139, 84, .26);',
       '  --dock-pulse-ring: color-mix(in srgb, var(--c, #51334F) 65%, #9C8B54);',
+      '  --dk-holo-grad: linear-gradient(125deg, #ff7eb6, #f8d46b, #5eead4, #7dd3fc, #c084fc, #ff7eb6, #f8d46b);',
+      '  --dk-holo-sheen: linear-gradient(135deg, rgba(255, 134, 188, .20), rgba(248, 212, 107, .14) 28%, rgba(94, 234, 212, .14) 54%, rgba(125, 211, 252, .16) 78%, rgba(192, 132, 252, .20));',
+      '  --dk-drawer-surface: linear-gradient(155deg, rgba(255, 251, 252, .58), rgba(247, 231, 236, .48) 52%, rgba(243, 235, 249, .56));',
+      '  --dk-drawer-card: rgba(255, 255, 255, .60);',
+      '  --dk-breathe-glow: rgba(244, 114, 182, .28);',
+      '  --dk-aura-min: .54;',
+      '  --dk-aura-max: .88;',
+      '  --dk-sheen-op: .75;',
       '}',
-      /* 夜空星球（對應 星空夜讀）：#212B2C, #334057, #F4EBDD, #7F998C, #F1D49D */
+      /* 夜空星球（對應 星空夜讀） */
       'html[data-theme="starry_night"], html.dark {',
       '  --dk-bg:   #212B2C;',
       '  --dk-bar:  #334057;',
@@ -175,113 +220,40 @@
       '  --dock-glow-core:  rgba(241, 212, 157, .42);',
       '  --dock-glow-outer: color-mix(in srgb, var(--c, #7F998C) 42%, transparent);',
       '  --dock-pulse-ring: rgba(241, 212, 157, .75);',
+      '  --dk-holo-grad: linear-gradient(125deg, #ff5ec4, #ffe066, #38f9d7, #4facfe, #a855f7, #ff5ec4, #ffe066);',
+      '  --dk-holo-sheen: linear-gradient(135deg, rgba(255, 94, 196, .16), rgba(56, 249, 215, .12) 32%, rgba(79, 172, 254, .16) 65%, rgba(168, 85, 247, .18));',
+      '  --dk-drawer-surface: linear-gradient(155deg, rgba(16, 24, 39, .54), rgba(24, 34, 54, .44) 50%, rgba(32, 26, 54, .54));',
+      '  --dk-drawer-card: rgba(255, 255, 255, .10);',
+      '  --dk-breathe-glow: rgba(79, 224, 255, .28);',
+      '  --dk-aura-min: .62;',
+      '  --dk-aura-max: .96;',
+      '  --dk-sheen-op: .80;',
       '}',
       /* 若子頁面未設定 data-theme，則回退跟隨系統深色模式 */
       '@media (prefers-color-scheme: dark) {',
       '  html:not([data-theme]) {',
       '    --dk-bg: #212B2C; --dk-bar: #334057; --dk-ink: #F4EBDD; --dk-mute: #B9C8C1; --dk-line: #4E6380; --dk-blush: #C9AAA8;',
-      '    --dock-fab-border: #F1D49D;',
-      '    --dock-glow-ring: rgba(33, 43, 44, .78);',
-      '    --dock-glow-core: rgba(241, 212, 157, .42);',
-      '    --dock-glow-outer: color-mix(in srgb, var(--c, #7F998C) 42%, transparent);',
+      '    --dock-fab-border: #F1D49D; --dock-glow-ring: rgba(33, 43, 44, .78);',
+      '    --dock-glow-core: rgba(241, 212, 157, .42); --dock-glow-outer: color-mix(in srgb, var(--c, #7F998C) 42%, transparent);',
       '    --dock-pulse-ring: rgba(241, 212, 157, .75);',
+      '    --dk-holo-grad: linear-gradient(125deg, #ff5ec4, #ffe066, #38f9d7, #4facfe, #a855f7, #ff5ec4, #ffe066);',
+      '    --dk-holo-sheen: linear-gradient(135deg, rgba(255, 94, 196, .16), rgba(56, 249, 215, .12) 32%, rgba(79, 172, 254, .16) 65%, rgba(168, 85, 247, .18));',
+      '    --dk-drawer-surface: linear-gradient(155deg, rgba(16, 24, 39, .54), rgba(24, 34, 54, .44) 50%, rgba(32, 26, 54, .54));',
+      '    --dk-drawer-card: rgba(255, 255, 255, .10); --dk-breathe-glow: rgba(79, 224, 255, .28);',
+      '    --dk-aura-min: .62; --dk-aura-max: .96; --dk-sheen-op: .80;',
       '  }',
       '}',
-      '@media print { .dock-root, .dock-scrim, .dock-toast { display: none !important; } }',
-      'html body { padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important; }',
-      '.dock-root {',
-      '  position: fixed;',
-      '  left: calc(14px + env(safe-area-inset-left, 0px));',
-      '  bottom: calc(14px + env(safe-area-inset-bottom, 0px));',
-      '  z-index: 9500;',
-      '  width: 56px;',
-      '  border-radius: 28px;',
-      '  background: transparent;',
-      '  font-family: var(--font-main, "Lexend", "Atkinson Hyperlegible", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif);',
-      '  letter-spacing: 0.04em;',
-      '  -webkit-tap-highlight-color: transparent;',
-      '  transition: width .34s var(--dock-ease), background .2s, box-shadow .2s, transform .3s var(--dock-ease), opacity .2s;',
-      '}',
-      '.dock-root.open {',
-      '  width: 184px;',
-      '  background: var(--dk-bar);',
-      '  box-shadow: 0 0 0 1.5px var(--dk-line), 0 12px 28px rgba(33,43,44,.28);',
-      '}',
-      '.dock-root.dock-hidden { transform: translateX(-160%); opacity: 0; pointer-events: none; }',
-      /* 左下浮動按鈕：保留飽滿主題色本體，僅於外圍呈現清晰柔和光圈 */
-      '.dock-fab {',
-      '  position: relative; display: flex; align-items: center; width: 100%; height: 56px; padding: 0;',
-      '  border: 2.5px solid var(--dock-fab-border); border-radius: 28px;',
-      '  background: linear-gradient(155deg, color-mix(in srgb, var(--c, #334057) 92%, #ffffff), color-mix(in srgb, var(--c, #334057) 88%, #000000));',
-      '  color: #FFFFFF; font: inherit; cursor: pointer;',
-      '  box-shadow: 0 0 0 2px var(--dock-glow-ring), 0 0 12px 2px var(--dock-glow-core), 0 0 22px 4px var(--dock-glow-outer), 0 6px 16px rgba(20, 27, 38, .32);',
-      '  transition: box-shadow .2s, transform .15s, border-color .2s;',
-      '}',
-      /* 收合狀態：外圍柔光呼吸 + 細緻外擴光環（不沖淡按鈕本身顏色） */
-      '.dock-root:not(.open) .dock-fab {',
-      '  animation: dock-fab-glow 3.2s ease-in-out infinite;',
-      '}',
-      '.dock-root:not(.open) .dock-fab::before {',
-      '  content: "";',
-      '  position: absolute;',
-      '  inset: -5px;',
-      '  border-radius: 999px;',
-      '  border: 2px solid var(--dock-pulse-ring);',
-      '  opacity: .72;',
-      '  pointer-events: none;',
-      '  animation: dock-halo-pulse 3.2s ease-out infinite;',
-      '}',
-      '@keyframes dock-fab-glow {',
-      '  0%, 100% {',
-      '    box-shadow: 0 0 0 2px var(--dock-glow-ring), 0 0 10px 2px var(--dock-glow-core), 0 0 18px 3px var(--dock-glow-outer), 0 6px 14px rgba(20, 27, 38, .3);',
-      '  }',
-      '  50% {',
-      '    box-shadow: 0 0 0 2.5px var(--dock-glow-ring), 0 0 16px 3px var(--dock-glow-core), 0 0 28px 6px var(--dock-glow-outer), 0 6px 18px rgba(20, 27, 38, .34);',
+      /* 列印時（例如布可星球 A4 稿紙）完全隱藏導覽列 */
+      '@media print {',
+      '  .dock-root, .dock-sheet, .dock-tabbar-wrap, .dock-deck, .dock-ear, .dock-drawer, .dock-cfg-backdrop, .dock-scrim, .dock-toast {',
+      '    display: none !important;',
       '  }',
       '}',
-      '@keyframes dock-halo-pulse {',
-      '  0%   { transform: scale(.98); opacity: .72; }',
-      '  75%  { transform: scale(1.18); opacity: 0; }',
-      '  100% { transform: scale(1.18); opacity: 0; }',
-      '}',
-      '.dock-fab:active { transform: scale(.93); }',
-      '.dock-root.open .dock-fab { border-color: rgba(255, 255, 255, .45); box-shadow: none; animation: none; }',
-      '.dock-fab-tag {',
-      '  position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%);',
-      '  padding: 1px 7px; border-radius: 99px; background: #FFFDF9; color: #334057;',
-      '  font-size: 10px; font-weight: 900; line-height: 1.35; letter-spacing: .5px;',
-      '  box-shadow: 0 2px 8px rgba(0, 0, 0, .32); pointer-events: none; white-space: nowrap;',
-      '  transition: opacity .16s;',
-      '}',
-      '.dock-root.open .dock-fab-tag { opacity: 0; }',
-      '.dock-fi { width: 51px; height: 51px; flex: none; display: flex; align-items: center; justify-content: center; }',
-      '.dock-fi .dock-ico { width: 32px; height: 32px; }',
-      '.dock-fab .dock-ico svg { --dock-bar: var(--c, #5D87A1); }',
-      '.dock-ft {',
-      '  font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;',
-      '  padding-right: 12px; opacity: 0; transition: opacity .2s;',
-      '}',
-      '.dock-root.open .dock-ft { opacity: 1; }',
-      '.dock-fl { max-height: 0; overflow: hidden; padding: 0 5px; transition: max-height .38s var(--dock-ease), padding .3s; }',
-      '.dock-root.open .dock-fl { max-height: min(320px, 56vh); overflow-y: auto; padding: 6px 5px 10px; -webkit-overflow-scrolling: touch; }',
-      '.dock-row {',
-      '  display: flex; align-items: center; gap: 8px; width: 100%; height: 42px; padding: 0 10px;',
-      '  border: 0; border-radius: 21px; background: none; color: var(--dk-ink);',
-      '  font: inherit; font-size: 14px; font-weight: 800; white-space: nowrap; text-align: left; cursor: pointer;',
-      '  opacity: 0; transform: translateY(-8px);',
-      '  transition: opacity .2s .06s, transform .3s .06s var(--dock-spring);',
-      '}',
-      '.dock-root.open .dock-row { opacity: 1; transform: none; }',
-      '.dock-row .dock-ico { width: 24px; height: 24px; flex: none; color: var(--c); }',
-      '.dock-row.on { background: color-mix(in srgb, var(--c) 18%, var(--dk-bar)); box-shadow: inset 0 0 0 1.5px var(--c); }',
-      '.dock-car { margin-left: auto; font-size: 16px; line-height: 1; color: var(--dk-mute); transition: transform .25s; }',
-      '.dock-row.ex .dock-car { transform: rotate(90deg); }',
-      '.dock-row.sub { height: 36px; padding-left: 38px; font-size: 13px; font-weight: 700; color: var(--dk-mute); }',
-      '.dock-row.sub.cur {',
-      '  color: var(--dk-ink);',
-      '  background: color-mix(in srgb, var(--c) 12%, var(--dk-bar));',
-      '  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 60%, transparent);',
-      '}',
+      /* 依目前樣式動態保留底部安全留白，避免內容被底部導覽遮住 */
+      'body.dock-mode-sheet, body.dock-mode-deck { padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important; }',
+      'body.dock-mode-tabbar { padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important; }',
+
+      /* 通用圖示 SVG（雙色小臉）與遮罩、提示條 */
       '.dock-ico { display: block; }',
       '.dock-ico svg {',
       '  width: 100%; height: 100%; fill: currentColor; stroke: currentColor;',
@@ -296,22 +268,556 @@
       '.dock-ico svg .gap { fill: none; stroke: var(--dock-bar); stroke-width: 4.4; }',
       '.dock-ico svg .ring { transform-box: fill-box; transform-origin: center; animation: dock-orbit 8s linear infinite; }',
       '@keyframes dock-orbit { to { transform: rotate(360deg); } }',
+
       '.dock-scrim {',
-      '  position: fixed; inset: 0; z-index: 9450; background: rgba(33,43,44,.38);',
-      '  opacity: 0; pointer-events: none; transition: opacity .25s;',
+      '  position: fixed; inset: 0; z-index: 9450; background: rgba(15, 23, 35, .24);',
+      '  opacity: 0; pointer-events: none; transition: opacity .24s;',
       '}',
       '.dock-scrim.show { opacity: 1; pointer-events: auto; }',
       '.dock-toast {',
-      '  pointer-events: none; position: fixed; bottom: calc(84px + env(safe-area-inset-bottom)); left: 50%;',
+      '  pointer-events: none; position: fixed; bottom: calc(92px + env(safe-area-inset-bottom)); left: 50%;',
       '  transform: translateX(-50%) translateY(6px); z-index: 9600; padding: 6px 14px; border-radius: 99px;',
       '  background: #334057; color: #F5F2EB; font-size: 12px; font-weight: 700; white-space: nowrap;',
       '  opacity: 0; transition: opacity .2s ease, transform .2s ease; box-shadow: 0 6px 18px rgba(33,43,44,.3);',
       '}',
       '.dock-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }',
-      '.dock-fab:focus-visible, .dock-row:focus-visible { outline: 2px solid var(--c, #355F63); outline-offset: 2px; }',
+
+      /* 浮動膠囊入口（底部宮格抽屜、低重心拇指卡共用） */
+      '.dock-root {',
+      '  position: fixed; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 9500;',
+      '  font-family: var(--font-main, sans-serif); letter-spacing: 0.04em; -webkit-tap-highlight-color: transparent;',
+      '  transition: transform .28s var(--dock-ease), opacity .2s;',
+      '}',
+      '.dock-root.side-left { left: calc(14px + env(safe-area-inset-left, 0px)); right: auto; }',
+      '.dock-root.side-right { right: calc(14px + env(safe-area-inset-right, 0px)); left: auto; }',
+      '.dock-root.dock-hidden.side-left { transform: translateX(-160%); opacity: 0; pointer-events: none; }',
+      '.dock-root.dock-hidden.side-right { transform: translateX(160%); opacity: 0; pointer-events: none; }',
+      '.dock-root.open { transform: scale(.86); opacity: 0; pointer-events: none; }',
+      '.dock-fab {',
+      '  position: relative; display: inline-flex; align-items: center; gap: 7px;',
+      '  height: 54px; padding: 0 16px 0 10px;',
+      '  border: 2.5px solid var(--dock-fab-border); border-radius: 999px;',
+      '  background: linear-gradient(155deg, color-mix(in srgb, var(--c, #334057) 92%, #ffffff), color-mix(in srgb, var(--c, #334057) 88%, #000000));',
+      '  color: #FFFFFF; font: inherit; cursor: pointer; touch-action: manipulation;',
+      '  box-shadow: 0 0 0 2px var(--dock-glow-ring), 0 0 12px 2px var(--dock-glow-core), 0 0 22px 4px var(--dock-glow-outer), 0 6px 16px rgba(20, 27, 38, .32);',
+      '  animation: dock-fab-glow 3.2s ease-in-out infinite;',
+      '  transition: box-shadow .2s, transform .15s, border-color .2s;',
+      '}',
+      '.dock-fab::before {',
+      '  content: ""; position: absolute; inset: -5px; border-radius: 999px;',
+      '  border: 2px solid var(--dock-pulse-ring); opacity: .72; pointer-events: none;',
+      '  animation: dock-halo-pulse 3.2s ease-out infinite;',
+      '}',
+      '@keyframes dock-fab-glow {',
+      '  0%, 100% { box-shadow: 0 0 0 2px var(--dock-glow-ring), 0 0 10px 2px var(--dock-glow-core), 0 0 18px 3px var(--dock-glow-outer), 0 6px 14px rgba(20, 27, 38, .3); }',
+      '  50%      { box-shadow: 0 0 0 2.5px var(--dock-glow-ring), 0 0 16px 3px var(--dock-glow-core), 0 0 28px 6px var(--dock-glow-outer), 0 6px 18px rgba(20, 27, 38, .34); }',
+      '}',
+      '@keyframes dock-halo-pulse {',
+      '  0%   { transform: scale(.98); opacity: .72; }',
+      '  75%  { transform: scale(1.12, 1.2); opacity: 0; }',
+      '  100% { transform: scale(1.12, 1.2); opacity: 0; }',
+      '}',
+      '.dock-fab:active { transform: scale(.94); }',
+      '.dock-fi { width: 34px; height: 34px; flex: none; display: flex; align-items: center; justify-content: center; }',
+      '.dock-fi .dock-ico { width: 32px; height: 32px; }',
+      '.dock-fab .dock-ico svg { --dock-bar: var(--c, #5D87A1); }',
+      '.dock-fab-label { font-size: 15px; font-weight: 900; line-height: 1; white-space: nowrap; }',
+
+      /* ---------- 樣式：底部大宮格抽屜 (sheet) ---------- */
+      '.dock-sheet {',
+      '  position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 9520;',
+      '  width: min(calc(100vw - 20px), 420px); max-height: min(84dvh, 640px);',
+      '  display: flex; flex-direction: column; overflow: hidden;',
+      '  border-radius: 26px; background: var(--dk-bar); color: var(--dk-ink);',
+      '  border: 1.5px solid var(--dk-line); box-shadow: 0 18px 44px rgba(15, 23, 35, .42);',
+      '  font-family: var(--font-main, sans-serif); letter-spacing: 0.04em; -webkit-tap-highlight-color: transparent;',
+      '  opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(28px) scale(.96);',
+      '  transition: opacity .22s var(--dock-ease), transform .32s var(--dock-spring);',
+      '}',
+      '.dock-sheet.open { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0) scale(1); }',
+      '.dock-sheet-handle { width: 40px; height: 4px; border-radius: 99px; margin: 9px auto 2px; background: color-mix(in srgb, var(--dk-mute) 45%, transparent); flex: none; }',
+      '.dock-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 14px 10px 16px; border-bottom: 1px solid color-mix(in srgb, var(--dk-line) 75%, transparent); flex: none; }',
+      '.dock-sheet-cur { display: flex; align-items: center; gap: 8px; min-width: 0; }',
+      '.dock-sheet-cur .dock-ico { width: 26px; height: 26px; flex: none; color: var(--c); }',
+      '.dock-sheet-cur .dock-ico svg { --dock-bar: var(--dk-bar); }',
+      '.dock-sheet-title { font-size: 15px; font-weight: 900; color: var(--dk-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+      '.dock-sheet-close {',
+      '  width: 40px; height: 40px; flex: none; border-radius: 999px; border: 1px solid var(--dk-line);',
+      '  background: color-mix(in srgb, var(--dk-bg) 78%, var(--dk-bar)); color: var(--dk-ink);',
+      '  font-size: 18px; font-weight: 800; line-height: 1; cursor: pointer; touch-action: manipulation;',
+      '  display: flex; align-items: center; justify-content: center; transition: transform .15s;',
+      '}',
+      '.dock-sheet-close:active { transform: scale(.9); }',
+      '.dock-sheet-body { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 13px; }',
+      '.dock-sec { display: flex; flex-direction: column; gap: 7px; }',
+      '.dock-sec-head { display: flex; align-items: center; gap: 6px; padding-left: 2px; font-size: 13px; font-weight: 900; color: var(--dk-mute); }',
+      '.dock-sec-head .dock-ico { width: 20px; height: 20px; flex: none; color: var(--c); }',
+      '.dock-sec-head .dock-ico svg { --dock-bar: var(--dk-bar); }',
+      '.dock-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }',
+      '.dock-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }',
+      '.dock-tile {',
+      '  min-height: 72px; padding: 10px 6px; border-radius: 18px;',
+      '  border: 1.5px solid color-mix(in srgb, var(--dk-line) 85%, transparent);',
+      '  background: color-mix(in srgb, var(--dk-bg) 88%, var(--dk-bar));',
+      '  color: var(--dk-ink); font: inherit; cursor: pointer; touch-action: manipulation;',
+      '  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;',
+      '  transition: transform .14s, background .18s, border-color .18s, box-shadow .18s;',
+      '}',
+      '.dock-tile:active { transform: scale(.93); }',
+      '.dock-tile-ico { font-size: 24px; line-height: 1; }',
+      '.dock-tile-name { font-size: 14px; font-weight: 800; line-height: 1.15; white-space: nowrap; }',
+      '.dock-tile.cur {',
+      '  background: color-mix(in srgb, var(--c) 20%, var(--dk-bg)); border-color: var(--c);',
+      '  box-shadow: 0 0 0 1.5px var(--c), 0 4px 12px color-mix(in srgb, var(--c) 24%, transparent);',
+      '}',
+      '.dock-direct-btn {',
+      '  width: 100%; min-height: 58px; padding: 10px 14px; border-radius: 18px;',
+      '  border: 1.5px solid color-mix(in srgb, var(--c) 55%, var(--dk-line));',
+      '  background: color-mix(in srgb, var(--c) 14%, var(--dk-bg));',
+      '  color: var(--dk-ink); font: inherit; cursor: pointer; touch-action: manipulation;',
+      '  display: flex; align-items: center; gap: 11px; text-align: left;',
+      '  transition: transform .14s, background .18s, box-shadow .18s;',
+      '}',
+      '.dock-direct-btn:active { transform: scale(.96); }',
+      '.dock-direct-btn.cur {',
+      '  background: color-mix(in srgb, var(--c) 24%, var(--dk-bg)); border-color: var(--c);',
+      '  box-shadow: 0 0 0 1.5px var(--c), 0 4px 12px color-mix(in srgb, var(--c) 24%, transparent);',
+      '}',
+      '.dock-direct-btn .dock-ico { width: 32px; height: 32px; flex: none; color: var(--c); }',
+      '.dock-direct-btn .dock-ico svg { --dock-bar: color-mix(in srgb, var(--c) 14%, var(--dk-bg)); }',
+      '.dock-direct-name { font-size: 16px; font-weight: 900; flex: 1; }',
+      '.dock-direct-arrow { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 99px; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--dk-ink); }',
+
+      /* ---------- 樣式：底部常駐懸浮列 + 上浮快捷條 (tabbar) ---------- */
+      '.dock-tabbar-wrap {',
+      '  position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 9520;',
+      '  width: min(calc(100vw - 20px), 420px); transform: translateX(-50%);',
+      '  font-family: var(--font-main, sans-serif); -webkit-tap-highlight-color: transparent;',
+      '  transition: transform .26s var(--dock-ease), opacity .2s;',
+      '}',
+      '.dock-tabbar-wrap.dock-hidden { transform: translateX(-50%) translateY(150%); opacity: 0; pointer-events: none; }',
+      '.dock-pop {',
+      '  margin-bottom: 10px; padding: 11px 12px 12px; border-radius: 22px;',
+      '  background: var(--dk-bar); color: var(--dk-ink); border: 1.5px solid var(--dk-line);',
+      '  box-shadow: 0 14px 36px rgba(15, 23, 35, .36);',
+      '  opacity: 0; pointer-events: none; transform: translateY(14px) scale(.96);',
+      '  transition: opacity .2s var(--dock-ease), transform .28s var(--dock-spring);',
+      '}',
+      '.dock-pop.open { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }',
+      '.dock-pop-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 800; color: var(--dk-mute); margin-bottom: 8px; padding: 0 2px; }',
+      '.dock-tabbar {',
+      '  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; padding: 6px;',
+      '  border-radius: 24px; background: var(--dk-bar); border: 1.5px solid var(--dk-line);',
+      '  box-shadow: 0 12px 30px rgba(15, 23, 35, .32);',
+      '}',
+      '.dock-tb-btn {',
+      '  min-height: 54px; padding: 6px 4px; border: 0; border-radius: 18px; background: transparent;',
+      '  color: var(--dk-mute); font: inherit; cursor: pointer; touch-action: manipulation;',
+      '  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;',
+      '  transition: transform .14s, background .18s, color .18s;',
+      '}',
+      '.dock-tb-btn:active { transform: scale(.93); }',
+      '.dock-tb-btn .dock-ico { width: 25px; height: 25px; color: var(--c); }',
+      '.dock-tb-btn .dock-ico svg { --dock-bar: var(--dk-bar); }',
+      '.dock-tb-name { font-size: 11px; font-weight: 900; line-height: 1; }',
+      '.dock-tb-btn.on, .dock-tb-btn.pop-open {',
+      '  background: color-mix(in srgb, var(--c) 18%, var(--dk-bg)); color: var(--dk-ink);',
+      '  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 70%, transparent);',
+      '}',
+
+      /* ---------- 樣式：低重心雙排拇指卡 (deck) ---------- */
+      '.dock-deck {',
+      '  position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 9520;',
+      '  width: min(calc(100vw - 20px), 420px); padding: 12px; border-radius: 24px;',
+      '  background: var(--dk-bar); color: var(--dk-ink); border: 1.5px solid var(--dk-line);',
+      '  box-shadow: 0 18px 44px rgba(15, 23, 35, .42);',
+      '  font-family: var(--font-main, sans-serif); -webkit-tap-highlight-color: transparent;',
+      '  display: flex; flex-direction: column; gap: 10px;',
+      '  opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(24px) scale(.96);',
+      '  transition: opacity .22s var(--dock-ease), transform .3s var(--dock-spring);',
+      '}',
+      '.dock-deck.open { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0) scale(1); }',
+      '.dock-deck-cats {',
+      '  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px;',
+      '  padding-top: 9px; border-top: 1px solid color-mix(in srgb, var(--dk-line) 75%, transparent);',
+      '}',
+      '.dock-deck-cat {',
+      '  min-height: 50px; padding: 6px 4px; border-radius: 15px;',
+      '  border: 1.5px solid transparent; background: color-mix(in srgb, var(--dk-bg) 72%, var(--dk-bar));',
+      '  color: var(--dk-mute); font: inherit; cursor: pointer; touch-action: manipulation;',
+      '  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;',
+      '  transition: transform .14s, background .18s, border-color .18s, color .18s;',
+      '}',
+      '.dock-deck-cat:active { transform: scale(.93); }',
+      '.dock-deck-cat .dock-ico { width: 22px; height: 22px; color: var(--c); }',
+      '.dock-deck-cat .dock-ico svg { --dock-bar: var(--dk-bg); }',
+      '.dock-deck-cat-name { font-size: 11px; font-weight: 900; line-height: 1; }',
+      '.dock-deck-cat.on { background: color-mix(in srgb, var(--c) 20%, var(--dk-bg)); border-color: var(--c); color: var(--dk-ink); }',
+
+      /* ---------- 樣式：側邊可愛小耳朵 + 霓虹全息毛玻璃側滑抽屜 (edge) ---------- */
+      '@keyframes dock-holo-flow {',
+      '  0%   { background-position: 0% 50%; }',
+      '  50%  { background-position: 100% 50%; }',
+      '  100% { background-position: 0% 50%; }',
+      '}',
+      '@keyframes dock-aura-breathe {',
+      '  0%, 100% { opacity: var(--dk-aura-min); transform: scale(.99); }',
+      '  50%      { opacity: var(--dk-aura-max); transform: scale(1.02); }',
+      '}',
+      '@keyframes dock-body-breathe {',
+      '  0%, 100% {',
+      '    box-shadow: inset 0 0 18px rgba(255, 255, 255, .12), inset 0 1px 0 rgba(255, 255, 255, .36), 0 14px 34px rgba(15, 23, 35, .28);',
+      '  }',
+      '  50% {',
+      '    box-shadow: inset 0 0 34px var(--dk-breathe-glow), inset 0 1px 0 rgba(255, 255, 255, .58), 0 18px 42px rgba(15, 23, 35, .36);',
+      '  }',
+      '}',
+      '@keyframes dock-ear-breathe {',
+      '  0%, 100% { box-shadow: 0 0 12px color-mix(in srgb, var(--c, #4E6380) 45%, transparent), 0 6px 18px rgba(20, 27, 38, .32); }',
+      '  50%      { box-shadow: 0 0 20px rgba(167, 139, 250, .58), 0 0 28px rgba(79, 172, 254, .34), 0 8px 22px rgba(20, 27, 38, .36); }',
+      '}',
+
+      '.dock-ear {',
+      '  position: fixed; bottom: 24%; z-index: 9500;',
+      '  height: 64px; min-width: 48px; padding: 0 11px;',
+      '  border: 2px solid transparent;',
+      '  background: linear-gradient(155deg, color-mix(in srgb, var(--c, #334057) 90%, #ffffff), color-mix(in srgb, var(--c, #334057) 88%, #000000)) padding-box, var(--dk-holo-grad) border-box;',
+      '  background-size: 100% 100%, 260% 260%;',
+      '  color: #FFFFFF; font-family: var(--font-main, sans-serif); cursor: pointer; touch-action: manipulation;',
+      '  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;',
+      '  animation: dock-holo-flow 5.6s ease-in-out infinite, dock-ear-breathe 3.6s ease-in-out infinite;',
+      '  transition: transform .26s var(--dock-ease), opacity .2s;',
+      '}',
+      '.dock-ear:active { transform: scale(.94); }',
+      '.dock-ear.side-left { left: 0; right: auto; border-left: 0; border-radius: 0 22px 22px 0; padding: 0 12px 0 8px; }',
+      '.dock-ear.side-right { right: 0; left: auto; border-right: 0; border-radius: 22px 0 0 22px; padding: 0 8px 0 12px; }',
+      '.dock-ear.open.side-left, .dock-ear.dock-hidden.side-left { transform: translateX(-130%); opacity: 0; pointer-events: none; }',
+      '.dock-ear.open.side-right, .dock-ear.dock-hidden.side-right { transform: translateX(130%); opacity: 0; pointer-events: none; }',
+      '.dock-ear .dock-ico { width: 26px; height: 26px; flex: none; }',
+      '.dock-ear .dock-ico svg { --dock-bar: var(--c, #334057); }',
+      '.dock-ear-txt { font-size: 10px; font-weight: 900; line-height: 1; letter-spacing: .06em; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, .24); }',
+
+      '.dock-drawer {',
+      '  position: fixed; top: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 9520;',
+      '  width: min(84vw, 326px); overflow: visible; border-radius: 28px;',
+      '  color: var(--dk-ink); font-family: var(--font-main, sans-serif); -webkit-tap-highlight-color: transparent;',
+      '  opacity: 0; pointer-events: none; transition: transform .34s var(--dock-spring), opacity .24s var(--dock-ease);',
+      '}',
+      '.dock-drawer.side-left { left: 12px; right: auto; transform: translateX(-115%) scale(.96); }',
+      '.dock-drawer.side-right { right: 12px; left: auto; transform: translateX(115%) scale(.96); }',
+      '.dock-drawer.open { opacity: 1; pointer-events: auto; transform: translateX(0) scale(1); }',
+
+      '.dock-drawer-aura {',
+      '  position: absolute; inset: -3px; border-radius: 30px; z-index: 0; pointer-events: none;',
+      '  filter: blur(15px);',
+      '  animation: dock-aura-breathe 3.8s ease-in-out infinite;',
+      '}',
+      '.dock-drawer-aura::before {',
+      '  content: ""; position: absolute; inset: 0; box-sizing: border-box; padding: 6px; border-radius: 30px;',
+      '  background: var(--dk-holo-grad); background-size: 300% 300%;',
+      '  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);',
+      '  -webkit-mask-composite: xor;',
+      '  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);',
+      '  mask-composite: exclude;',
+      '  animation: dock-holo-flow 7s ease-in-out infinite;',
+      '}',
+      '.dock-drawer::after {',
+      '  content: ""; position: absolute; inset: -2px; box-sizing: border-box; padding: 2.5px; border-radius: 29.5px; z-index: 3; pointer-events: none;',
+      '  background: var(--dk-holo-grad); background-size: 300% 300%;',
+      '  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);',
+      '  -webkit-mask-composite: xor;',
+      '  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);',
+      '  mask-composite: exclude;',
+      '  animation: dock-holo-flow 5.4s ease-in-out infinite;',
+      '}',
+      '.dock-drawer-surface {',
+      '  position: relative; z-index: 2; width: 100%; height: 100%; border-radius: 27.5px;',
+      '  display: flex; flex-direction: column; overflow: hidden;',
+      '  background: var(--dk-drawer-surface);',
+      '  backdrop-filter: blur(22px) saturate(185%); -webkit-backdrop-filter: blur(22px) saturate(185%);',
+      '  animation: dock-body-breathe 4.2s ease-in-out infinite;',
+      '}',
+      '.dock-drawer-surface::before {',
+      '  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;',
+      '  background: var(--dk-holo-sheen); background-size: 260% 260%; opacity: var(--dk-sheen-op);',
+      '  animation: dock-holo-flow 9.5s ease-in-out infinite;',
+      '}',
+      '.dock-drawer-surface > * { position: relative; z-index: 1; }',
+
+      '.dock-drawer-head {',
+      '  display: flex; align-items: center; justify-content: space-between; gap: 10px;',
+      '  padding: 14px 14px 12px 16px;',
+      '  border-bottom: 1px solid color-mix(in srgb, var(--dk-line) 55%, transparent);',
+      '  background: linear-gradient(180deg, rgba(255, 255, 255, .14), transparent);',
+      '  flex: none;',
+      '}',
+      '.dock-drawer-badge {',
+      '  width: 40px; height: 40px; border-radius: 14px; flex: none;',
+      '  display: flex; align-items: center; justify-content: center;',
+      '  background: linear-gradient(145deg, color-mix(in srgb, var(--c) 24%, var(--dk-drawer-card)), color-mix(in srgb, var(--c) 10%, transparent));',
+      '  border: 1.5px solid color-mix(in srgb, var(--c) 55%, rgba(255, 255, 255, .35));',
+      '  box-shadow: 0 4px 14px color-mix(in srgb, var(--c) 26%, transparent);',
+      '}',
+      '.dock-drawer-badge .dock-ico { width: 26px; height: 26px; color: var(--c); }',
+      '.dock-drawer-badge .dock-ico svg { --dock-bar: var(--dk-bg); }',
+      '.dock-drawer-meta { min-width: 0; display: flex; flex-direction: column; gap: 1px; }',
+      '.dock-drawer-sub { font-size: 10px; font-weight: 800; letter-spacing: .08em; color: var(--dk-mute); opacity: .9; }',
+      '.dock-drawer-close {',
+      '  width: 38px; height: 38px; flex: none; border-radius: 999px;',
+      '  border: 1.5px solid color-mix(in srgb, var(--dk-line) 70%, rgba(255, 255, 255, .3));',
+      '  background: var(--dk-drawer-card); color: var(--dk-ink);',
+      '  font-size: 17px; font-weight: 800; line-height: 1; cursor: pointer; touch-action: manipulation;',
+      '  display: flex; align-items: center; justify-content: center;',
+      '  box-shadow: 0 4px 12px rgba(15, 23, 35, .12); transition: transform .15s, border-color .2s;',
+      '}',
+      '.dock-drawer-close:active { transform: scale(.9); }',
+
+      '.dock-drawer-body {',
+      '  flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch;',
+      '  padding: 13px 14px 16px; display: flex; flex-direction: column; gap: 14px;',
+      '}',
+      '.dock-drawer-sec { display: flex; flex-direction: column; gap: 8px; }',
+      '.dock-drawer-sec-head {',
+      '  display: flex; align-items: center; gap: 7px; padding-left: 2px;',
+      '  font-size: 13px; font-weight: 900; color: var(--dk-ink); opacity: .88;',
+      '}',
+      '.dock-drawer-sec-ico {',
+      '  width: 24px; height: 24px; border-radius: 8px; flex: none;',
+      '  display: inline-flex; align-items: center; justify-content: center;',
+      '  background: color-mix(in srgb, var(--c) 18%, var(--dk-drawer-card));',
+      '  border: 1px solid color-mix(in srgb, var(--c) 38%, transparent);',
+      '}',
+      '.dock-drawer-sec-ico .dock-ico { width: 16px; height: 16px; color: var(--c); }',
+      '.dock-drawer-sec-ico .dock-ico svg { --dock-bar: var(--dk-bg); }',
+
+      '.dock-drawer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }',
+      '.dock-drawer-item {',
+      '  position: relative; min-height: 54px; padding: 9px 11px; border-radius: 17px;',
+      '  border: 1.5px solid color-mix(in srgb, var(--dk-line) 65%, rgba(255, 255, 255, .36));',
+      '  background: var(--dk-drawer-card);',
+      '  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);',
+      '  color: var(--dk-ink); font: inherit; cursor: pointer; touch-action: manipulation;',
+      '  display: flex; align-items: center; gap: 9px; text-align: left;',
+      '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .42), 0 4px 12px rgba(15, 23, 35, .08);',
+      '  transition: transform .15s, border-color .2s, box-shadow .2s, background .2s;',
+      '}',
+      '.dock-drawer-item:active { transform: scale(.94); }',
+      '.dock-drawer-item.cur {',
+      '  border-color: transparent;',
+      '  background: linear-gradient(145deg, color-mix(in srgb, var(--c) 24%, var(--dk-drawer-card)), color-mix(in srgb, var(--c) 12%, var(--dk-drawer-card))) padding-box, var(--dk-holo-grad) border-box;',
+      '  background-size: 100% 100%, 240% 240%;',
+      '  animation: dock-holo-flow 5.8s ease-in-out infinite;',
+      '  box-shadow: 0 6px 18px color-mix(in srgb, var(--c) 26%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45);',
+      '}',
+      '.dock-drawer-item-ico { font-size: 21px; line-height: 1; flex: none; }',
+      '.dock-drawer-item-name { font-size: 14px; font-weight: 800; line-height: 1.15; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+      '.dock-drawer-dot {',
+      '  width: 7px; height: 7px; border-radius: 99px; flex: none;',
+      '  background: var(--c); box-shadow: 0 0 8px var(--c);',
+      '}',
+
+      '.dock-drawer-direct {',
+      '  width: 100%; min-height: 60px; padding: 11px 14px; border-radius: 19px;',
+      '  border: 1.5px solid transparent;',
+      '  background: linear-gradient(135deg, color-mix(in srgb, var(--c) 22%, var(--dk-drawer-card)), color-mix(in srgb, var(--c) 10%, var(--dk-drawer-card))) padding-box, var(--dk-holo-grad) border-box;',
+      '  background-size: 100% 100%, 260% 260%;',
+      '  color: var(--dk-ink); font: inherit; cursor: pointer; touch-action: manipulation;',
+      '  display: flex; align-items: center; gap: 11px; text-align: left;',
+      '  animation: dock-holo-flow 6.5s ease-in-out infinite;',
+      '  box-shadow: 0 8px 20px color-mix(in srgb, var(--c) 22%, transparent), inset 0 1px 0 rgba(255, 255, 255, .42);',
+      '  transition: transform .15s;',
+      '}',
+      '.dock-drawer-direct:active { transform: scale(.96); }',
+      '.dock-drawer-direct .dock-ico { width: 32px; height: 32px; flex: none; color: var(--c); }',
+      '.dock-drawer-direct .dock-ico svg { --dock-bar: var(--dk-bg); }',
+
+      /* 常用連結與共用輔助元件 */
+      '.dock-head-actions { display: flex; align-items: center; gap: 6px; flex: none; }',
+      '.dock-sec-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }',
+      '.dock-manage-pill {',
+      '  padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; cursor: pointer;',
+      '  border: 1px solid color-mix(in srgb, var(--dk-line) 80%, rgba(255, 255, 255, .35));',
+      '  background: var(--dk-drawer-card); color: var(--dk-ink); touch-action: manipulation;',
+      '  transition: transform .14s, border-color .18s;',
+      '}',
+      '.dock-manage-pill:active { transform: scale(.94); }',
+      '.dock-ext-arrow { font-size: 11px; font-weight: 900; opacity: .55; flex: none; }',
+      '.dock-empty-links {',
+      '  padding: 12px; border-radius: 15px; text-align: center; font-size: 12px; font-weight: 700;',
+      '  color: var(--dk-mute); border: 1.5px dashed color-mix(in srgb, var(--dk-line) 80%, transparent);',
+      '  background: color-mix(in srgb, var(--dk-drawer-card) 60%, transparent);',
+      '}',
+
+      /* ---------- 偏好設定彈窗（樣式位置 / 自訂連結 / 內建圖示） ---------- */
+      '.dock-cfg-backdrop {',
+      '  position: fixed; inset: 0; z-index: 9560; padding: 14px;',
+      '  background: rgba(15, 23, 35, .48); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);',
+      '  display: flex; align-items: center; justify-content: center;',
+      '  opacity: 0; pointer-events: none; transition: opacity .22s var(--dock-ease);',
+      '}',
+      '.dock-cfg-backdrop.open { opacity: 1; pointer-events: auto; }',
+      '.dock-cfg-card {',
+      '  position: relative; width: min(94vw, 430px); max-height: min(86dvh, 680px); border-radius: 26px;',
+      '  color: var(--dk-ink); font-family: var(--font-main, sans-serif);',
+      '  transform: translateY(16px) scale(.96); transition: transform .28s var(--dock-spring);',
+      '}',
+      '.dock-cfg-backdrop.open .dock-cfg-card { transform: translateY(0) scale(1); }',
+      '.dock-cfg-card::after {',
+      '  content: ""; position: absolute; inset: -2px; box-sizing: border-box; padding: 2px; border-radius: 27.5px; z-index: 3; pointer-events: none;',
+      '  background: var(--dk-holo-grad); background-size: 300% 300%;',
+      '  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor;',
+      '  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite: exclude;',
+      '  animation: dock-holo-flow 6s ease-in-out infinite;',
+      '}',
+      '.dock-cfg-surface {',
+      '  position: relative; z-index: 2; width: 100%; max-height: min(86dvh, 680px); border-radius: 25.5px;',
+      '  display: flex; flex-direction: column; overflow: hidden;',
+      '  background: color-mix(in srgb, var(--dk-bg) 90%, var(--dk-bar));',
+      '  backdrop-filter: blur(22px) saturate(165%); -webkit-backdrop-filter: blur(22px) saturate(165%);',
+      '  box-shadow: 0 22px 50px rgba(10, 16, 28, .48);',
+      '}',
+      '.dock-cfg-head {',
+      '  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 14px 12px 16px;',
+      '  border-bottom: 1px solid color-mix(in srgb, var(--dk-line) 70%, transparent); flex: none;',
+      '}',
+      '.dock-cfg-title { font-size: 15px; font-weight: 900; }',
+      '.dock-cfg-sub { font-size: 11px; color: var(--dk-mute); font-weight: 600; margin-top: 2px; }',
+      '.dock-cfg-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 10px 14px 0; flex: none; }',
+      '.dock-cfg-tab {',
+      '  min-height: 36px; padding: 4px 4px; border-radius: 12px; border: 1.5px solid var(--dk-line);',
+      '  background: color-mix(in srgb, var(--dk-bar) 40%, var(--dk-bg)); color: var(--dk-mute);',
+      '  font: inherit; font-size: 11px; font-weight: 900; cursor: pointer; touch-action: manipulation; white-space: nowrap;',
+      '  transition: background .16s, border-color .16s, color .16s;',
+      '}',
+      '.dock-cfg-tab.on { background: color-mix(in srgb, var(--c, #4E6380) 20%, var(--dk-bg)); border-color: var(--c, #4E6380); color: var(--dk-ink); }',
+      '.dock-cfg-body { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 12px; }',
+
+      /* 樣式與慣用手選擇卡 */
+      '.dock-style-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }',
+      '.dock-style-opt {',
+      '  padding: 11px 10px; border-radius: 16px; border: 1.5px solid var(--dk-line);',
+      '  background: color-mix(in srgb, var(--dk-bar) 36%, var(--dk-bg)); color: var(--dk-ink);',
+      '  font: inherit; text-align: left; cursor: pointer; touch-action: manipulation;',
+      '  display: flex; flex-direction: column; gap: 4px; transition: transform .14s, border-color .18s, background .18s;',
+      '}',
+      '.dock-style-opt:active { transform: scale(.96); }',
+      '.dock-style-opt.on {',
+      '  border-color: var(--c, #4E6380);',
+      '  background: color-mix(in srgb, var(--c, #4E6380) 18%, var(--dk-bg));',
+      '  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--c, #4E6380) 45%, transparent);',
+      '}',
+      '.dock-style-opt-title { font-size: 13px; font-weight: 900; }',
+      '.dock-style-opt-desc { font-size: 11px; color: var(--dk-mute); line-height: 1.4; }',
+      '.dock-side-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }',
+      '.dock-side-opt {',
+      '  min-height: 44px; padding: 8px 10px; border-radius: 14px; border: 1.5px solid var(--dk-line);',
+      '  background: color-mix(in srgb, var(--dk-bar) 36%, var(--dk-bg)); color: var(--dk-ink);',
+      '  font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; touch-action: manipulation;',
+      '}',
+      '.dock-side-opt.on { border-color: var(--c, #4E6380); background: color-mix(in srgb, var(--c, #4E6380) 20%, var(--dk-bg)); }',
+      '.dock-side-box.disabled { opacity: .48; pointer-events: none; }',
+
+      /* 自訂連結清單與表單 */
+      '.dock-cfg-list { display: flex; flex-direction: column; gap: 8px; }',
+      '.dock-cfg-row {',
+      '  display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 16px;',
+      '  border: 1.5px solid color-mix(in srgb, var(--dk-line) 75%, transparent);',
+      '  background: color-mix(in srgb, var(--dk-bar) 45%, var(--dk-bg));',
+      '}',
+      '.dock-cfg-row.editing { border-color: var(--c, #4E6380); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--c, #4E6380) 45%, transparent); }',
+      '.dock-cfg-row-ico { font-size: 22px; line-height: 1; width: 32px; text-align: center; flex: none; }',
+      '.dock-cfg-row-info { min-width: 0; flex: 1; }',
+      '.dock-cfg-row-name { font-size: 13px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+      '.dock-cfg-row-url { font-size: 10px; color: var(--dk-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+      '.dock-cfg-row-acts { display: flex; align-items: center; gap: 5px; flex: none; }',
+      '.dock-cfg-icon-btn {',
+      '  width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--dk-line);',
+      '  background: var(--dk-bg); color: var(--dk-ink); font-size: 14px; cursor: pointer; touch-action: manipulation;',
+      '  display: inline-flex; align-items: center; justify-content: center; transition: transform .12s;',
+      '}',
+      '.dock-cfg-icon-btn:active { transform: scale(.9); }',
+      '.dock-cfg-icon-btn.del { color: #e11d48; border-color: color-mix(in srgb, #e11d48 42%, var(--dk-line)); }',
+      '.dock-cfg-form {',
+      '  padding: 12px; border-radius: 18px; border: 1.5px solid color-mix(in srgb, var(--dk-line) 75%, transparent);',
+      '  background: color-mix(in srgb, var(--dk-bar) 35%, var(--dk-bg)); display: flex; flex-direction: column; gap: 9px;',
+      '}',
+      '.dock-cfg-form-title { font-size: 12px; font-weight: 900; color: var(--dk-mute); }',
+      '.dock-cfg-emojis { display: flex; flex-wrap: wrap; gap: 5px; }',
+      '.dock-cfg-emoji {',
+      '  width: 34px; height: 34px; border-radius: 10px; border: 1.5px solid transparent;',
+      '  background: var(--dk-bg); font-size: 17px; cursor: pointer; touch-action: manipulation;',
+      '  display: inline-flex; align-items: center; justify-content: center;',
+      '}',
+      '.dock-cfg-emoji.on { border-color: var(--c, #4E6380); background: color-mix(in srgb, var(--c, #4E6380) 18%, var(--dk-bg)); }',
+      '.dock-cfg-input {',
+      '  width: 100%; padding: 9px 11px; border-radius: 12px; font: inherit; font-size: 13px;',
+      '  border: 1.5px solid var(--dk-line); background: var(--dk-bg); color: var(--dk-ink); box-sizing: border-box;',
+      '}',
+      '.dock-cfg-input:focus { outline: none; border-color: var(--c, #4E6380); }',
+      '.dock-cfg-check { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--dk-mute); cursor: pointer; }',
+      '.dock-cfg-err { font-size: 11px; font-weight: 800; color: #e11d48; display: none; }',
+      '.dock-cfg-form-btns { display: flex; gap: 7px; }',
+      '.dock-cfg-btn {',
+      '  flex: 1; min-height: 40px; padding: 8px 12px; border-radius: 13px; border: 1.5px solid transparent;',
+      '  font: inherit; font-size: 13px; font-weight: 900; cursor: pointer; touch-action: manipulation;',
+      '}',
+      '.dock-cfg-btn.primary { background: var(--c, #4E6380); color: #FFFFFF; }',
+      '.dock-cfg-btn.ghost { background: var(--dk-bg); color: var(--dk-ink); border-color: var(--dk-line); }',
+      '.dock-cfg-foot {',
+      '  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px 12px;',
+      '  border-top: 1px solid color-mix(in srgb, var(--dk-line) 70%, transparent); flex: none;',
+      '}',
+      '.dock-cfg-reset {',
+      '  padding: 7px 11px; border-radius: 11px; border: 1px solid var(--dk-line);',
+      '  background: transparent; color: var(--dk-mute); font: inherit; font-size: 11px; font-weight: 800; cursor: pointer;',
+      '}',
+      '.dock-cfg-reset.armed { border-color: #e11d48; color: #e11d48; background: rgba(225, 29, 72, .10); }',
+
+      /* 自訂圖示與內建按鈕圖示編輯列 */
+      '.dock-tile-ico, .dock-drawer-item-ico, .dock-cfg-row-ico { display: inline-flex; align-items: center; justify-content: center; }',
+      '.dock-img-ico { width: 24px; height: 24px; border-radius: 7px; object-fit: cover; display: block; flex: none; box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }',
+      '.dock-img-ico.lg { width: 28px; height: 28px; border-radius: 8px; }',
+      '.dock-img-ico.xl { width: 32px; height: 32px; border-radius: 10px; }',
+      '.dock-custom-direct-ico { width: 32px; height: 32px; flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 26px; line-height: 1; }',
+      '.dock-cfg-ico-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }',
+      '.dock-cfg-ico-mode {',
+      '  padding: 6px 4px; border-radius: 10px; border: 1.5px solid var(--dk-line);',
+      '  background: var(--dk-bg); color: var(--dk-mute); font: inherit; font-size: 11px; font-weight: 800;',
+      '  cursor: pointer; touch-action: manipulation; white-space: nowrap;',
+      '}',
+      '.dock-cfg-ico-mode.on { border-color: var(--c, #4E6380); background: color-mix(in srgb, var(--c, #4E6380) 18%, var(--dk-bg)); color: var(--dk-ink); }',
+      '.dock-cfg-preview-row { display: flex; align-items: center; gap: 9px; }',
+      '.dock-cfg-preview-badge {',
+      '  width: 44px; height: 44px; flex: none; border-radius: 14px;',
+      '  border: 1.5px solid color-mix(in srgb, var(--c, #4E6380) 55%, var(--dk-line));',
+      '  background: var(--dk-bg); font-size: 22px; line-height: 1;',
+      '  display: inline-flex; align-items: center; justify-content: center;',
+      '}',
+      '.dock-cfg-hint { font-size: 11px; color: var(--dk-mute); line-height: 1.45; }',
+      '.dock-builtin-sec { display: flex; flex-direction: column; gap: 7px; }',
+      '.dock-builtin-title { font-size: 12px; font-weight: 900; color: var(--dk-mute); padding-left: 2px; }',
+      '.dock-builtin-row {',
+      '  display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px;',
+      '  border: 1.5px solid color-mix(in srgb, var(--dk-line) 75%, transparent);',
+      '  background: color-mix(in srgb, var(--dk-bar) 40%, var(--dk-bg));',
+      '}',
+      '.dock-builtin-preview {',
+      '  width: 34px; height: 34px; flex: none; border-radius: 10px; background: var(--dk-bg);',
+      '  border: 1px solid var(--dk-line); font-size: 19px; line-height: 1;',
+      '  display: inline-flex; align-items: center; justify-content: center;',
+      '}',
+      '.dock-builtin-name { font-size: 13px; font-weight: 900; width: 64px; flex: none; white-space: nowrap; }',
+      '.dock-builtin-input {',
+      '  min-width: 0; flex: 1; padding: 6px 9px; border-radius: 10px; font: inherit; font-size: 12px;',
+      '  border: 1.5px solid var(--dk-line); background: var(--dk-bg); color: var(--dk-ink);',
+      '}',
+      '.dock-builtin-input:focus { outline: none; border-color: var(--c, #4E6380); }',
+
+      '.dock-fab:focus-visible, .dock-ear:focus-visible, .dock-tile:focus-visible, .dock-direct-btn:focus-visible, .dock-drawer-item:focus-visible, .dock-drawer-direct:focus-visible, .dock-tb-btn:focus-visible, .dock-deck-cat:focus-visible { outline: 2px solid var(--c, #4E6380); outline-offset: 2px; }',
       '@media (prefers-reduced-motion: reduce) {',
-      '  .dock-root, .dock-fab, .dock-fl, .dock-row, .dock-ft, .dock-car, .dock-scrim, .dock-toast { transition: none !important; }',
-      '  .dock-ico svg .ring, .dock-root:not(.open) .dock-fab, .dock-root:not(.open) .dock-fab::before { animation: none !important; }',
+      '  .dock-root, .dock-fab, .dock-fab::before, .dock-sheet, .dock-tabbar-wrap, .dock-pop, .dock-deck, .dock-ear, .dock-drawer, .dock-drawer-aura, .dock-drawer-aura::before, .dock-drawer::after, .dock-drawer-surface, .dock-drawer-surface::before, .dock-drawer-item.cur, .dock-drawer-direct, .dock-cfg-card::after, .dock-ico svg .ring {',
+      '    animation: none !important; transition: none !important;',
+      '  }',
       '}'
     ].join('\n');
     document.head.appendChild(style);
@@ -331,7 +837,13 @@
       mission: '<svg viewBox="0 0 24 24"><path class="d" d="M8 12.6 5.2 15.6c-.5.5-.2 1.4.5 1.4H8.5zM16 12.6l2.8 3c.5.5.2 1.4-.5 1.4H15.5z"/><path d="M12 2.8c2.9 2 4.5 5 4.5 8.6 0 2-.5 3.7-1.2 4.8H8.7c-.7-1.1-1.2-2.8-1.2-4.8 0-3.6 1.6-6.6 4.5-8.6z"/>' + EYES(10.4, 13.6, 10.2) + '<path class="smile" d="M11.1 12.4q.9.8 1.8 0"/><ellipse class="blush" cx="9.3" cy="12" rx="1" ry=".7"/><ellipse class="blush" cx="14.7" cy="12" rx="1" ry=".7"/><path d="M10.3 18h3.4c0 1.7-.8 2.9-1.7 3.4-.9-.5-1.7-1.7-1.7-3.4z"/></svg>',
       study: '<svg viewBox="0 0 24 24"><path d="M3.4 6.4c2.7-.7 5.6-.3 7.8 1.3v11.2c-2.2-1.5-5-1.8-7.6-1.1-.7.2-1.2-.3-1.2-1V7.4c0-.5.4-.9 1-1z"/><path class="d" d="M20.6 6.4c-2.7-.7-5.6-.3-7.8 1.3v11.2c2.2-1.5 5-1.8 7.6-1.1.7.2 1.2-.3 1.2-1V7.4c0-.5-.4-.9-1-1z"/>' + EYES(6.8, 17.2, 12.4) + '<path class="smile" d="M6.1 14.4q.7.7 1.4 0M16.5 14.4q.7.7 1.4 0"/></svg>',
       life: '<svg viewBox="0 0 24 24"><path class="ray" d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4 7 7M17 17l1.6 1.6M5.4 18.6 7 17M17 7l1.6-1.6"/><circle cx="12" cy="12" r="5.8"/>' + EYES(10.1, 13.9, 11.5) + '<path class="smile" d="M10.6 13.6q1.4 1.3 2.8 0"/><ellipse class="blush" cx="8.8" cy="13.2" rx="1.1" ry=".7"/><ellipse class="blush" cx="15.2" cy="13.2" rx="1.1" ry=".7"/></svg>',
-      booker: '<svg viewBox="0 0 24 24"><g class="ring"><ellipse class="gap" cx="12" cy="12" rx="10.6" ry="3.8" transform="rotate(-24 12 12)"/><ellipse class="ray" cx="12" cy="12" rx="10.6" ry="3.8" transform="rotate(-24 12 12)"/></g><circle class="pl" cx="12" cy="12" r="6.6"/>' + EYES(10.1, 13.9, 11.3) + '<path class="smile" d="M10.7 13.5q1.3 1.2 2.6 0"/><ellipse class="blush" cx="8.8" cy="13.1" rx="1.1" ry=".7"/><ellipse class="blush" cx="15.2" cy="13.1" rx="1.1" ry=".7"/></svg>'
+      booker: '<svg viewBox="0 0 24 24"><g class="ring"><ellipse class="gap" cx="12" cy="12" rx="10.6" ry="3.8" transform="rotate(-24 12 12)"/><ellipse class="ray" cx="12" cy="12" rx="10.6" ry="3.8" transform="rotate(-24 12 12)"/></g><circle class="pl" cx="12" cy="12" r="6.6"/>' + EYES(10.1, 13.9, 11.3) + '<path class="smile" d="M10.7 13.5q1.3 1.2 2.6 0"/><ellipse class="blush" cx="8.8" cy="13.1" rx="1.1" ry=".7"/><ellipse class="blush" cx="15.2" cy="13.1" rx="1.1" ry=".7"/></svg>',
+      links: '<svg viewBox="0 0 24 24"><path d="M12 3.1 14.6 8.2 20.2 9l-4.1 4 1 5.6L12 15.9 6.9 18.6l1-5.6-4.1-4 5.6-.8z"/>' + EYES(10.2, 13.8, 11.6) + '<path class="smile" d="M10.8 13.5q1.2 1.1 2.4 0"/><ellipse class="blush" cx="9.1" cy="13.1" rx="1" ry=".65"/><ellipse class="blush" cx="14.9" cy="13.1" rx="1" ry=".65"/></svg>'
+    };
+
+    var LINKS_META = {
+      id: 'links', svg: SVG.links, name: '連結',
+      colors: { cream_sky: '#5C6F8C', forest_adventure: '#7B5E8B', starry_night: '#6C8FBF' }
     };
 
     var GROUPS = [
@@ -369,12 +881,160 @@
       }
     ];
 
+    function esc(str) {
+      return String(str == null ? '' : str).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function normalizeUrl(raw) {
+      var val = String(raw || '').trim();
+      if (!val) return '';
+      if (/^(javascript|data|vbscript):/i.test(val)) return '';
+      if (/^https?:\/\//i.test(val) || val.charAt(0) === '/') return val;
+      if (/^[a-z0-9.-]+\.[a-z]{2,}/i.test(val)) return 'https://' + val;
+      return '';
+    }
+
+    function loadPrefs() {
+      try {
+        var raw = localStorage.getItem(PREFS_KEY);
+        if (!raw) return { mode: 'edge', side: 'left' };
+        var p = JSON.parse(raw);
+        return {
+          mode: (p && VALID_MODES.indexOf(p.mode) !== -1) ? p.mode : 'edge',
+          side: (p && VALID_SIDES.indexOf(p.side) !== -1) ? p.side : 'left'
+        };
+      } catch (e) {
+        return { mode: 'edge', side: 'left' };
+      }
+    }
+
+    function savePrefs(nextMode, nextSide) {
+      mode = VALID_MODES.indexOf(nextMode) !== -1 ? nextMode : mode;
+      side = VALID_SIDES.indexOf(nextSide) !== -1 ? nextSide : side;
+      try {
+        localStorage.setItem(PREFS_KEY, JSON.stringify({ mode: mode, side: side }));
+      } catch (e) {}
+    }
+
+    function cloneDefaultLinks() {
+      return DEFAULT_CUSTOM_LINKS.map(function (it) {
+        return { id: it.id, icon: it.icon, name: it.name, url: it.url, newTab: it.newTab !== false };
+      });
+    }
+
+    function loadCustomLinks() {
+      try {
+        var raw = localStorage.getItem(CUSTOM_LINKS_KEY);
+        if (!raw) return cloneDefaultLinks();
+        var parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return cloneDefaultLinks();
+        return parsed.filter(function (it) {
+          return it && typeof it.name === 'string' && normalizeUrl(it.url);
+        }).map(function (it, idx) {
+          return {
+            id: String(it.id || ('ext_' + idx)),
+            icon: String(it.icon || '🔗').trim() || '🔗',
+            name: String(it.name || '').trim().slice(0, 16),
+            url: normalizeUrl(it.url),
+            newTab: it.newTab !== false
+          };
+        });
+      } catch (e) {
+        return cloneDefaultLinks();
+      }
+    }
+
+    function saveCustomLinks(list) {
+      customLinks = list;
+      try {
+        localStorage.setItem(CUSTOM_LINKS_KEY, JSON.stringify(list));
+      } catch (e) {}
+    }
+
+    function loadBuiltinIcons() {
+      try {
+        var raw = localStorage.getItem(BUILTIN_ICONS_KEY);
+        if (!raw) return {};
+        var parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+        var clean = {};
+        Object.keys(parsed).forEach(function (k) {
+          var v = String(parsed[k] || '').trim();
+          if (v && !/^(javascript|data|vbscript):/i.test(v)) clean[k] = v;
+        });
+        return clean;
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveBuiltinIcons(map) {
+      builtinIcons = map;
+      try {
+        localStorage.setItem(BUILTIN_ICONS_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function getFaviconUrl(siteUrl) {
+      try {
+        var u = new URL(normalizeUrl(siteUrl));
+        if (u.hostname) {
+          return 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(u.hostname) + '&sz=64';
+        }
+      } catch (e) {}
+      return '';
+    }
+
+    function isImageIconVal(val) {
+      var s = String(val || '').trim();
+      return /^https?:\/\//i.test(s) || s.charAt(0) === '/';
+    }
+
+    function renderIconMarkup(rawIcon, fallbackEmoji, siteUrl, sizeCls) {
+      var val = String(rawIcon || '').trim();
+      var fb = String(fallbackEmoji || '🔗');
+      var imgUrl = '';
+
+      if (val === 'auto') {
+        imgUrl = getFaviconUrl(siteUrl);
+      } else if (isImageIconVal(val)) {
+        imgUrl = normalizeUrl(val);
+      }
+
+      if (imgUrl) {
+        return '<img class="dock-img-ico' + (sizeCls ? ' ' + sizeCls : '') + '" src="' + esc(imgUrl) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-fb="' + esc(fb) + '" onerror="var p=this.parentNode;if(p)p.textContent=this.getAttribute(\'data-fb\')||\'🔗\';">';
+      }
+      return esc(val || fb);
+    }
+
+    function getBuiltinIconVal(it) {
+      return builtinIcons[it.id] || it.icon;
+    }
+
+    // 載入使用者儲存的樣式、慣用手、自訂連結與自訂圖示
+    var prefs = loadPrefs();
+    var mode = prefs.mode;
+    var side = prefs.side;
+    var customLinks = loadCustomLinks();
+    var builtinIcons = loadBuiltinIcons();
+
+    var cfgTab = 'style';     // 'style' | 'links' | 'builtin'
+    var cfgIconMode = 'emoji'; // 'emoji' | 'auto' | 'url'
+    var editingLinkId = null;
+    var resetArmed = false;
+    var resetArmTimer = null;
+
     var body = document.body;
     var PAGE = body.getAttribute('data-dock-page') || 'index';
     var IS_INDEX = PAGE === 'index';
     var current = IS_INDEX ? (body.dataset.activeTab || 'tasks') : PAGE;
-    var lastVisited = { mission: 'tasks', study: 'mandarin', life: 'calendar' };
-    var expanded = null;
+    var isOpen = false;
+    var isCfgOpen = false;
+    var activeCatId = 'mission';
+    var popGroupId = null;
+    var isHidden = false;
     var toastTimer = null;
     var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
@@ -415,6 +1075,20 @@
       return GROUPS[0];
     }
 
+    function findGroupById(gid) {
+      if (gid === 'links') {
+        return { id: 'links', svg: LINKS_META.svg, name: LINKS_META.name, colors: LINKS_META.colors, items: customLinks, isCustom: true };
+      }
+      for (var i = 0; i < GROUPS.length; i++) {
+        if (GROUPS[i].id === gid) return GROUPS[i];
+      }
+      return GROUPS[0];
+    }
+
+    function getAllTabGroups() {
+      return GROUPS.concat([{ id: 'links', svg: LINKS_META.svg, name: LINKS_META.name, colors: LINKS_META.colors, items: customLinks, isCustom: true }]);
+    }
+
     function navigate(url) {
       if (typeof window.confirmLeave === 'function' && window.confirmLeave !== null) {
         window.confirmLeave(null, url);
@@ -423,11 +1097,20 @@
       }
     }
 
-    function go(it, grp) {
-      current = it.id;
-      if (grp && grp.items) lastVisited[grp.id] = it.id;
+    function goExternal(it) {
+      if (!it || !it.url) return;
       closeMenu();
-      render();
+      showToast('🔗 開啟「' + it.name + '」...');
+      if (it.newTab !== false) {
+        window.open(it.url, '_blank', 'noopener,noreferrer');
+      } else {
+        navigate(it.url);
+      }
+    }
+
+    function go(it) {
+      current = it.id;
+      closeMenu();
 
       if (it.page) {
         if (PAGE === it.page) return;
@@ -445,73 +1128,620 @@
       navigate('/index.html?tab=' + encodeURIComponent(it.tab));
     }
 
-    /* ---------- 建立 DOM ---------- */
+    /* ---------- 建立 DOM 容器 ---------- */
     var scrim = el('div', 'dock-scrim');
-    var root = el('nav', 'dock-root');
-    root.setAttribute('role', 'navigation');
-    root.setAttribute('aria-label', '主選單');
-
-    var fab = el('button', 'dock-fab');
-    fab.type = 'button';
-    fab.setAttribute('aria-label', '開啟選單');
-    fab.setAttribute('aria-expanded', 'false');
-
-    var fabIco = el('span', 'dock-fi');
-    var fabTxt = el('span', 'dock-ft');
-    var fabTag = el('span', 'dock-fab-tag');
-    fabTag.textContent = '選單';
-    fab.appendChild(fabIco);
-    fab.appendChild(fabTxt);
-    fab.appendChild(fabTag);
-
-    var list = el('div', 'dock-fl');
-    root.appendChild(fab);
-    root.appendChild(list);
-
     var toast = el('div', 'dock-toast');
     toast.setAttribute('role', 'status');
     toast.setAttribute('aria-live', 'polite');
 
+    // 1) 浮動膠囊入口（底部宮格抽屜、低重心拇指卡共用）
+    var root = el('nav', 'dock-root side-left');
+    root.setAttribute('role', 'navigation');
+    root.setAttribute('aria-label', '主選單入口');
+    var fab = el('button', 'dock-fab');
+    fab.type = 'button';
+    fab.setAttribute('aria-label', '開啟選單');
+    var fabIco = el('span', 'dock-fi');
+    var fabLabel = el('span', 'dock-fab-label');
+    fabLabel.textContent = '選單';
+    fab.appendChild(fabIco);
+    fab.appendChild(fabLabel);
+    root.appendChild(fab);
+
+    // 2) 底部大宮格抽屜 (sheet)
+    var sheet = el('section', 'dock-sheet');
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-modal', 'true');
+    sheet.setAttribute('aria-label', '快速切換選單');
+    sheet.innerHTML =
+      '<div class="dock-sheet-handle"></div>' +
+      '<div class="dock-sheet-head">' +
+        '<div class="dock-sheet-cur">' +
+          '<span class="dock-ico"></span>' +
+          '<span class="dock-sheet-title"></span>' +
+        '</div>' +
+        '<div class="dock-head-actions">' +
+          '<button type="button" class="dock-sheet-close" data-open-cfg="style" aria-label="導覽與按鈕設定" title="導覽樣式與按鈕設定">⚙️</button>' +
+          '<button type="button" class="dock-sheet-close" data-close="1" aria-label="關閉選單">✕</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="dock-sheet-body"></div>';
+
+    // 3) 底部常駐懸浮列 (tabbar)
+    var tabbarWrap = el('div', 'dock-tabbar-wrap');
+    var tabbarPop = el('div', 'dock-pop');
+    var tabbar = el('nav', 'dock-tabbar');
+    tabbar.setAttribute('role', 'navigation');
+    tabbar.setAttribute('aria-label', '底部主導覽');
+    tabbarWrap.appendChild(tabbarPop);
+    tabbarWrap.appendChild(tabbar);
+
+    // 4) 低重心雙排拇指卡 (deck)
+    var deck = el('section', 'dock-deck');
+    deck.setAttribute('role', 'dialog');
+    deck.setAttribute('aria-modal', 'true');
+    deck.setAttribute('aria-label', '低重心快捷選單');
+    var deckTop = el('div', 'dock-deck-top');
+    var deckCats = el('div', 'dock-deck-cats');
+    deck.appendChild(deckTop);
+    deck.appendChild(deckCats);
+
+    // 5) 側邊可愛小耳朵 + 霓虹全息毛玻璃側滑抽屜 (edge)
+    var ear = el('button', 'dock-ear side-left');
+    ear.type = 'button';
+    ear.setAttribute('aria-label', '展開側邊選單');
+    var earIco = el('span', 'dock-ico');
+    var earTxt = el('span', 'dock-ear-txt');
+    earTxt.textContent = '選單';
+    ear.appendChild(earIco);
+    ear.appendChild(earTxt);
+
+    var drawer = el('aside', 'dock-drawer side-left');
+    drawer.setAttribute('role', 'dialog');
+    drawer.setAttribute('aria-modal', 'true');
+    drawer.setAttribute('aria-label', '側邊快速選單');
+    drawer.innerHTML =
+      '<div class="dock-drawer-aura" aria-hidden="true"></div>' +
+      '<div class="dock-drawer-surface">' +
+        '<div class="dock-drawer-head">' +
+          '<div class="dock-sheet-cur">' +
+            '<span class="dock-drawer-badge"><span class="dock-ico"></span></span>' +
+            '<div class="dock-drawer-meta">' +
+              '<span class="dock-drawer-sub">目前頁面</span>' +
+              '<span class="dock-sheet-title"></span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="dock-head-actions">' +
+            '<button type="button" class="dock-drawer-close" data-open-cfg="style" aria-label="導覽與按鈕設定" title="導覽樣式與按鈕設定">⚙️</button>' +
+            '<button type="button" class="dock-drawer-close" data-close="1" aria-label="關閉選單">✕</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="dock-drawer-body dock-sheet-body"></div>' +
+      '</div>';
+
+    // 6) 三分頁設定彈窗（樣式位置 / 自訂連結 / 內建圖示）
+    var cfgBackdrop = el('div', 'dock-cfg-backdrop');
+    cfgBackdrop.innerHTML = '<div class="dock-cfg-card" role="dialog" aria-modal="true" aria-label="導覽列與按鈕個人化設定">' +
+      '<div class="dock-cfg-surface">' +
+        '<div class="dock-cfg-head">' +
+          '<div><div class="dock-cfg-title">⚙️ 導覽列與按鈕設定</div><div class="dock-cfg-sub">設定會自動儲存在本機並同步全站頁面</div></div>' +
+          '<button type="button" class="dock-drawer-close" data-cfg-close="1" aria-label="關閉設定">✕</button>' +
+        '</div>' +
+        '<div class="dock-cfg-tabs">' +
+          '<button type="button" class="dock-cfg-tab on" data-cfg-tab="style">🧭 樣式位置</button>' +
+          '<button type="button" class="dock-cfg-tab" data-cfg-tab="links">🔗 自訂連結</button>' +
+          '<button type="button" class="dock-cfg-tab" data-cfg-tab="builtin">🎨 按鈕圖示</button>' +
+        '</div>' +
+        '<div class="dock-cfg-body">' +
+          /* 分頁 1：樣式與慣用手位置 */
+          '<div data-cfg-panel="style" style="display:flex;flex-direction:column;gap:12px;">' +
+            '<div class="dock-cfg-hint">依照手機操作習慣選擇最順手的導覽樣式，點選立即生效：</div>' +
+            '<div class="dock-style-grid" data-cfg-style-grid="1"></div>' +
+            '<div class="dock-side-box" data-cfg-side-box="1" style="display:flex;flex-direction:column;gap:7px;">' +
+              '<div class="dock-builtin-title">📍 入口位置（慣用手）</div>' +
+              '<div class="dock-side-grid">' +
+                '<button type="button" class="dock-side-opt" data-cfg-side="left">👈 靠左側</button>' +
+                '<button type="button" class="dock-side-opt" data-cfg-side="right">👉 靠右側</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          /* 分頁 2：自訂快捷連結 */
+          '<div data-cfg-panel="links" style="display:none;flex-direction:column;gap:12px;">' +
+            '<div class="dock-cfg-list" data-cfg-list="1"></div>' +
+            '<form class="dock-cfg-form" data-cfg-form="1">' +
+              '<div class="dock-cfg-form-title" data-cfg-form-title="1">＋ 新增自訂按鈕</div>' +
+              '<div class="dock-cfg-ico-modes">' +
+                '<button type="button" class="dock-cfg-ico-mode on" data-ico-mode="emoji">😊 表情/字</button>' +
+                '<button type="button" class="dock-cfg-ico-mode" data-ico-mode="auto">🌐 網站圖示</button>' +
+                '<button type="button" class="dock-cfg-ico-mode" data-ico-mode="url">🖼️ 圖片網址</button>' +
+              '</div>' +
+              '<div class="dock-cfg-preview-row">' +
+                '<div class="dock-cfg-preview-badge" data-cfg-ico-preview="1">🔗</div>' +
+                '<div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:6px;">' +
+                  '<input type="text" class="dock-cfg-input" data-cfg-name="1" maxlength="14" placeholder="按鈕名稱（例：Phoebe小鎮）" required>' +
+                  '<input type="text" class="dock-cfg-input" data-cfg-ico="1" value="🔗" maxlength="12" aria-label="圖示表情或文字" placeholder="輸入任意 Emoji 或 1~2 個字">' +
+                  '<input type="url" class="dock-cfg-input" data-cfg-ico-url="1" placeholder="貼上圖片網址（https://...png/jpg）" style="display:none;">' +
+                  '<div class="dock-cfg-hint" data-cfg-ico-auto-hint="1" style="display:none;">將自動抓取下方網址的網站官方圖示（失敗時自動改顯示 🔗）</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="dock-cfg-emojis" data-cfg-emojis="1"></div>' +
+              '<input type="url" class="dock-cfg-input" data-cfg-url="1" placeholder="連結網址（例：https://...）" required>' +
+              '<label class="dock-cfg-check"><input type="checkbox" data-cfg-newtab="1" checked> 在新分頁開啟連結</label>' +
+              '<div class="dock-cfg-err" data-cfg-err="1"></div>' +
+              '<div class="dock-cfg-form-btns">' +
+                '<button type="button" class="dock-cfg-btn ghost" data-cfg-cancel="1" style="display:none;">取消編輯</button>' +
+                '<button type="submit" class="dock-cfg-btn primary" data-cfg-submit="1">＋ 新增按鈕</button>' +
+              '</div>' +
+            '</form>' +
+          '</div>' +
+          /* 分頁 3：內建 10 顆按鈕圖示客製化 */
+          '<div data-cfg-panel="builtin" style="display:none;flex-direction:column;gap:11px;">' +
+            '<div class="dock-cfg-hint">可直接輸入任何 <b>Emoji</b>、<b>1～2 個文字</b>，或貼上 <b>https:// 圖片網址</b>，輸入後立即生效！</div>' +
+            '<div data-cfg-builtin-list="1" style="display:flex;flex-direction:column;gap:11px;"></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="dock-cfg-foot">' +
+          '<button type="button" class="dock-cfg-reset" data-cfg-reset="1">↺ 還原預設樣式</button>' +
+          '<button type="button" class="dock-cfg-btn primary" style="flex:0 0 auto;min-height:36px;padding:6px 18px;" data-cfg-close="1">完成</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
     body.appendChild(scrim);
     body.appendChild(root);
+    body.appendChild(sheet);
+    body.appendChild(tabbarWrap);
+    body.appendChild(deck);
+    body.appendChild(ear);
+    body.appendChild(drawer);
+    body.appendChild(cfgBackdrop);
     body.appendChild(toast);
 
-    function openMenu() {
-      expanded = findGroupByItem(current).id;
+    var cfgStylePanel = cfgBackdrop.querySelector('[data-cfg-panel="style"]');
+    var cfgStyleGridEl = cfgBackdrop.querySelector('[data-cfg-style-grid]');
+    var cfgSideBoxEl = cfgBackdrop.querySelector('[data-cfg-side-box]');
+    var cfgLinksPanel = cfgBackdrop.querySelector('[data-cfg-panel="links"]');
+    var cfgBuiltinPanel = cfgBackdrop.querySelector('[data-cfg-panel="builtin"]');
+    var cfgBuiltinListEl = cfgBackdrop.querySelector('[data-cfg-builtin-list]');
+    var cfgListEl = cfgBackdrop.querySelector('[data-cfg-list]');
+    var cfgFormEl = cfgBackdrop.querySelector('[data-cfg-form]');
+    var cfgFormTitleEl = cfgBackdrop.querySelector('[data-cfg-form-title]');
+    var cfgIcoPreviewEl = cfgBackdrop.querySelector('[data-cfg-ico-preview]');
+    var cfgEmojisEl = cfgBackdrop.querySelector('[data-cfg-emojis]');
+    var cfgIcoInput = cfgBackdrop.querySelector('[data-cfg-ico]');
+    var cfgIcoUrlInput = cfgBackdrop.querySelector('[data-cfg-ico-url]');
+    var cfgIcoAutoHint = cfgBackdrop.querySelector('[data-cfg-ico-auto-hint]');
+    var cfgNameInput = cfgBackdrop.querySelector('[data-cfg-name]');
+    var cfgUrlInput = cfgBackdrop.querySelector('[data-cfg-url]');
+    var cfgNewTabInput = cfgBackdrop.querySelector('[data-cfg-newtab]');
+    var cfgErrEl = cfgBackdrop.querySelector('[data-cfg-err]');
+    var cfgCancelBtn = cfgBackdrop.querySelector('[data-cfg-cancel]');
+    var cfgSubmitBtn = cfgBackdrop.querySelector('[data-cfg-submit]');
+    var cfgResetBtn = cfgBackdrop.querySelector('[data-cfg-reset]');
+
+    function showCfgErr(msg) {
+      if (!cfgErrEl) return;
+      cfgErrEl.textContent = msg || '';
+      cfgErrEl.style.display = msg ? 'block' : 'none';
+    }
+
+    function updateCfgIconPreview() {
+      var val = cfgIconMode === 'auto'
+        ? 'auto'
+        : (cfgIconMode === 'url' ? String(cfgIcoUrlInput.value || '').trim() : String(cfgIcoInput.value || '').trim());
+      cfgIcoPreviewEl.innerHTML = renderIconMarkup(val, '🔗', cfgUrlInput.value, 'lg');
+    }
+
+    function setCfgIconMode(nextMode) {
+      cfgIconMode = nextMode;
+      cfgBackdrop.querySelectorAll('[data-ico-mode]').forEach(function (b) {
+        b.classList.toggle('on', b.getAttribute('data-ico-mode') === nextMode);
+      });
+      cfgIcoInput.style.display = nextMode === 'emoji' ? '' : 'none';
+      cfgEmojisEl.style.display = nextMode === 'emoji' ? 'flex' : 'none';
+      cfgIcoUrlInput.style.display = nextMode === 'url' ? '' : 'none';
+      cfgIcoAutoHint.style.display = nextMode === 'auto' ? '' : 'none';
+      updateCfgIconPreview();
+    }
+
+    function syncCfgResetLabel() {
+      resetArmed = false;
+      clearTimeout(resetArmTimer);
+      cfgResetBtn.classList.remove('armed');
+      if (cfgTab === 'style') cfgResetBtn.textContent = '↺ 還原預設樣式';
+      else if (cfgTab === 'builtin') cfgResetBtn.textContent = '↺ 還原全部內建圖示';
+      else cfgResetBtn.textContent = '↺ 還原預設 2 個連結';
+    }
+
+    function renderStylePicker() {
+      cfgStyleGridEl.innerHTML = MODE_OPTIONS.map(function (opt) {
+        return '<button type="button" class="dock-style-opt' + (mode === opt.id ? ' on' : '') + '" data-cfg-mode="' + opt.id + '">' +
+          '<div class="dock-style-opt-title">' + opt.icon + ' ' + opt.name + '</div>' +
+          '<div class="dock-style-opt-desc">' + opt.desc + '</div>' +
+        '</button>';
+      }).join('');
+      cfgBackdrop.querySelectorAll('[data-cfg-side]').forEach(function (b) {
+        b.classList.toggle('on', b.getAttribute('data-cfg-side') === side);
+      });
+      cfgSideBoxEl.classList.toggle('disabled', mode === 'tabbar');
+    }
+
+    function setCfgTab(nextTab) {
+      cfgTab = (nextTab === 'links' || nextTab === 'builtin') ? nextTab : 'style';
+      cfgBackdrop.querySelectorAll('[data-cfg-tab]').forEach(function (b) {
+        b.classList.toggle('on', b.getAttribute('data-cfg-tab') === cfgTab);
+      });
+      cfgStylePanel.style.display = cfgTab === 'style' ? 'flex' : 'none';
+      cfgLinksPanel.style.display = cfgTab === 'links' ? 'flex' : 'none';
+      cfgBuiltinPanel.style.display = cfgTab === 'builtin' ? 'flex' : 'none';
+      if (cfgTab === 'style') renderStylePicker();
+      if (cfgTab === 'links') renderCfgList();
+      if (cfgTab === 'builtin') renderBuiltinIconEditor();
+      syncCfgResetLabel();
+    }
+
+    function resetCfgForm() {
+      editingLinkId = null;
+      cfgFormTitleEl.textContent = '＋ 新增自訂按鈕';
+      cfgSubmitBtn.textContent = '＋ 新增按鈕';
+      cfgCancelBtn.style.display = 'none';
+      cfgIcoInput.value = '🔗';
+      cfgIcoUrlInput.value = '';
+      cfgNameInput.value = '';
+      cfgUrlInput.value = '';
+      cfgNewTabInput.checked = true;
+      showCfgErr('');
+      setCfgIconMode('emoji');
+      renderCfgEmojis();
+    }
+
+    function renderCfgEmojis() {
+      var cur = (cfgIcoInput.value || '').trim();
+      cfgEmojisEl.innerHTML = EMOJI_PRESETS.map(function (em) {
+        return '<button type="button" class="dock-cfg-emoji' + (cur === em ? ' on' : '') + '" data-pick-emoji="' + em + '">' + em + '</button>';
+      }).join('');
+    }
+
+    function renderCfgList() {
+      if (!customLinks.length) {
+        cfgListEl.innerHTML = '<div class="dock-empty-links">目前沒有自訂按鈕，在下方填寫名稱與網址即可新增！</div>';
+        return;
+      }
+      cfgListEl.innerHTML = customLinks.map(function (it) {
+        var isEd = editingLinkId === it.id;
+        return '<div class="dock-cfg-row' + (isEd ? ' editing' : '') + '">' +
+          '<span class="dock-cfg-row-ico">' + renderIconMarkup(it.icon, '🔗', it.url) + '</span>' +
+          '<div class="dock-cfg-row-info">' +
+            '<div class="dock-cfg-row-name">' + esc(it.name) + '</div>' +
+            '<div class="dock-cfg-row-url">' + esc(it.url) + '</div>' +
+          '</div>' +
+          '<div class="dock-cfg-row-acts">' +
+            '<button type="button" class="dock-cfg-icon-btn" data-cfg-edit="' + esc(it.id) + '" aria-label="編輯" title="編輯">✏️</button>' +
+            '<button type="button" class="dock-cfg-icon-btn del" data-cfg-del="' + esc(it.id) + '" aria-label="刪除" title="刪除">🗑️</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function renderBuiltinIconEditor() {
+      cfgBuiltinListEl.innerHTML = GROUPS.map(function (g) {
+        var list = g.direct ? [g.direct] : g.items;
+        var rows = list.map(function (it) {
+          var curVal = builtinIcons[it.id] || '';
+          var displayVal = curVal || it.icon;
+          return '<div class="dock-builtin-row">' +
+            '<span class="dock-builtin-preview" data-bi-preview="' + esc(it.id) + '">' + renderIconMarkup(displayVal, it.icon) + '</span>' +
+            '<span class="dock-builtin-name">' + esc(it.name) + '</span>' +
+            '<input type="text" class="dock-builtin-input" data-bi-input="' + esc(it.id) + '" value="' + esc(curVal) + '" placeholder="預設：' + esc(it.icon) + '（圖示或圖片網址）" maxlength="300">' +
+            '<button type="button" class="dock-cfg-icon-btn" data-bi-reset="' + esc(it.id) + '" title="還原預設圖示" aria-label="還原預設">↺</button>' +
+          '</div>';
+        }).join('');
+        return '<div class="dock-builtin-sec"><div class="dock-builtin-title">' + esc(g.name) + '</div>' + rows + '</div>';
+      }).join('');
+    }
+
+    function openConfigModal(initialTab) {
+      isOpen = false;
+      popGroupId = null;
+      isCfgOpen = true;
+      resetCfgForm();
+      setCfgTab(initialTab || 'style');
       render();
-      root.classList.add('open');
-      scrim.classList.add('show');
-      fab.setAttribute('aria-expanded', 'true');
+      cfgBackdrop.classList.add('open');
+    }
+
+    function closeConfigModal() {
+      isCfgOpen = false;
+      isHidden = false;
+      cfgBackdrop.classList.remove('open');
+      resetArmed = false;
+      clearTimeout(resetArmTimer);
+      render();
+    }
+
+    function openMenu() {
+      var curGrp = findGroupByItem(current);
+      activeCatId = curGrp.id;
+      if (mode === 'tabbar') {
+        popGroupId = curGrp.items ? curGrp.id : 'mission';
+      }
+      isOpen = true;
+      render();
     }
 
     function closeMenu() {
-      root.classList.remove('open');
-      scrim.classList.remove('show');
-      fab.setAttribute('aria-expanded', 'false');
+      isOpen = false;
+      popGroupId = null;
+      render();
     }
 
-    fab.addEventListener('click', function () {
-      if (root.classList.contains('open')) closeMenu();
-      else openMenu();
-    });
-    scrim.addEventListener('click', closeMenu);
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') closeMenu();
-    });
-
-    list.addEventListener('click', function (e) {
-      var b = e.target.closest ? e.target.closest('[data-g],[data-i]') : null;
+    function handleItemClick(e) {
+      var b = e.target.closest ? e.target.closest('[data-close],[data-open-cfg],[data-ext-id],[data-i],[data-g],[data-tb-g],[data-deck-cat]') : null;
       if (!b) return;
-      if (b.dataset.i) {
-        var grp = findGroupByItem(b.dataset.i), it = null;
-        grp.items.forEach(function (x) { if (x.id === b.dataset.i) it = x; });
-        if (it) go(it, grp);
+
+      if (b.dataset.close) {
+        closeMenu();
         return;
       }
-      var g = GROUPS.filter(function (x) { return x.id === b.dataset.g; })[0];
-      if (!g) return;
-      if (g.direct) { go(g.direct, g); return; }
-      expanded = expanded === g.id ? null : g.id;
+      if (b.dataset.openCfg) {
+        openConfigModal(b.dataset.openCfg);
+        return;
+      }
+      if (b.dataset.extId) {
+        var extIt = customLinks.filter(function (x) { return x.id === b.dataset.extId; })[0];
+        if (extIt) goExternal(extIt);
+        return;
+      }
+      if (b.dataset.i) {
+        var grp = findGroupByItem(b.dataset.i);
+        var it = null;
+        if (grp.items) grp.items.forEach(function (x) { if (x.id === b.dataset.i) it = x; });
+        if (it) go(it);
+        return;
+      }
+      if (b.dataset.g) {
+        var g = GROUPS.filter(function (x) { return x.id === b.dataset.g; })[0];
+        if (g && g.direct) go(g.direct);
+        return;
+      }
+      if (b.dataset.tbG) {
+        var tg = findGroupById(b.dataset.tbG);
+        if (tg.direct) {
+          go(tg.direct);
+          return;
+        }
+        if (isOpen && popGroupId === tg.id) {
+          closeMenu();
+          return;
+        }
+        popGroupId = tg.id;
+        isOpen = true;
+        render();
+        return;
+      }
+      if (b.dataset.deckCat) {
+        var dg = findGroupById(b.dataset.deckCat);
+        if (dg.direct) {
+          go(dg.direct);
+          return;
+        }
+        activeCatId = dg.id;
+        render();
+      }
+    }
+
+    // 綁定四種導覽模式的開關與項目點擊事件
+    fab.addEventListener('click', openMenu);
+    ear.addEventListener('click', openMenu);
+    scrim.addEventListener('click', closeMenu);
+    sheet.addEventListener('click', handleItemClick);
+    tabbarWrap.addEventListener('click', handleItemClick);
+    deck.addEventListener('click', handleItemClick);
+    drawer.addEventListener('click', handleItemClick);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        if (isCfgOpen) closeConfigModal();
+        else if (isOpen) closeMenu();
+      }
+    });
+
+    // 設定彈窗內互動事件
+    cfgBackdrop.addEventListener('click', function (e) {
+      if (e.target === cfgBackdrop) {
+        closeConfigModal();
+        return;
+      }
+      var btn = e.target.closest ? e.target.closest('[data-cfg-close],[data-cfg-tab],[data-cfg-mode],[data-cfg-side],[data-ico-mode],[data-pick-emoji],[data-cfg-edit],[data-cfg-del],[data-cfg-cancel],[data-cfg-reset],[data-bi-reset]') : null;
+      if (!btn) return;
+
+      if (btn.dataset.cfgClose) {
+        closeConfigModal();
+        return;
+      }
+      if (btn.dataset.cfgTab) {
+        setCfgTab(btn.dataset.cfgTab);
+        return;
+      }
+      if (btn.dataset.cfgMode) {
+        savePrefs(btn.dataset.cfgMode, side);
+        renderStylePicker();
+        render();
+        var picked = MODE_OPTIONS.filter(function (x) { return x.id === mode; })[0];
+        if (picked) showToast('✨ 已切換為「' + picked.name + '」');
+        return;
+      }
+      if (btn.dataset.cfgSide) {
+        savePrefs(mode, btn.dataset.cfgSide);
+        renderStylePicker();
+        render();
+        showToast(side === 'right' ? '👉 已移至右側' : '👈 已移至左側');
+        return;
+      }
+      if (btn.dataset.icoMode) {
+        setCfgIconMode(btn.dataset.icoMode);
+        return;
+      }
+      if (btn.dataset.biReset) {
+        var biId = btn.dataset.biReset;
+        if (builtinIcons[biId]) {
+          var nextMap = Object.assign({}, builtinIcons);
+          delete nextMap[biId];
+          saveBuiltinIcons(nextMap);
+          renderBuiltinIconEditor();
+          render();
+          showToast('↺ 已還原該按鈕預設圖示');
+        }
+        return;
+      }
+      if (btn.dataset.pickEmoji) {
+        cfgIcoInput.value = btn.dataset.pickEmoji;
+        renderCfgEmojis();
+        updateCfgIconPreview();
+        return;
+      }
+      if (btn.dataset.cfgCancel) {
+        resetCfgForm();
+        renderCfgList();
+        return;
+      }
+      if (btn.dataset.cfgEdit) {
+        var target = customLinks.filter(function (x) { return x.id === btn.dataset.cfgEdit; })[0];
+        if (!target) return;
+        editingLinkId = target.id;
+        cfgFormTitleEl.textContent = '✏️ 編輯按鈕：' + target.name;
+        cfgSubmitBtn.textContent = '💾 儲存修改';
+        cfgCancelBtn.style.display = '';
+        cfgNameInput.value = target.name;
+        cfgUrlInput.value = target.url;
+        cfgNewTabInput.checked = target.newTab !== false;
+        if (target.icon === 'auto') {
+          cfgIcoInput.value = '🔗';
+          cfgIcoUrlInput.value = '';
+          setCfgIconMode('auto');
+        } else if (isImageIconVal(target.icon)) {
+          cfgIcoInput.value = '🔗';
+          cfgIcoUrlInput.value = target.icon;
+          setCfgIconMode('url');
+        } else {
+          cfgIcoInput.value = target.icon;
+          cfgIcoUrlInput.value = '';
+          setCfgIconMode('emoji');
+        }
+        showCfgErr('');
+        renderCfgEmojis();
+        renderCfgList();
+        cfgNameInput.focus();
+        return;
+      }
+      if (btn.dataset.cfgDel) {
+        var delId = btn.dataset.cfgDel;
+        var removed = customLinks.filter(function (x) { return x.id === delId; })[0];
+        saveCustomLinks(customLinks.filter(function (x) { return x.id !== delId; }));
+        if (editingLinkId === delId) resetCfgForm();
+        renderCfgList();
+        render();
+        if (removed) showToast('🗑️ 已移除「' + removed.name + '」');
+        return;
+      }
+      if (btn.dataset.cfgReset) {
+        if (!resetArmed) {
+          resetArmed = true;
+          cfgResetBtn.classList.add('armed');
+          cfgResetBtn.textContent = '再點一次確認還原';
+          clearTimeout(resetArmTimer);
+          resetArmTimer = setTimeout(syncCfgResetLabel, 3500);
+          return;
+        }
+        syncCfgResetLabel();
+        if (cfgTab === 'style') {
+          savePrefs('edge', 'left');
+          renderStylePicker();
+          render();
+          showToast('↺ 已還原預設「側邊可愛小耳朵（左側）」');
+        } else if (cfgTab === 'builtin') {
+          saveBuiltinIcons({});
+          renderBuiltinIconEditor();
+          render();
+          showToast('↺ 已還原全部內建按鈕圖示');
+        } else {
+          saveCustomLinks(cloneDefaultLinks());
+          resetCfgForm();
+          renderCfgList();
+          render();
+          showToast('↺ 已還原預設 2 個連結入口');
+        }
+      }
+    });
+
+    cfgIcoInput.addEventListener('input', function () {
+      renderCfgEmojis();
+      updateCfgIconPreview();
+    });
+    cfgIcoUrlInput.addEventListener('input', updateCfgIconPreview);
+    cfgUrlInput.addEventListener('input', function () {
+      if (cfgIconMode === 'auto') updateCfgIconPreview();
+    });
+
+    // 即時更新內建按鈕圖示
+    cfgBuiltinListEl.addEventListener('input', function (e) {
+      var inp = e.target;
+      if (!inp || !inp.dataset || !inp.dataset.biInput) return;
+      var itemId = inp.dataset.biInput;
+      var raw = String(inp.value || '').trim();
+      var nextMap = Object.assign({}, builtinIcons);
+      if (!raw) {
+        delete nextMap[itemId];
+      } else if (!/^(javascript|data|vbscript):/i.test(raw)) {
+        nextMap[itemId] = isImageIconVal(raw) ? (normalizeUrl(raw) || raw) : raw.slice(0, 12);
+      }
+      saveBuiltinIcons(nextMap);
+      var grp = findGroupByItem(itemId);
+      var origItem = grp.direct && grp.direct.id === itemId
+        ? grp.direct
+        : (grp.items || []).filter(function (x) { return x.id === itemId; })[0];
+      var previewEl = cfgBuiltinListEl.querySelector('[data-bi-preview="' + itemId + '"]');
+      if (previewEl && origItem) {
+        previewEl.innerHTML = renderIconMarkup(nextMap[itemId] || origItem.icon, origItem.icon);
+      }
+      render();
+    });
+
+    cfgFormEl.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = String(cfgNameInput.value || '').trim().slice(0, 14);
+      var url = normalizeUrl(cfgUrlInput.value);
+      var icon = '🔗';
+      if (cfgIconMode === 'auto') {
+        icon = 'auto';
+      } else if (cfgIconMode === 'url') {
+        icon = normalizeUrl(cfgIcoUrlInput.value);
+        if (!icon) { showCfgErr('請貼上有效的圖片網址（例如 https://...）'); return; }
+      } else {
+        icon = String(cfgIcoInput.value || '').trim().slice(0, 12) || '🔗';
+      }
+      var newTab = !!cfgNewTabInput.checked;
+
+      if (!name) { showCfgErr('請輸入按鈕名稱'); return; }
+      if (!url) { showCfgErr('請輸入有效的網址（例如 https://...）'); return; }
+      showCfgErr('');
+
+      if (editingLinkId) {
+        saveCustomLinks(customLinks.map(function (it) {
+          return it.id === editingLinkId ? { id: it.id, icon: icon, name: name, url: url, newTab: newTab } : it;
+        }));
+        showToast('✅ 已更新「' + name + '」');
+      } else {
+        saveCustomLinks(customLinks.concat([{
+          id: 'ext_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+          icon: icon,
+          name: name,
+          url: url,
+          newTab: newTab
+        }]));
+        showToast('✨ 已新增「' + name + '」入口');
+      }
+      resetCfgForm();
+      renderCfgList();
       render();
     });
 
@@ -519,52 +1749,213 @@
     function render() {
       var activeGrp = findGroupByItem(current);
       var curItem = activeGrp.direct || activeGrp.items[0];
-      if (activeGrp.items) {
-        activeGrp.items.forEach(function (it) { if (it.id === current) curItem = it; });
+      if (activeGrp.items) activeGrp.items.forEach(function (it) { if (it.id === current) curItem = it; });
+
+      var activeColor = pick(activeGrp);
+      var linksColor = pick(LINKS_META);
+      var curTitle = (activeGrp.items && curItem.name !== activeGrp.name)
+        ? activeGrp.name + ' · ' + curItem.name
+        : curItem.name;
+
+      // 依目前樣式切換 body 底部安全留白
+      body.classList.toggle('dock-mode-edge', mode === 'edge');
+      body.classList.toggle('dock-mode-sheet', mode === 'sheet');
+      body.classList.toggle('dock-mode-tabbar', mode === 'tabbar');
+      body.classList.toggle('dock-mode-deck', mode === 'deck');
+
+      // 同步靠左／靠右樣式
+      [root, ear, drawer].forEach(function (node) {
+        node.classList.toggle('side-left', side === 'left');
+        node.classList.toggle('side-right', side === 'right');
+      });
+
+      // 依目前模式決定顯示哪組容器
+      root.style.display = (mode === 'sheet' || mode === 'deck') ? '' : 'none';
+      sheet.style.display = mode === 'sheet' ? '' : 'none';
+      tabbarWrap.style.display = mode === 'tabbar' ? '' : 'none';
+      deck.style.display = mode === 'deck' ? '' : 'none';
+      ear.style.display = mode === 'edge' ? '' : 'none';
+      drawer.style.display = mode === 'edge' ? '' : 'none';
+
+      // 同步隱藏（打字避讓）與展開狀態
+      root.classList.toggle('dock-hidden', isHidden && !isCfgOpen);
+      root.classList.toggle('open', isOpen || isCfgOpen);
+      sheet.classList.toggle('open', mode === 'sheet' && isOpen);
+      tabbarWrap.classList.toggle('dock-hidden', isHidden && !isCfgOpen);
+      tabbarPop.classList.toggle('open', mode === 'tabbar' && isOpen && !!popGroupId);
+      deck.classList.toggle('open', mode === 'deck' && isOpen);
+      ear.classList.toggle('dock-hidden', isHidden && !isCfgOpen);
+      ear.classList.toggle('open', mode === 'edge' && (isOpen || isCfgOpen));
+      drawer.classList.toggle('open', mode === 'edge' && isOpen);
+      scrim.classList.toggle('show', isOpen);
+
+      [root, sheet, tabbarWrap, deck, ear, drawer, cfgBackdrop].forEach(function (node) {
+        node.style.setProperty('--c', activeColor);
+      });
+      fabIco.innerHTML = '<span class="dock-ico" style="width:32px;height:32px">' + activeGrp.svg + '</span>';
+      earIco.innerHTML = activeGrp.svg;
+
+      // 1) 渲染底部大宮格抽屜 (sheet)
+      sheet.querySelector('.dock-sheet-cur .dock-ico').innerHTML = activeGrp.svg;
+      sheet.querySelector('.dock-sheet-title').textContent = curTitle;
+      var sheetCustomSec = '<div class="dock-sec" style="--c:' + linksColor + '">' +
+        '<div class="dock-sec-row">' +
+          '<div class="dock-sec-head"><span class="dock-ico">' + LINKS_META.svg + '</span><span>常用連結</span></div>' +
+          '<button type="button" class="dock-manage-pill" data-open-cfg="links">⚙️ 自訂</button>' +
+        '</div>' +
+        (customLinks.length
+          ? '<div class="dock-grid' + (customLinks.length <= 2 ? ' cols-2' : '') + '">' + customLinks.map(function (it) {
+              return '<button type="button" class="dock-tile" style="--c:' + linksColor + '" data-ext-id="' + esc(it.id) + '">' +
+                '<span class="dock-tile-ico">' + renderIconMarkup(it.icon, '🔗', it.url, 'lg') + '</span><span class="dock-tile-name">' + esc(it.name) + ' ↗</span></button>';
+            }).join('') + '</div>'
+          : '<div class="dock-empty-links">尚未新增自訂連結，點右側「⚙️ 自訂」加入</div>') +
+      '</div>';
+
+      sheet.querySelector('.dock-sheet-body').innerHTML = GROUPS.map(function (g) {
+        var c = pick(g);
+        if (g.direct) {
+          var isCurDirect = g.direct.id === current;
+          var directIcoHtml = builtinIcons[g.direct.id]
+            ? '<span class="dock-custom-direct-ico">' + renderIconMarkup(builtinIcons[g.direct.id], g.direct.icon, '', 'xl') + '</span>'
+            : '<span class="dock-ico">' + g.svg + '</span>';
+          return '<button type="button" class="dock-direct-btn' + (isCurDirect ? ' cur' : '') + '" style="--c:' + c + '" data-g="' + g.id + '">' +
+            directIcoHtml +
+            '<span class="dock-direct-name">' + g.direct.name + '</span>' +
+            '<span class="dock-direct-arrow">' + (isCurDirect ? '目前頁面' : '前往 ›') + '</span></button>';
+        }
+        var tiles = g.items.map(function (it) {
+          return '<button type="button" class="dock-tile' + (it.id === current ? ' cur' : '') + '" style="--c:' + c + '" data-i="' + it.id + '">' +
+            '<span class="dock-tile-ico">' + renderIconMarkup(getBuiltinIconVal(it), it.icon, '', 'lg') + '</span><span class="dock-tile-name">' + it.name + '</span></button>';
+        }).join('');
+        return '<div class="dock-sec" style="--c:' + c + '"><div class="dock-sec-head"><span class="dock-ico">' + g.svg + '</span><span>' + g.name + '</span></div><div class="dock-grid">' + tiles + '</div></div>';
+      }).join('') + sheetCustomSec;
+
+      // 2) 渲染底部常駐懸浮列 (tabbar)
+      var allTabGroups = getAllTabGroups();
+      tabbar.innerHTML = allTabGroups.map(function (g) {
+        var c = pick(g);
+        var isOn = g.id === activeGrp.id;
+        var isPop = mode === 'tabbar' && isOpen && popGroupId === g.id;
+        return '<button type="button" class="dock-tb-btn' + (isOn ? ' on' : '') + (isPop ? ' pop-open' : '') + '" style="--c:' + c + '" data-tb-g="' + g.id + '">' +
+          '<span class="dock-ico">' + g.svg + '</span><span class="dock-tb-name">' + g.name + '</span></button>';
+      }).join('');
+
+      if (popGroupId) {
+        var pg = findGroupById(popGroupId);
+        var pc = pick(pg);
+        if (pg && pg.isCustom) {
+          tabbarPop.style.setProperty('--c', pc);
+          tabbarPop.innerHTML = '<div class="dock-pop-head"><span>✨ 常用連結</span><div class="dock-head-actions"><button type="button" class="dock-manage-pill" data-open-cfg="style">🧭 換樣式</button><button type="button" class="dock-manage-pill" data-open-cfg="links">⚙️ 自訂</button></div></div>' +
+            (customLinks.length
+              ? '<div class="dock-grid' + (customLinks.length <= 2 ? ' cols-2' : '') + '">' + customLinks.map(function (it) {
+                  return '<button type="button" class="dock-tile" style="--c:' + pc + ';min-height:66px;" data-ext-id="' + esc(it.id) + '">' +
+                    '<span class="dock-tile-ico">' + renderIconMarkup(it.icon, '🔗', it.url, 'lg') + '</span><span class="dock-tile-name">' + esc(it.name) + ' ↗</span></button>';
+                }).join('') + '</div>'
+              : '<div class="dock-empty-links">尚未新增自訂連結，點上方「⚙️ 自訂」加入</div>');
+        } else if (pg && pg.items) {
+          tabbarPop.style.setProperty('--c', pc);
+          tabbarPop.innerHTML = '<div class="dock-pop-head"><span>選擇「' + pg.name + '」功能</span><button type="button" class="dock-manage-pill" data-open-cfg="style">⚙️ 設定</button></div>' +
+            '<div class="dock-grid">' + pg.items.map(function (it) {
+              return '<button type="button" class="dock-tile' + (it.id === current ? ' cur' : '') + '" style="--c:' + pc + ';min-height:66px;" data-i="' + it.id + '">' +
+                '<span class="dock-tile-ico">' + renderIconMarkup(getBuiltinIconVal(it), it.icon, '', 'lg') + '</span><span class="dock-tile-name">' + it.name + '</span></button>';
+            }).join('') + '</div>';
+        }
       }
 
-      root.style.setProperty('--c', pick(activeGrp));
-      fabIco.innerHTML = '<span class="dock-ico" style="width:34px;height:34px">' + activeGrp.svg + '</span>';
-      fabTxt.textContent = (activeGrp.items && curItem.name !== activeGrp.name)
-        ? activeGrp.name + ' · ' + curItem.name
-        : activeGrp.name;
-
-      list.innerHTML = GROUPS.map(function (g) {
-        var on = g.id === activeGrp.id;
-        var ex = !!g.items && g.id === expanded;
-        var h = '<button class="dock-row' + (on ? ' on' : '') + (ex ? ' ex' : '') + '" style="--c:' + pick(g) + '" data-g="' + g.id + '">' +
-          '<span class="dock-ico">' + g.svg + '</span>' + g.name + (g.items ? '<span class="dock-car">›</span>' : '') + '</button>';
-        if (ex) {
-          g.items.forEach(function (it) {
-            h += '<button class="dock-row sub' + (it.id === current ? ' cur' : '') + '" style="--c:' + pick(g) + '" data-i="' + it.id + '">' + it.icon + ' ' + it.name + '</button>';
-          });
-        }
-        return h;
+      // 3) 渲染低重心雙排拇指卡 (deck)
+      var deckGrp = findGroupById(activeCatId);
+      if (deckGrp.direct) deckGrp = GROUPS[0];
+      var dc = pick(deckGrp);
+      if (deckGrp.isCustom) {
+        deckTop.innerHTML = '<div class="dock-sec-row" style="--c:' + dc + ';margin-bottom:7px;">' +
+          '<div class="dock-sec-head"><span class="dock-ico">' + deckGrp.svg + '</span><span>常用連結</span></div>' +
+          '<div class="dock-head-actions"><button type="button" class="dock-manage-pill" data-open-cfg="style">🧭 換樣式</button><button type="button" class="dock-manage-pill" data-open-cfg="links">⚙️ 自訂</button></div></div>' +
+          (customLinks.length
+            ? '<div class="dock-grid' + (customLinks.length <= 2 ? ' cols-2' : '') + '">' + customLinks.map(function (it) {
+                return '<button type="button" class="dock-tile" style="--c:' + dc + '" data-ext-id="' + esc(it.id) + '">' +
+                  '<span class="dock-tile-ico">' + renderIconMarkup(it.icon, '🔗', it.url, 'lg') + '</span><span class="dock-tile-name">' + esc(it.name) + ' ↗</span></button>';
+              }).join('') + '</div>'
+            : '<div class="dock-empty-links">尚未新增自訂連結，點「⚙️ 自訂」新增</div>');
+      } else {
+        deckTop.innerHTML = '<div class="dock-sec-row" style="--c:' + dc + ';margin-bottom:7px;">' +
+          '<div class="dock-sec-head"><span class="dock-ico">' + deckGrp.svg + '</span><span>' + deckGrp.name + '</span></div>' +
+          '<button type="button" class="dock-manage-pill" data-open-cfg="style">⚙️ 設定</button></div>' +
+          '<div class="dock-grid">' + deckGrp.items.map(function (it) {
+            return '<button type="button" class="dock-tile' + (it.id === current ? ' cur' : '') + '" style="--c:' + dc + '" data-i="' + it.id + '">' +
+              '<span class="dock-tile-ico">' + renderIconMarkup(getBuiltinIconVal(it), it.icon, '', 'lg') + '</span><span class="dock-tile-name">' + it.name + '</span></button>';
+          }).join('') + '</div>';
+      }
+      deckCats.innerHTML = allTabGroups.map(function (g) {
+        var gc = pick(g);
+        var isOn = g.id === deckGrp.id;
+        return '<button type="button" class="dock-deck-cat' + (isOn ? ' on' : '') + '" style="--c:' + gc + '" data-deck-cat="' + g.id + '">' +
+          '<span class="dock-ico">' + g.svg + '</span><span class="dock-deck-cat-name">' + g.name + '</span></button>';
       }).join('');
+
+      // 4) 渲染側邊霓虹全息毛玻璃側滑抽屜 (edge)
+      drawer.querySelector('.dock-sheet-cur .dock-ico').innerHTML = activeGrp.svg;
+      drawer.querySelector('.dock-sheet-title').textContent = curTitle;
+      var drawerCustomSec = '<div class="dock-drawer-sec" style="--c:' + linksColor + '">' +
+        '<div class="dock-sec-row">' +
+          '<div class="dock-drawer-sec-head"><span class="dock-drawer-sec-ico"><span class="dock-ico">' + LINKS_META.svg + '</span></span><span>常用連結</span></div>' +
+          '<button type="button" class="dock-manage-pill" data-open-cfg="links">⚙️ 自訂</button>' +
+        '</div>' +
+        (customLinks.length
+          ? '<div class="dock-drawer-grid">' + customLinks.map(function (it) {
+              return '<button type="button" class="dock-drawer-item" style="--c:' + linksColor + '" data-ext-id="' + esc(it.id) + '">' +
+                '<span class="dock-drawer-item-ico">' + renderIconMarkup(it.icon, '🔗', it.url) + '</span>' +
+                '<span class="dock-drawer-item-name">' + esc(it.name) + '</span>' +
+                '<span class="dock-ext-arrow">↗</span>' +
+              '</button>';
+            }).join('') + '</div>'
+          : '<div class="dock-empty-links">尚未新增自訂連結，點「⚙️ 自訂」新增</div>') +
+      '</div>';
+
+      drawer.querySelector('.dock-sheet-body').innerHTML = GROUPS.map(function (g) {
+        var c = pick(g);
+        if (g.direct) {
+          var isCurD = g.direct.id === current;
+          var drawerDirectIcoHtml = builtinIcons[g.direct.id]
+            ? '<span class="dock-custom-direct-ico">' + renderIconMarkup(builtinIcons[g.direct.id], g.direct.icon, '', 'xl') + '</span>'
+            : '<span class="dock-ico">' + g.svg + '</span>';
+          return '<button type="button" class="dock-drawer-direct' + (isCurD ? ' cur' : '') + '" style="--c:' + c + '" data-g="' + g.id + '">' +
+            drawerDirectIcoHtml +
+            '<span class="dock-direct-name">' + g.direct.name + '</span>' +
+            '<span class="dock-direct-arrow">' + (isCurD ? '目前頁面' : '前往 ›') + '</span></button>';
+        }
+        return '<div class="dock-drawer-sec" style="--c:' + c + '">' +
+          '<div class="dock-drawer-sec-head"><span class="dock-drawer-sec-ico"><span class="dock-ico">' + g.svg + '</span></span><span>' + g.name + '</span></div>' +
+          '<div class="dock-drawer-grid">' + g.items.map(function (it) {
+            var isCurIt = it.id === current;
+            return '<button type="button" class="dock-drawer-item' + (isCurIt ? ' cur' : '') + '" style="--c:' + c + '" data-i="' + it.id + '">' +
+              '<span class="dock-drawer-item-ico">' + renderIconMarkup(getBuiltinIconVal(it), it.icon) + '</span>' +
+              '<span class="dock-drawer-item-name">' + it.name + '</span>' +
+              (isCurIt ? '<span class="dock-drawer-dot"></span>' : '') +
+            '</button>';
+          }).join('') + '</div></div>';
+      }).join('') + drawerCustomSec;
     }
 
-    function setActive(id) {
-      current = id;
-      render();
-    }
-
-    // 僅在「真正會彈出文字鍵盤」的輸入元件聚焦時，才將左下角按鈕滑出收起
-    // （移除 select，避免切換課別、版本、題型等下拉選單時左下選單瞬間消失或取消後卡在隱藏狀態）
+    // 僅在「真正會彈出文字鍵盤」的輸入元件聚焦時自動避讓（不含 <select>，且開啟設定彈窗時不隱藏）
     var TYPING = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]):not([type=submit]):not([type=reset]):not([type=color]):not([type=image]):not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]),[contenteditable="true"]';
     document.addEventListener('focusin', function (e) {
+      if (isCfgOpen) return;
       if (e.target && e.target.matches && e.target.matches(TYPING)) {
+        isHidden = true;
         closeMenu();
-        root.classList.add('dock-hidden');
       }
     });
     document.addEventListener('focusout', function () {
       setTimeout(function () {
         var a = document.activeElement;
-        if (!a || !a.matches || !a.matches(TYPING)) root.classList.remove('dock-hidden');
+        if (!a || !a.matches || !a.matches(TYPING)) {
+          isHidden = false;
+          render();
+        }
       }, 120);
     });
 
-    // 監聽主頁切換三組主題或跨分頁更新主題，即時重繪 Dock 配色
+    // 監聽跨分頁變更（主題、導覽樣式、自訂連結、內建按鈕圖示）即時同步
     if (typeof MutationObserver !== 'undefined') {
       new MutationObserver(function () { render(); }).observe(document.documentElement, {
         attributes: true,
@@ -574,6 +1965,20 @@
     window.addEventListener('storage', function (e) {
       if (e.key === 'matthewTheme_V38') {
         applySavedThemeIfNeeded();
+        render();
+      } else if (e.key === PREFS_KEY) {
+        var nextPrefs = loadPrefs();
+        mode = nextPrefs.mode;
+        side = nextPrefs.side;
+        if (isCfgOpen && cfgTab === 'style') renderStylePicker();
+        render();
+      } else if (e.key === CUSTOM_LINKS_KEY) {
+        customLinks = loadCustomLinks();
+        if (isCfgOpen && cfgTab === 'links') renderCfgList();
+        render();
+      } else if (e.key === BUILTIN_ICONS_KEY) {
+        builtinIcons = loadBuiltinIcons();
+        if (isCfgOpen && cfgTab === 'builtin') renderBuiltinIconEditor();
         render();
       }
     });
@@ -586,10 +1991,15 @@
     render();
     window.Dock = {
       ready: true,
-      setActive: setActive,
+      open: openMenu,
+      close: closeMenu,
+      openSettings: openConfigModal,
+      setActive: function (id) { current = id; render(); },
+      setMode: function (nextMode) { savePrefs(nextMode, side); closeMenu(); },
+      setSide: function (nextSide) { savePrefs(mode, nextSide); render(); },
       syncTheme: render,
-      hide: function () { closeMenu(); root.classList.add('dock-hidden'); },
-      show: function () { root.classList.remove('dock-hidden'); }
+      hide: function () { isHidden = true; closeMenu(); },
+      show: function () { isHidden = false; render(); }
     };
   }
 
