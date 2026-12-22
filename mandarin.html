@@ -716,6 +716,8 @@ function applyMandarinLoadedData(lessons, poems, fromCloud) {
     }
 
     if (POEM_DATABASE.length > 0) renderPoems();
+    const mistakeModal = document.getElementById('mistakeBookModal');
+    if (mistakeModal && mistakeModal.style.display !== 'none') renderMistakeList();
 }
 
 function loadMandarinLegacyFallback() {
@@ -836,9 +838,147 @@ initSystem();
 // ==========================================
 // 🌟 錯題清單專屬控制邏輯
 // ==========================================
+const mistakeZhuyinCache = {};
+
 function openMistakeModal() {
     renderMistakeList();
     showModal('mistakeBookModal');
+}
+
+// 依教材資料庫反查錯題的注音、類型（單字/語詞）與所屬課別
+function resolveMistakeMeta(key) {
+    const cleanKey = String(key || '').trim();
+    const pub = String(document.getElementById('sel-publisher')?.value || '').trim();
+    const gd = Number(document.getElementById('sel-grade')?.value || 0);
+    const sem = String(document.getElementById('sel-semester')?.value || '').trim();
+    const lessons = Array.isArray(LESSON_DATABASE) ? LESSON_DATABASE : [];
+
+    // 建立單字注音對照表（優先採用目前版本/年級/學期的注音）
+    const charZhuyinMap = {};
+    const addCharsToMap = (lesson) => {
+        (lesson.characters || []).forEach(c => {
+            if (c && c.char && c.zhuyin) charZhuyinMap[String(c.char).trim()] = String(c.zhuyin).trim();
+        });
+    };
+    lessons.forEach(addCharsToMap);
+    lessons
+        .filter(l => Number(l.grade) === gd && String(l.publisher || '').trim() === pub && String(l.semester || '').trim() === sem)
+        .forEach(addCharsToMap);
+
+    const matches = [];
+    lessons.forEach(l => {
+        const charHit = (l.characters || []).find(c => String(c.char || '').trim() === cleanKey);
+        const vocabHit = (l.lessonVocabs || []).some(v => String(v || '').trim() === cleanKey);
+        if (!charHit && !vocabHit) return;
+
+        const samePub = !pub || String(l.publisher || '').trim() === pub;
+        const sameScope = samePub && (!gd || Number(l.grade) === gd) && (!sem || String(l.semester || '').trim() === sem);
+        matches.push({
+            lesson: l,
+            charHit,
+            type: charHit ? '單字' : '語詞',
+            samePub,
+            sameScope
+        });
+    });
+
+    // 排序：目前篩選範圍優先，其次依年級、學期、課次排序
+    matches.sort((a, b) => {
+        if (a.sameScope !== b.sameScope) return a.sameScope ? -1 : 1;
+        if (Number(a.lesson.grade) !== Number(b.lesson.grade)) return Number(a.lesson.grade) - Number(b.lesson.grade);
+        if (String(a.lesson.semester) !== String(b.lesson.semester)) return String(a.lesson.semester) === '上' ? -1 : 1;
+        return Number(a.lesson.lessonNumber) - Number(b.lesson.lessonNumber);
+    });
+
+    const primary = matches[0] || null;
+    const chars = Array.from(cleanKey);
+    let zhuyin = '';
+    let needsLookup = false;
+
+    if (primary && primary.charHit && primary.charHit.zhuyin) {
+        zhuyin = String(primary.charHit.zhuyin).trim();
+    } else if (mistakeZhuyinCache[cleanKey]) {
+        zhuyin = mistakeZhuyinCache[cleanKey];
+    } else if (chars.length === 1) {
+        zhuyin = charZhuyinMap[cleanKey] || '';
+        if (!zhuyin) needsLookup = true;
+    } else if (chars.length > 1) {
+        // 語詞優先以所屬課別生字拼出注音，缺少的字再交由萌典背景補齊
+        const lessonMap = {};
+        if (primary) {
+            (primary.lesson.characters || []).forEach(c => {
+                if (c && c.char && c.zhuyin) lessonMap[String(c.char).trim()] = String(c.zhuyin).trim();
+            });
+        }
+        let missingCount = 0;
+        const parts = chars.map(ch => {
+            const zy = lessonMap[ch] || charZhuyinMap[ch] || '';
+            if (!zy) missingCount++;
+            return zy || ch;
+        });
+        if (missingCount === 0) {
+            zhuyin = parts.join(' ');
+        } else {
+            needsLookup = true;
+            if (missingCount < chars.length) zhuyin = parts.join(' ');
+        }
+    }
+
+    const seenLabels = new Set();
+    const labels = [];
+    matches.forEach(m => {
+        const l = m.lesson;
+        const numText = l.lessonNumber ? `第 ${l.lessonNumber} 課` : '未標記課次';
+        const titleText = l.lessonTitle ? `・${l.lessonTitle}` : '';
+        const pubPrefix = !m.samePub && l.publisher ? `${String(l.publisher).replace(/版$/, '')} ` : '';
+        const gradePrefix = !m.sameScope && l.grade ? `${l.grade}${l.semester || ''} ` : '';
+        const label = `${pubPrefix}${gradePrefix}${numText}${titleText}`;
+        if (!seenLabels.has(label)) {
+            seenLabels.add(label);
+            labels.push(label);
+        }
+    });
+
+    let lessonText = '未對應教材課別';
+    if (labels.length === 1) lessonText = labels[0];
+    else if (labels.length === 2) lessonText = labels.join(' ／ ');
+    else if (labels.length > 2) lessonText = `${labels.slice(0, 2).join(' ／ ')} 等 ${labels.length} 課`;
+
+    return {
+        key: cleanKey,
+        zhuyin,
+        needsLookup,
+        typeLabel: primary ? primary.type : (chars.length > 1 ? '語詞' : '單字'),
+        lessonText,
+        sortGroup: primary ? (primary.sameScope ? 0 : 1) : 2,
+        sortGrade: primary ? Number(primary.lesson.grade || 99) : 99,
+        sortSem: primary ? (String(primary.lesson.semester) === '上' ? 0 : 1) : 9,
+        sortLesson: primary ? Number(primary.lesson.lessonNumber || 999) : 999
+    };
+}
+
+// 若錯題語詞/單字在課本生字表沒有完整注音，背景向萌典補查並就地更新
+function hydrateMissingMistakeZhuyin(keys) {
+    keys.forEach(async (key) => {
+        if (!key || mistakeZhuyinCache[key] !== undefined) return;
+        mistakeZhuyinCache[key] = '';
+        try {
+            const res = await fetch('https://www.moedict.tw/uni/' + encodeURIComponent(key));
+            if (!res.ok) return;
+            const data = await res.json();
+            const first = Array.isArray(data.heteronyms) ? data.heteronyms[0] : null;
+            const rawZy = first && first.bopomofo ? plainText(first.bopomofo) : '';
+            const cleanZy = rawZy.split(/\n|（|\(/)[0].trim();
+            if (!cleanZy) return;
+            mistakeZhuyinCache[key] = cleanZy;
+            document.querySelectorAll('#mistake-list-content [data-mistake-zy]').forEach(el => {
+                if (el.dataset.mistakeZy === key) {
+                    el.textContent = cleanZy;
+                    el.classList.remove('hidden');
+                }
+            });
+        } catch (e) {}
+    });
 }
 
 function renderMistakeList() {
@@ -857,14 +997,33 @@ function renderMistakeList() {
         return;
     }
 
-    let html = keys.map(k => `
-        <div class="flex items-center justify-between bg-slate-950 border border-slate-700 p-2 sm:p-3 rounded-xl hover:border-slate-500 transition-colors">
-            <span class="font-kai text-xl sm:text-2xl text-amber-300 font-bold pl-2 tracking-widest">${escapeHTML(k)}</span>
-            <button data-mistake-key="${escapeHTML(k)}" onclick="removeMistakeFromList(this.dataset.mistakeKey)" class="px-3 py-1.5 sm:py-2 bg-slate-800 hover:bg-rose-900 text-slate-300 hover:text-rose-200 rounded-lg text-[11px] sm:text-xs font-bold transition-colors border border-slate-600 active:scale-95">✕ 取消錯題</button>
+    const items = keys.map(resolveMistakeMeta).sort((a, b) =>
+        (a.sortGroup - b.sortGroup) ||
+        (a.sortGrade - b.sortGrade) ||
+        (a.sortSem - b.sortSem) ||
+        (a.sortLesson - b.sortLesson)
+    );
+
+    const html = items.map(item => `
+        <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-700 p-2.5 sm:p-3 rounded-xl hover:border-slate-500 transition-colors">
+            <div class="min-w-0 flex-1 pl-1">
+                <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span class="font-kai text-xl sm:text-2xl text-amber-300 font-bold tracking-widest">${escapeHTML(item.key)}</span>
+                    <span data-mistake-zy="${escapeHTML(item.key)}" class="font-zhuyin text-xs sm:text-sm text-sky-300 font-semibold ${item.zhuyin ? '' : 'hidden'}">${escapeHTML(item.zhuyin)}</span>
+                </div>
+                <div class="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] sm:text-[11px] text-slate-400">
+                    <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-semibold shrink-0">${escapeHTML(item.typeLabel)}</span>
+                    <span class="truncate">${escapeHTML(item.lessonText)}</span>
+                </div>
+            </div>
+            <button data-mistake-key="${escapeHTML(item.key)}" onclick="removeMistakeFromList(this.dataset.mistakeKey)" class="shrink-0 px-3 py-1.5 sm:py-2 bg-slate-800 hover:bg-rose-900 text-slate-300 hover:text-rose-200 rounded-lg text-[11px] sm:text-xs font-bold transition-colors border border-slate-600 active:scale-95">✕ 取消錯題</button>
         </div>
     `).join('');
     
     container.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${html}</div>`;
+
+    const missingKeys = items.filter(it => it.needsLookup).map(it => it.key);
+    if (missingKeys.length > 0) hydrateMissingMistakeZhuyin(missingKeys);
 }
 
 function removeMistakeFromList(key) {
