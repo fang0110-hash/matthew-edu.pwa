@@ -1,11 +1,12 @@
 /**
- * =========================================================================
- * dock.js — GitHub + Vercel 獨立託管專用導覽列 (Dock v5)
- * 樣式：左下角發亮浮動圓形按鈕 + 展開長膠囊 + 圓胖雙色小臉圖示
- * 配色：自動連動三組主題色系（晴空奶油手帳 / 森林小探險 / 星空夜讀）
- * 字型：自動為全站各頁面注入閱讀障礙友善字型（Lexend / Atkinson Hyperlegible / Noto Sans TC）
- * 使用方式：將此檔案完整覆蓋專案中的 dock.js 即可
- * =========================================================================
+- =========================================================================
+- dock.js — GitHub + Vercel 獨立託管專用導覽列 (Dock v5)
+- 樣式：左下角發亮浮動圓形按鈕 + 展開長膠囊 + 圓胖雙色小臉圖示
+- 配色：自動連動三組主題色系（晴空奶油手帳 / 森林小探險 / 星空夜讀）
+- 字型：自動為全站各頁面注入閱讀障礙友善字型（Lexend / Atkinson Hyperlegible / Noto Sans TC）
+- 修正：將 <select> 移出自動隱藏清單，避免切換課別、版本等下拉選單時左下選單瞬間消失或卡住不見
+- 使用方式：將此檔案完整覆蓋專案中的 dock.js 即可
+- =========================================================================
  */
 (function () {
   'use strict';
@@ -206,7 +207,7 @@
       '  background: var(--dk-bar);',
       '  box-shadow: 0 0 0 1.5px var(--dk-line), 0 12px 28px rgba(33,43,44,.28);',
       '}',
-      '.dock-root.dock-hidden { transform: translateX(-160%); opacity: 0; }',
+      '.dock-root.dock-hidden { transform: translateX(-160%); opacity: 0; pointer-events: none; }',
       /* 左下浮動按鈕：保留飽滿主題色本體，僅於外圍呈現清晰柔和光圈 */
       '.dock-fab {',
       '  position: relative; display: flex; align-items: center; width: 100%; height: 56px; padding: 0;',
@@ -547,10 +548,11 @@
       render();
     }
 
-    // 輸入文字時自動將左下角按鈕滑出收起，避免擋住輸入框
-    var TYPING = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]),textarea,select,[contenteditable="true"]';
+    // 僅在「真正會彈出文字鍵盤」的輸入元件聚焦時，才將左下角按鈕滑出收起
+    // （移除 select，避免切換課別、版本、題型等下拉選單時左下選單瞬間消失或取消後卡在隱藏狀態）
+    var TYPING = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]):not([type=submit]):not([type=reset]):not([type=color]):not([type=image]):not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]),[contenteditable="true"]';
     document.addEventListener('focusin', function (e) {
-      if (e.target.matches && e.target.matches(TYPING)) {
+      if (e.target && e.target.matches && e.target.matches(TYPING)) {
         closeMenu();
         root.classList.add('dock-hidden');
       }
