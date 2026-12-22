@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- 錯題操作改為選取項目的大按鈕，降低手機誤觸 -->
 <!-- v8：取消字數多時縮小格子的邏輯，保持大尺寸手寫框，允許畫面往下捲動 -->
+<!-- v9：修正選擇課別時行動端固定選單（dock）因原生選單收合、重排高度塌陷與 fixed 背景圖層造成的瞬間消失問題 -->
 <html lang="zh-TW" class="dark">
 <head>
 <meta charset="UTF-8" />
@@ -41,18 +42,31 @@ try {
 } catch(e) {}
 </script>
 <style>
-/* 🌟 全域背景同步與手機滿版修正 */
-body { 
+/* 🌟 全域背景同步與手機滿版修正：
+   將底色放在 html、背景圖改由獨立 fixed 偽元素呈現，避免 iOS/行動瀏覽器因
+   body 的 background-attachment: fixed 觸發 position: fixed 選單（如左下 dock）瞬間消失 */
+html {
     background-color: #0b1120;
-    background-image: var(--instant-bg, none);
-    background-size: cover; 
-    background-position: center;
-    background-attachment: fixed;
+}
+body { 
+    background-color: transparent;
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
     padding-bottom: 80px;
-    transition: background 0.3s ease;
+}
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--instant-bg, none);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    transition: background-image 0.3s ease;
 }
 .grid-mizige { 
     background-color: rgba(15, 23, 42, 0.8) !important;
@@ -61,6 +75,7 @@ body {
     border: 2px solid rgba(239, 68, 68, 0.75) !important; 
 }
 main { isolation: isolate; }
+#practice-canvas-container { min-height: 264px; }
 
 .touch-guard { touch-action: none; -webkit-user-select: none; user-select: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; } .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -167,7 +182,7 @@ main { isolation: isolate; }
 </div>
 </header>
 
-<div id="filter-bar" class="bg-slate-900/80 px-2 py-1.5 text-[11px] border-b border-slate-800 w-full">
+<div id="filter-bar" class="relative z-30 bg-slate-900/80 px-2 py-1.5 text-[11px] border-b border-slate-800 w-full">
 <div class="max-w-5xl mx-auto flex items-center justify-between w-full gap-2">
 <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1 whitespace-nowrap">
 <label class="flex items-center gap-1 bg-slate-950 px-1.5 py-1 rounded border border-slate-800 shrink-0"><span class="text-slate-500 hidden sm:inline">版本</span><select id="sel-publisher" onchange="onFilterChange()" class="bg-transparent text-amber-300 font-semibold focus:outline-none"><option value="南一版">南一</option><option value="康軒版">康軒</option><option value="翰林版">翰林</option></select></label>
@@ -486,6 +501,7 @@ let currentSelectedPoemId = null; let isPoemVertical = false;
 let ONLINE_POEM_RESULTS = [];
 let dictHistory = [];
 let dictQuerySequence = 0;
+let selectRecoveryTimers = [];
 
 try { 
   dictHistory = JSON.parse(localStorage.getItem('shiquanDictHistory') || '[]'); 
@@ -671,7 +687,7 @@ function loadMandarinCache() {
 }
 
 function applyMandarinLoadedData(lessons, poems, fromCloud) {
-    const prevLessonId = currentLesson ? currentLesson.id : null;
+    const prevLessonId = currentLesson ? String(currentLesson.id) : null;
     const prevHash = JSON.stringify(LESSON_DATABASE || []);
     const nextLessons = Array.isArray(lessons) ? lessons : [];
     const nextPoems = Array.isArray(poems) ? poems : [];
@@ -689,7 +705,7 @@ function applyMandarinLoadedData(lessons, poems, fromCloud) {
         } else if (JSON.stringify(LESSON_DATABASE) !== prevHash) {
             // 僅在雲端教材內容確實有異動時才刷新，避免打斷小朋友正在手寫的筆跡
             initFilter();
-            if (prevLessonId && LESSON_DATABASE.some(l => l.id === prevLessonId)) {
+            if (prevLessonId && LESSON_DATABASE.some(l => String(l.id) === prevLessonId)) {
                 localStorage.setItem('matthewMandarinCurrentLesson', prevLessonId);
             }
             onFilterChange();
@@ -739,8 +755,18 @@ function loadMandarinLegacyFallback() {
         .getMandarinMistakes();
 }
 
+// 🌟 為篩選列的所有下拉選單補上失焦復原事件（即便取消選取或重複點選同一課也能觸發 dock 復位）
+function bindFilterSelectRecovery() {
+    document.querySelectorAll('#filter-bar select').forEach(sel => {
+        sel.addEventListener('blur', () => {
+            scheduleViewportRecovery();
+        });
+    });
+}
+
 window.addEventListener('DOMContentLoaded', () => {
     window.updateCrossAppStats();
+    bindFilterSelectRecovery();
 
     // 1. 有本機快取就 0 秒瞬間顯示，無需等待雲端
     const hasCache = loadMandarinCache();
@@ -980,7 +1006,7 @@ if(select) select.appendChild(opt);
 }); 
 
 const savedLessonId = localStorage.getItem('matthewMandarinCurrentLesson');
-const matchedLesson = filtered.find(l => l.id === savedLessonId);
+const matchedLesson = filtered.find(l => String(l.id) === String(savedLessonId));
 
 if (matchedLesson) {
 currentLesson = matchedLesson;
@@ -1018,21 +1044,39 @@ if(qs) qs.innerHTML = '<div class="text-rose-400 text-xs">目前無測驗題目<
   releaseSelectFocus();
 }
 
+// 🌟 等待原生下拉選單完全收合後再通知視窗重繪，避免過早觸發 resize 讓左下 dock 誤判視窗高度或閃爍
+function scheduleViewportRecovery() {
+  selectRecoveryTimers.forEach(t => clearTimeout(t));
+  selectRecoveryTimers = [];
+
+  const notify = () => {
+    // 若仍有選單處於聚焦狀態則不提前派發，避免干擾原生選單
+    if (document.activeElement && document.activeElement.tagName === 'SELECT') return;
+    window.dispatchEvent(new Event('resize'));
+  };
+
+  // 分別在行動端原生選擇器收合中段與收合完成後補發一次復位通知
+  selectRecoveryTimers.push(setTimeout(notify, 140));
+  selectRecoveryTimers.push(setTimeout(notify, 380));
+}
+
 function releaseSelectFocus() {
   if (document.activeElement && document.activeElement.tagName === 'SELECT') {
     document.activeElement.blur();
   }
-  requestAnimationFrame(() => {
-    window.dispatchEvent(new Event('resize'));
-  });
+  scheduleViewportRecovery();
 }
 
 function onLessonSelect(id) {
-    const f = (LESSON_DATABASE || []).find(l => l.id === id); 
+    const f = (LESSON_DATABASE || []).find(l => String(l.id) === String(id)); 
     if (f) { 
         currentLesson = f; 
-        localStorage.setItem('matthewMandarinCurrentLesson', id);
-        loadLessonData(); 
+        localStorage.setItem('matthewMandarinCurrentLesson', String(f.id));
+        loadLessonData();
+        const vq = document.getElementById('view-quiz');
+        if (vq && vq.style.display !== 'none') {
+            setupQuizOptions();
+        }
     }
     releaseSelectFocus();
 }
@@ -1049,8 +1093,9 @@ currentPracticeItem = null;
 
 const pa = document.getElementById('practice-actions');
 if (pa) pa.style.display = 'flex';
+renderPracticeTabs();
 if (currentPracticeItem) { 
-renderPracticeTabs(); renderPracticeArea(); 
+renderPracticeArea(); 
 } else {
 const container = document.getElementById('practice-canvas-container');
 if(container) container.innerHTML = '<div class="text-slate-400 py-10 w-full text-center">本課尚未新增任何生字或語詞</div>';
@@ -1060,34 +1105,48 @@ hideBlock('detail-char-view'); hideBlock('detail-vocab-view');
 
 function renderPracticeTabs() {
 const charContainer = document.getElementById('practice-char-tabs'); 
+const vocabContainer = document.getElementById('practice-vocab-tabs');
+
 if(charContainer) { 
-charContainer.innerHTML = '<span class="text-[10px] text-slate-500 font-bold px-1.5 shrink-0 border-r border-slate-700">單字</span>'; 
-charContainer.style.display = 'flex'; 
-}
-const vocabContainer = document.getElementById('practice-vocab-tabs'); 
-if(vocabContainer) { 
-vocabContainer.innerHTML = '<span class="text-[10px] text-emerald-600 font-bold px-1.5 shrink-0 border-r border-slate-700">語詞</span>'; 
-vocabContainer.style.display = 'flex'; 
-}
-if(currentLesson.characters && charContainer) {
+const charFrag = document.createDocumentFragment();
+const charLabel = document.createElement('span');
+charLabel.className = 'text-[10px] text-slate-500 font-bold px-1.5 shrink-0 border-r border-slate-700';
+charLabel.textContent = '單字';
+charFrag.appendChild(charLabel);
+
+if(currentLesson && currentLesson.characters) {
 currentLesson.characters.forEach((c) => {
 const btn = document.createElement('button'); 
 const isSel = (currentPracticeItem && currentPracticeItem.type === 'char' && c.char === currentPracticeItem.data.char);
 btn.className = isSel ? 'min-h-[40px] px-3 py-1.5 text-xs rounded-lg flex items-center gap-1.5 shrink-0 bg-amber-600 text-white font-bold shadow-sm touch-manipulation' : 'min-h-[40px] px-3 py-1.5 text-xs rounded-lg flex items-center gap-1.5 shrink-0 bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700 touch-manipulation';
-btn.innerHTML = `<span class="font-kai">${c.char}</span><span class="text-[10px] font-zhuyin opacity-80">${c.zhuyin}</span>`;
+btn.innerHTML = `<span class="font-kai">${escapeHTML(c.char)}</span><span class="text-[10px] font-zhuyin opacity-80">${escapeHTML(c.zhuyin)}</span>`;
 btn.onclick = () => { currentPracticeItem = { type: 'char', data: c }; renderPracticeTabs(); renderPracticeArea(); };
-charContainer.appendChild(btn);
+charFrag.appendChild(btn);
 });
 }
-if(currentLesson.lessonVocabs && vocabContainer) {
+charContainer.replaceChildren(charFrag);
+charContainer.style.display = 'flex'; 
+}
+
+if(vocabContainer) { 
+const vocabFrag = document.createDocumentFragment();
+const vocabLabel = document.createElement('span');
+vocabLabel.className = 'text-[10px] text-emerald-600 font-bold px-1.5 shrink-0 border-r border-slate-700';
+vocabLabel.textContent = '語詞';
+vocabFrag.appendChild(vocabLabel);
+
+if(currentLesson && currentLesson.lessonVocabs) {
 currentLesson.lessonVocabs.forEach((v) => {
 const btn = document.createElement('button'); 
 const isSel = (currentPracticeItem && currentPracticeItem.type === 'word' && v === currentPracticeItem.text);
 btn.className = isSel ? 'min-h-[40px] px-3 py-1.5 text-xs rounded-lg flex items-center gap-1 shrink-0 bg-emerald-600 text-white font-bold shadow-sm touch-manipulation' : 'min-h-[40px] px-3 py-1.5 text-xs rounded-lg flex items-center gap-1 shrink-0 bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700 touch-manipulation';
 btn.textContent = v;
 btn.onclick = () => { currentPracticeItem = { type: 'word', text: v }; renderPracticeTabs(); renderPracticeArea(); };
-vocabContainer.appendChild(btn);
+vocabFrag.appendChild(btn);
 });
+}
+vocabContainer.replaceChildren(vocabFrag);
+vocabContainer.style.display = 'flex'; 
 }
 }
 
@@ -1096,7 +1155,12 @@ if(!currentPracticeItem) return;
 const container = document.getElementById('practice-canvas-container');
 if(!container) return; 
 
-container.innerHTML = ''; 
+// 🌟 暫時鎖定容器高度並使用 DocumentFragment 原子置換，避免切換課別時畫面高度瞬間塌陷成 0 造成重繪閃爍
+const prevHeight = container.offsetHeight;
+if (prevHeight > 0) {
+    container.style.minHeight = prevHeight + 'px';
+}
+
 practiceCtxs = []; 
 
 let pHistoriesLocal = []; 
@@ -1124,10 +1188,15 @@ const pTitle = document.getElementById('practice-title'); if(pTitle) pTitle.text
 const vText = document.getElementById('vocab-detail-text'); if(vText) vText.textContent = textToPractice;
 }
 
-if(!textToPractice) return;
+if(!textToPractice) {
+    container.replaceChildren();
+    container.style.minHeight = '';
+    return;
+}
 
 let boxPx = window.innerWidth < 600 ? 240 : 280;
 let boxWidth = boxPx + 'px';
+const fragment = document.createDocumentFragment();
 
 for(let i=0; i<textToPractice.length; i++) {
 const char = textToPractice[i]; 
@@ -1148,7 +1217,7 @@ canvas.className = "absolute inset-0 w-full h-full cursor-crosshair touch-guard 
 
 wrapper.appendChild(ghost); 
 wrapper.appendChild(canvas); 
-container.appendChild(wrapper);
+fragment.appendChild(wrapper);
 
 canvas.width = 600; canvas.height = 600; 
 const ctx = canvas.getContext('2d'); 
@@ -1192,6 +1261,11 @@ canvas.addEventListener('touchstart', start, { passive: false });
 canvas.addEventListener('touchmove', move, { passive: false }); 
 canvas.addEventListener('touchend', stop);
 }
+
+container.replaceChildren(fragment);
+requestAnimationFrame(() => {
+    container.style.minHeight = '';
+});
 syncPracticeMistakeButtons();
 }
 
@@ -1295,11 +1369,11 @@ function setupQuizOptions() {
   }
 
   const savedLessonId = localStorage.getItem('matthewMandarinCurrentLesson');
-  const activeLessonId = currentLesson ? currentLesson.id : savedLessonId;
+  const activeLessonId = currentLesson ? String(currentLesson.id) : String(savedLessonId || '');
 
   let html = '';
   filtered.forEach((l) => {
-    const isTarget = (l.id === activeLessonId);
+    const isTarget = (String(l.id) === activeLessonId);
     const checked = isTarget ? 'checked' : '';
     const activeStyle = isTarget ? 'border-amber-500 bg-slate-900' : 'border-slate-700 bg-slate-950';
 
@@ -1321,7 +1395,7 @@ let allChars = [];
 let allVocabs = [];
 
 checkboxes.forEach(cb => {
-const lesson = (LESSON_DATABASE||[]).find(l => l.id === cb.value);
+const lesson = (LESSON_DATABASE||[]).find(l => String(l.id) === String(cb.value));
 if(lesson && lesson.characters) allChars = allChars.concat(lesson.characters);
 if(lesson && lesson.lessonVocabs) allVocabs = allVocabs.concat(lesson.lessonVocabs);
 });
