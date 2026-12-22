@@ -68,6 +68,19 @@
     }
     .side-btn:hover { background: rgba(255,255,255,.12); color: #fff; }
     .side-btn.active { background: #fff; color: var(--sage-dark); box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+    .side-badge {
+      margin-left: auto;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(255,255,255,.22);
+      color: #fff;
+    }
+    .side-btn.active .side-badge {
+      background: var(--gold-soft);
+      color: #926619;
+    }
     .side-footer { margin-top: auto; font-size: 12px; opacity: .85; padding: 12px 8px 0; border-top: 1px solid rgba(255,255,255,.15); line-height: 1.6; }
 
     /* 手機/平板頂部列 */
@@ -82,7 +95,7 @@
     .mobile-header h1 { margin: 0; font-size: 16px; }
     .pill-stat { font-size: 12px; background: rgba(255,255,255,.22); padding: 4px 10px; border-radius: 99px; font-weight: 600; }
 
-    /* 手機版分頁列（固定於頂部標題列下方，不與底部共用 Dock 重疊） */
+    /* 手機版分頁列（4 分頁，固定於頂部標題列下方，不與底部共用 Dock 重疊） */
     .mobile-nav {
       display: none;
       position: sticky; top: 52px; z-index: 30;
@@ -90,18 +103,28 @@
       background: rgba(253,251,247,.96);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--sand);
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       box-shadow: 0 2px 8px rgba(0,0,0,.04);
     }
     .mobile-nav button {
-      border: none; background: none; color: var(--muted); font-size: 13px; font-weight: 600;
-      display: flex; align-items: center; justify-content: center; gap: 5px;
+      border: none; background: none; color: var(--muted); font-size: 12px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; gap: 3px;
+      padding: 0 2px; white-space: nowrap;
       cursor: pointer; border-bottom: 2.5px solid transparent; transition: .15s;
     }
     .mobile-nav button.active {
       color: var(--sage-dark);
       border-bottom-color: var(--sage);
       background: var(--sage-soft);
+    }
+    .nav-count-pill {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 99px;
+      background: var(--gold-soft);
+      color: #926619;
+      line-height: 1.3;
     }
 
     /* 主內容區（預留底部共用 Dock 空間） */
@@ -116,7 +139,10 @@
       background: var(--card); border: 1px solid var(--sand); border-radius: var(--radius);
       padding: 15px 16px; box-shadow: var(--shadow);
       display: flex; align-items: center; gap: 12px;
+      transition: transform .15s, border-color .15s;
     }
+    .stat-card.clickable { cursor: pointer; }
+    .stat-card.clickable:hover { transform: translateY(-2px); border-color: var(--sage); }
     .stat-ico { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; flex-shrink: 0; }
     .stat-num { font-size: 20px; font-weight: 800; line-height: 1.15; }
     .stat-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
@@ -125,7 +151,7 @@
       background: var(--card); border: 1px solid var(--sand); border-radius: var(--radius);
       padding: 20px; margin-bottom: 18px; box-shadow: var(--shadow);
     }
-    .card h2 { margin: 0 0 14px; font-size: 17px; color: var(--sage-dark); display: flex; align-items: center; gap: 8px; }
+    .card h2 { margin: 0 0 14px; font-size: 17px; color: var(--sage-dark); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     input, select, textarea {
       font-family: inherit; font-size: 14px; padding: 10px 13px;
@@ -142,6 +168,8 @@
     .btn-primary:hover { background: var(--sage-dark); }
     .btn-clay { background: var(--clay); color: #fff; }
     .btn-slate { background: var(--slate); color: #fff; }
+    .btn-gold { background: var(--gold); color: #fff; }
+    .btn-gold-soft { background: var(--gold-soft); color: #8B6014; border: 1px solid #EBD19E; }
     .btn-ghost { background: #EFEAE1; color: var(--ink); }
     .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 9px; }
     .btn:disabled { opacity: .5; cursor: not-allowed; }
@@ -152,6 +180,9 @@
       padding: 14px; display: flex; gap: 14px; transition: transform .15s;
     }
     .book-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.06); }
+    .book-card.wish-reading { border-left: 4px solid var(--sage); }
+    .book-card.wish-borrowing { border-left: 4px solid var(--slate); }
+    .book-card.wish-want { border-left: 4px solid var(--gold); }
     .book-cover {
       width: 64px; height: 90px; border-radius: 8px; object-fit: cover;
       background: #E7E0D5; flex-shrink: 0; display: grid; place-items: center; font-size: 24px; color: var(--muted);
@@ -164,7 +195,67 @@
     .tag-new { background: var(--clay-soft); color: #8C4D3B; }
     .tag-online { background: var(--slate-soft); color: #425873; }
     .tag-energy { background: var(--gold-soft); color: #926619; }
+    .tag-status-btn {
+      border: 1px solid transparent; cursor: pointer; font-family: inherit;
+      transition: transform .12s, filter .15s;
+    }
+    .tag-status-btn:active { transform: scale(.94); }
     .alert-warn { background: #FFF7E6; border: 1px solid #EBD19E; color: #7C550E; padding: 14px; border-radius: 12px; font-size: 14px; }
+
+    /* 待讀書單狀態篩選膠囊與備註 */
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .filter-pill {
+      border: 1px solid var(--sand); background: var(--paper); color: var(--muted);
+      padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: .15s;
+    }
+    .filter-pill.active {
+      background: var(--sage); color: #fff; border-color: var(--sage);
+    }
+    .wish-note-box {
+      background: #F7F4EE; border-radius: 8px; padding: 7px 10px; margin: 2px 0 10px;
+      font-size: 12.5px; color: #4A453E; line-height: 1.5; word-break: break-word;
+    }
+    .wish-empty {
+      grid-column: 1 / -1; text-align: center; padding: 28px 16px;
+      background: var(--paper); border: 1.5px dashed var(--sand); border-radius: 14px;
+      color: var(--muted); width: 100%;
+    }
+
+    /* 卡片 / 清單檢視切換與清單列樣式 */
+    .view-toggle {
+      display: inline-flex; align-items: center; padding: 3px;
+      background: #EFEAE1; border: 1px solid var(--sand); border-radius: 10px; gap: 2px;
+    }
+    .view-toggle-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 5px 10px; border-radius: 7px; font-family: inherit;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 4px;
+      transition: background .15s, color .15s, box-shadow .15s;
+      touch-action: manipulation;
+    }
+    .view-toggle-btn.active {
+      background: var(--card); color: var(--sage-dark);
+      box-shadow: 0 2px 6px rgba(47,44,40,.1);
+    }
+
+    .books-list { display: flex; flex-direction: column; gap: 8px; }
+    .book-row {
+      background: var(--paper); border: 1px solid var(--sand); border-radius: 12px;
+      padding: 10px 13px; display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; transition: background .15s, box-shadow .15s;
+    }
+    .book-row:hover { background: #FFFDF9; box-shadow: 0 3px 10px rgba(0,0,0,.04); }
+    .book-row.wish-reading { border-left: 4px solid var(--sage); }
+    .book-row.wish-borrowing { border-left: 4px solid var(--slate); }
+    .book-row.wish-want { border-left: 4px solid var(--gold); }
+    .book-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .book-row-top { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .book-row-title { font-weight: 700; font-size: 14px; color: var(--ink); line-height: 1.35; }
+    .book-row-meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; line-height: 1.4; }
+    .book-row-note { font-size: 12px; color: #575047; line-height: 1.45; word-break: break-word; }
+    .book-row-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex-shrink: 0; }
 
     #qr-reader { width: 100%; max-width: 440px; margin: 14px auto 0; border-radius: 12px; overflow: hidden; }
     .tab-pane { display: none; }
@@ -214,7 +305,7 @@
       position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
       background: #2F2C28; color: #fff; padding: 10px 18px; border-radius: 99px;
       font-size: 13px; z-index: 9800; display: none; box-shadow: 0 6px 18px rgba(0,0,0,.22);
-      white-space: nowrap;
+      white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
     }
     .modal-mask {
       position: fixed; inset: 0; z-index: 9700;
@@ -258,6 +349,8 @@
       .books-grid { grid-template-columns: 1fr; }
       .card { padding: 15px; }
       .paper-sheet { padding: 14px; }
+      .book-row { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px; }
+      .book-row-actions { justify-content: flex-start; padding-top: 6px; border-top: 1px dashed var(--sand); }
     }
     @media print {
       body { background: #fff; }
@@ -310,11 +403,12 @@
     <span class="pill-stat" id="mStats">載入中...</span>
   </header>
 
-  <!-- 手機/平板頂部分頁列（與底部共用 Dock 完美錯開） -->
+  <!-- 手機/平板頂部分頁列（4 分頁，與底部共用 Dock 完美錯開） -->
   <nav class="mobile-nav no-print">
-    <button class="active" data-tab="explore" onclick="switchTab('explore')">🔍 查書推薦</button>
-    <button data-tab="list" onclick="switchTab('list')">📚 已讀書單</button>
-    <button data-tab="write" onclick="switchTab('write')">📝 心得寫作</button>
+    <button class="active" data-tab="explore" onclick="switchTab('explore')">🔍 查書</button>
+    <button data-tab="wishlist" onclick="switchTab('wishlist')">🔖 待讀 <span class="nav-count-pill" id="mWishCount">0</span></button>
+    <button data-tab="list" onclick="switchTab('list')">📚 已讀</button>
+    <button data-tab="write" onclick="switchTab('write')">📝 心得</button>
   </nav>
 
   <div class="app-shell">
@@ -325,6 +419,7 @@
         <p>Matthew 的閱讀探險誌</p>
       </div>
       <button class="side-btn active" data-tab="explore" onclick="switchTab('explore')">🔍 查書與推薦</button>
+      <button class="side-btn" data-tab="wishlist" onclick="switchTab('wishlist')">🔖 待讀書單 <span class="side-badge" id="dWishCount">0</span></button>
       <button class="side-btn" data-tab="list" onclick="switchTab('list')">📚 已讀書單紀錄</button>
       <button class="side-btn" data-tab="write" onclick="switchTab('write')">📝 稿紙與 AI 批改</button>
       <div class="side-footer" id="dStats">資料同步中...</div>
@@ -352,24 +447,27 @@
           <div class="stat-ico" style="background:var(--gold-soft);">⚡</div>
           <div><div class="stat-num" id="stEnergy">0</div><div class="stat-lbl">累計布可能量</div></div>
         </div>
-        <div class="stat-card">
+        <div class="stat-card clickable" onclick="switchTab('wishlist')" title="前往待讀書單">
+          <div class="stat-ico" style="background:var(--slate-soft);">🔖</div>
+          <div><div class="stat-num" id="stWishlist">0 本</div><div class="stat-lbl">待讀書單</div></div>
+        </div>
+        <div class="stat-card clickable" onclick="switchTab('list')" title="前往已讀書單">
           <div class="stat-ico" style="background:var(--sage-soft);">📖</div>
           <div><div class="stat-num" id="stRead">0 本</div><div class="stat-lbl">已讀本數</div></div>
         </div>
-        <div class="stat-card">
+        <div class="stat-card clickable" onclick="switchTab('write')" title="前往心得寫作">
           <div class="stat-ico" style="background:var(--clay-soft);">✍️</div>
           <div><div class="stat-num" id="stEssay">0 篇</div><div class="stat-lbl">AI 批改心得</div></div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-ico" style="background:var(--slate-soft);">🪐</div>
-          <div><div class="stat-num" id="stBooker">線上直查</div><div class="stat-lbl"></div></div>
         </div>
       </div>
 
       <!-- TAB 1: 查書與推薦 -->
       <section id="tab-explore" class="tab-pane active">
         <div class="card">
-          <h2>🔍 台南市圖 ISBN 掃碼 ＆ 線上查書</h2>
+          <h2>
+            🔍 台南市圖 ISBN 掃碼 ＆ 線上查書
+            <span class="tag tag-online" id="stBooker" style="margin-left:auto;">線上直查</span>
+          </h2>
           <div class="row" style="margin-bottom:12px;">
             <input id="qInput" class="grow" placeholder="輸入書名（如：我爸爸的工作是大壞蛋）、作者或 978 開頭 ISBN..." onkeydown="if(event.key==='Enter') doLookup()">
             <button class="btn btn-primary" onclick="doLookup()">搜尋書籍</button>
@@ -403,12 +501,75 @@
         </div>
       </section>
 
-      <!-- TAB 2: 已讀書單 -->
+      <!-- TAB 2: 待讀書單 -->
+      <section id="tab-wishlist" class="tab-pane">
+        <div class="card">
+          <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+            <h2 style="margin:0;">🔖 Matthew 的待讀書單</h2>
+            <div class="row" style="gap:8px;">
+              <div class="view-toggle" role="group" aria-label="待讀書單顯示方式">
+                <button type="button" class="view-toggle-btn active" data-view-mode="card" onclick="setBookViewMode('card')">🃏 卡片</button>
+                <button type="button" class="view-toggle-btn" data-view-mode="list" onclick="setBookViewMode('list')">☰ 清單</button>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btnToggleWishForm" onclick="toggleWishForm()">＋ 新增待讀書籍</button>
+            </div>
+          </div>
+
+          <!-- 新增 / 編輯待讀書籍表單 -->
+          <div id="wishForm" style="display:none; border-top:1px solid var(--sand); padding-top:14px; margin-bottom:14px;">
+            <input type="hidden" id="wEditId" value="">
+            <div class="row" style="margin-bottom:8px;">
+              <input id="wTitle" class="grow" placeholder="書名（必填）">
+              <input id="wAuthor" placeholder="作者" style="width:150px;">
+              <input id="wIsbn" placeholder="ISBN (選填)" style="width:155px;">
+            </div>
+            <div class="row" style="margin-bottom:8px;">
+              <select id="wStatus">
+                <option value="want">📌 想讀（待借書）</option>
+                <option value="borrowing">🏛️ 預約／借閱中</option>
+                <option value="reading">📖 正在閱讀中</option>
+              </select>
+              <select id="wStage"></select>
+              <select id="wDomain"></select>
+              <select id="wIsBooker">
+                <option value="是">🪐 布可星球書單</option>
+                <option value="否">📘 一般課外讀物</option>
+              </select>
+            </div>
+            <div class="row" style="margin-bottom:10px;">
+              <input id="wNote" class="grow" placeholder="備註（例如：市圖索書號、哪間分館、誰推薦的...）">
+            </div>
+            <div class="row">
+              <button class="btn btn-primary btn-sm" id="btnSaveWish" onclick="saveWishForm()">💾 加入待讀書單</button>
+              <button class="btn btn-ghost btn-sm" onclick="closeWishForm()">取消</button>
+            </div>
+          </div>
+
+          <!-- 狀態篩選膠囊 -->
+          <div class="filter-pills" id="wishStatusPills">
+            <button type="button" class="filter-pill active" data-wstatus="all" onclick="setWishFilter('all')">全部</button>
+            <button type="button" class="filter-pill" data-wstatus="reading" onclick="setWishFilter('reading')">📖 閱讀中</button>
+            <button type="button" class="filter-pill" data-wstatus="borrowing" onclick="setWishFilter('borrowing')">🏛️ 借閱中</button>
+            <button type="button" class="filter-pill" data-wstatus="want" onclick="setWishFilter('want')">📌 想讀</button>
+          </div>
+
+          <input id="wishFilter" style="width:100%; margin-bottom:14px;" placeholder="篩選待讀書名、作者或備註..." oninput="renderWishlist()">
+          <div id="wishlistBox" class="books-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: 已讀書單 -->
       <section id="tab-list" class="tab-pane">
         <div class="card">
           <div class="row" style="justify-content:space-between; margin-bottom:12px;">
             <h2 style="margin:0;">📚 Matthew 的已讀書單</h2>
-            <button class="btn btn-primary btn-sm" onclick="toggleAddForm()">＋ 手動新增</button>
+            <div class="row" style="gap:8px;">
+              <div class="view-toggle" role="group" aria-label="已讀書單顯示方式">
+                <button type="button" class="view-toggle-btn active" data-view-mode="card" onclick="setBookViewMode('card')">🃏 卡片</button>
+                <button type="button" class="view-toggle-btn" data-view-mode="list" onclick="setBookViewMode('list')">☰ 清單</button>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="toggleAddForm()">＋ 手動新增</button>
+            </div>
           </div>
 
           <div id="addForm" style="display:none; border-top:1px solid var(--sand); padding-top:14px; margin-bottom:14px;">
@@ -447,7 +608,7 @@
         </div>
       </section>
 
-      <!-- TAB 3: 心得寫作 & AI 批改 -->
+      <!-- TAB 4: 心得寫作 & AI 批改 -->
       <section id="tab-write" class="tab-pane">
         <div class="row no-print" style="margin-bottom:14px;">
           <button class="btn btn-primary btn-sm" id="subPaperBtn" onclick="switchWriteMode('paper')">📄 可打字 A4 稿紙</button>
@@ -526,10 +687,22 @@
   </div>
 
   <script>
+    var WISHLIST_STORAGE_KEY = 'matthewBookerWishlist_V1';
+    var VIEW_MODE_STORAGE_KEY = 'matthewBookerViewMode_V1';
+    var WISH_STATUS_META = {
+      reading:   { label: '📖 閱讀中', next: 'want',      tagClass: 'tag-ok',     cardClass: 'wish-reading',   order: 0 },
+      borrowing: { label: '🏛️ 借閱中', next: 'reading',   tagClass: 'tag-online', cardClass: 'wish-borrowing', order: 1 },
+      want:      { label: '📌 想讀',   next: 'borrowing', tagClass: 'tag-energy', cardClass: 'wish-want',      order: 2 }
+    };
+
     var STATE = { records: [], totalEnergy: 0, bookCount: 0, stages: [], domains: [], hasApiKey: false };
+    var WISHLIST = [];
+    var wishStatusFilter = 'all';
+    var bookViewMode = 'card'; // 'card' | 'list'
     var qrScanner = null, camActive = false, essayBase64 = '', essayMime = 'image/jpeg';
     var LAST_SEARCH_BOOKS = [], LAST_REC_BOOKS = [];
     var PENDING_ADD_BOOK = null;
+    var PENDING_WISHLIST_ID = null;
     var PENDING_CONFIRM_FN = null;
 
     function toast(msg) {
@@ -548,23 +721,140 @@
       return true;
     }
 
+    /* ===== 待讀書單資料讀寫與比對工具 ===== */
+    function normBookKey(title, isbn) {
+      var cleanIsbn = String(isbn || '').replace(/[^0-9Xx]/g, '').toLowerCase();
+      var cleanTitle = String(title || '').trim().replace(/\s+/g, '').toLowerCase();
+      return { isbn: cleanIsbn, title: cleanTitle };
+    }
+
+    function isSameBook(a, b) {
+      if (!a || !b) return false;
+      var ka = normBookKey(a.title, a.isbn);
+      var kb = normBookKey(b.title, b.isbn);
+      if (ka.isbn && kb.isbn && ka.isbn === kb.isbn) return true;
+      return !!(ka.title && kb.title && ka.title === kb.title);
+    }
+
+    function isInWishlist(book) {
+      return WISHLIST.some(function(w) { return isSameBook(w, book); });
+    }
+
+    function isInRecords(book) {
+      return (STATE.records || []).some(function(r) { return isSameBook(r, book); });
+    }
+
+    function loadWishlistLocal() {
+      try {
+        var raw = localStorage.getItem(WISHLIST_STORAGE_KEY);
+        var parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) {
+          WISHLIST = parsed.filter(function(w) { return w && w.title; }).map(function(w, idx) {
+            return {
+              id: String(w.id || ('wish_' + idx + '_' + Date.now())),
+              title: String(w.title || '').trim(),
+              author: String(w.author || '').trim(),
+              isbn: String(w.isbn || '').trim(),
+              publisher: String(w.publisher || '').trim(),
+              cover: String(w.cover || '').trim(),
+              stage: String(w.stage || '').trim(),
+              domain: String(w.domain || '').trim(),
+              isBooker: w.isBooker === '否' ? '否' : '是',
+              status: WISH_STATUS_META[w.status] ? w.status : 'want',
+              note: String(w.note || '').trim(),
+              addedDate: String(w.addedDate || new Date().toISOString().slice(0, 10))
+            };
+          });
+        }
+      } catch (e) {
+        WISHLIST = [];
+      }
+    }
+
+    function saveWishlistLocal() {
+      try {
+        localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(WISHLIST));
+      } catch (e) {}
+    }
+
+    function loadViewMode() {
+      try {
+        var saved = localStorage.getItem(VIEW_MODE_STORAGE_KEY);
+        bookViewMode = saved === 'list' ? 'list' : 'card';
+      } catch (e) {
+        bookViewMode = 'card';
+      }
+      syncViewToggleButtons();
+    }
+
+    function syncViewToggleButtons() {
+      document.querySelectorAll('.view-toggle-btn[data-view-mode]').forEach(function(btn) {
+        btn.classList.toggle('active', btn.getAttribute('data-view-mode') === bookViewMode);
+      });
+    }
+
+    function setBookViewMode(mode) {
+      bookViewMode = mode === 'list' ? 'list' : 'card';
+      try { localStorage.setItem(VIEW_MODE_STORAGE_KEY, bookViewMode); } catch (e) {}
+      syncViewToggleButtons();
+      renderWishlist();
+      renderRecords();
+    }
+
+    function removeMatchingFromWishlist(book, explicitId) {
+      var before = WISHLIST.length;
+      WISHLIST = WISHLIST.filter(function(w) {
+        if (explicitId && w.id === explicitId) return false;
+        return !isSameBook(w, book);
+      });
+      if (WISHLIST.length !== before) {
+        saveWishlistLocal();
+        return true;
+      }
+      return false;
+    }
+
     /* ===== 內建對話框控制 ===== */
-    function openEnergyModal(book) {
+    function openEnergyModal(book, fromWishlistId) {
       PENDING_ADD_BOOK = book;
-      document.getElementById('energyModalDesc').textContent = '加入《' + book.title + '》到已讀書單！請問通過測驗獲得多少「布可能量」？';
+      PENDING_WISHLIST_ID = fromWishlistId || null;
+      document.getElementById('energyModalDesc').textContent =
+        (fromWishlistId ? '🎉 太棒了！把《' + book.title + '》標記為已讀並從待讀書單移出。' : '加入《' + book.title + '》到已讀書單！') +
+        '請問通過測驗獲得多少「布可能量」？';
       document.getElementById('energyModalInput').value = '20';
       document.getElementById('energyModal').classList.add('show');
     }
     function closeEnergyModal() {
       PENDING_ADD_BOOK = null;
+      PENDING_WISHLIST_ID = null;
       document.getElementById('energyModal').classList.remove('show');
     }
     function confirmEnergyModal() {
       var b = PENDING_ADD_BOOK;
+      var fromWishId = PENDING_WISHLIST_ID;
       if (!b) return;
       var energy = Number(document.getElementById('energyModalInput').value) || 0;
       closeEnergyModal();
-      if (!hasGasBackend()) return;
+
+      // 若為預覽模式（無後端試算表），也允許本機示範完成轉移
+      if (!hasGasBackend()) {
+        STATE.records.unshift({
+          id: 'local_' + Date.now(),
+          date: new Date().toISOString().slice(0, 10),
+          title: b.title, author: b.author || '', isbn: b.isbn || '',
+          stage: b.stage || '', domain: b.domain || '',
+          isBooker: (b.isBooker === '是' || b.source === 'SHEET') ? '是' : '否',
+          rating: 5, energy: energy, score: null
+        });
+        STATE.totalEnergy = (STATE.totalEnergy || 0) + energy;
+        var movedLocal = removeMatchingFromWishlist(b, fromWishId);
+        refreshStats();
+        renderWishlist();
+        renderRecords();
+        toast(movedLocal ? '已移入已讀書單（⚡ +' + energy + ' 能量）！' : '已加入已讀書單（⚡ +' + energy + ' 能量）！');
+        return;
+      }
+
       toast('儲存中...');
       google.script.run
         .withSuccessHandler(function(res) {
@@ -572,10 +862,15 @@
             STATE.records = res.records;
             STATE.totalEnergy = res.totalEnergy || 0;
           }
+          var movedFromWish = removeMatchingFromWishlist(b, fromWishId);
           refreshStats();
+          renderWishlist();
           renderRecords();
+          rerenderRecButtons();
           if (document.getElementById('qInput').value.trim()) doLookup();
-          toast('已加入已讀書單（⚡ +' + energy + ' 能量）！');
+          toast(movedFromWish
+            ? '🎉 已移入已讀書單（⚡ +' + energy + ' 能量），並自動從待讀移除！'
+            : '已加入已讀書單（⚡ +' + energy + ' 能量）！');
         })
         .withFailureHandler(function(err) { toast('儲存失敗：' + (err && err.message ? err.message : err)); })
         .booker_saveRecord({
@@ -604,11 +899,13 @@
 
     function switchTab(id) {
       document.querySelectorAll('.tab-pane').forEach(function(p) { p.classList.remove('active'); });
-      document.getElementById('tab-' + id).classList.add('active');
+      var target = document.getElementById('tab-' + id);
+      if (target) target.classList.add('active');
       document.querySelectorAll('[data-tab]').forEach(function(b) {
         b.classList.toggle('active', b.getAttribute('data-tab') === id);
       });
       if (id !== 'explore' && camActive) stopCamera();
+      if (id === 'wishlist') renderWishlist();
     }
 
     function switchWriteMode(mode) {
@@ -620,14 +917,18 @@
 
     function refreshStats() {
       var readN = STATE.records.length;
+      var wishN = WISHLIST.length;
       var essayN = STATE.records.filter(function(r) { return r.score !== null && Number(r.score) > 0; }).length;
       var energy = STATE.totalEnergy || STATE.records.reduce(function(s, r) { return s + (Number(r.energy) || 0); }, 0);
       document.getElementById('stEnergy').textContent = energy.toLocaleString();
+      document.getElementById('stWishlist').textContent = wishN + ' 本';
       document.getElementById('stRead').textContent = readN + ' 本';
       document.getElementById('stEssay').textContent = essayN + ' 篇';
-      document.getElementById('stBooker').textContent = STATE.bookCount > 0 ? (STATE.bookCount.toLocaleString() + ' 本書庫') : '線上直查';
-      document.getElementById('mStats').textContent = '⚡' + energy.toLocaleString() + '｜已讀 ' + readN + ' 本';
-      document.getElementById('dStats').innerHTML = '⚡ 總能量：<strong>' + energy.toLocaleString() + '</strong><br>📖 已讀：' + readN + ' 本';
+      document.getElementById('stBooker').textContent = STATE.bookCount > 0 ? ('🪐 ' + STATE.bookCount.toLocaleString() + ' 本書庫') : '🪐 線上直查';
+      document.getElementById('mWishCount').textContent = wishN;
+      document.getElementById('dWishCount').textContent = wishN;
+      document.getElementById('mStats').textContent = '⚡' + energy.toLocaleString() + '｜待讀 ' + wishN + '｜已讀 ' + readN;
+      document.getElementById('dStats').innerHTML = '⚡ 總能量：<strong>' + energy.toLocaleString() + '</strong><br>🔖 待讀：' + wishN + ' 本<br>📖 已讀：' + readN + ' 本';
     }
 
     function populateFilters() {
@@ -637,10 +938,14 @@
       document.getElementById('recDomain').innerHTML = '<option value="AUTO">🎯 依 Matthew 喜好自動挑</option><option value="ALL">全部領域主題</option>' + domainsOpt;
       document.getElementById('fStage').innerHTML = '<option value="">學習階段（選填）</option>' + stagesOpt;
       document.getElementById('fDomain').innerHTML = '<option value="">領域主題（選填）</option>' + domainsOpt;
+      document.getElementById('wStage').innerHTML = '<option value="">學習階段（選填）</option>' + stagesOpt;
+      document.getElementById('wDomain').innerHTML = '<option value="">領域主題（選填）</option>' + domainsOpt;
     }
 
     window.onload = function() {
       document.getElementById('outDate').textContent = new Date().toISOString().slice(0, 10);
+      loadWishlistLocal();
+      loadViewMode();
       updatePaper();
 
       // 先讀取本機快取秒開顯示
@@ -648,15 +953,17 @@
         var cached = JSON.parse(localStorage.getItem('matthewBookerCache_V1') || 'null');
         if (cached && Array.isArray(cached.records)) {
           STATE = cached;
-          refreshStats();
-          populateFilters();
-          renderRecords();
         }
       } catch (e) {}
 
+      refreshStats();
+      populateFilters();
+      renderWishlist();
+      renderRecords();
+
       if (typeof google === 'undefined' || !google.script) {
-        document.getElementById('dStats').textContent = '預覽模式（未連線試算表）';
-        document.getElementById('mStats').textContent = '預覽模式';
+        document.getElementById('dStats').innerHTML = '預覽模式（未連線試算表）<br>🔖 待讀：' + WISHLIST.length + ' 本';
+        document.getElementById('mStats').textContent = '預覽｜待讀 ' + WISHLIST.length + ' 本';
         document.getElementById('officialLabel').textContent = '🪐 布可星球官網（https://read.tn.edu.tw/）';
         document.getElementById('officialDetail').textContent = '預覽模式無法由後端檢測，可直接點擊右側前往官網';
         return;
@@ -671,6 +978,7 @@
           try { localStorage.setItem('matthewBookerCache_V1', JSON.stringify(STATE)); } catch (e) {}
           refreshStats();
           populateFilters();
+          renderWishlist();
           renderRecords();
         })
         .withFailureHandler(function(err) {
@@ -772,9 +1080,21 @@
     function renderBookCard(b, isOnline, idx, listType) {
       var coverHtml = b.cover ? '<img class="book-cover" src="' + esc(b.cover) + '" alt="封面">' : '<div class="book-cover">📘</div>';
       var bookerBadge = (!isOnline || b.isBooker === '是') ? '<span class="tag tag-ok">🪐 布可</span> ' : '';
+      var inWish = isInWishlist(b);
       var readBadge = b.isRead ? '<span class="tag tag-online">✅ 已讀過' + (b.readDate ? '（' + esc(b.readDate) + '）' : '') + '</span> ' : '';
+      var wishBadge = (!b.isRead && inWish) ? '<span class="tag tag-energy">🔖 已在待讀</span> ' : '';
       var energyBadge = b.isRead ? '<span class="tag tag-energy">⚡ 能量 ' + (Number(b.readEnergy) || 0) + '</span>' : '';
-      var badgesHtml = (bookerBadge || readBadge || energyBadge) ? '<div style="margin-bottom:4px;">' + bookerBadge + readBadge + energyBadge + '</div>' : '';
+      var badgesHtml = (bookerBadge || readBadge || wishBadge || energyBadge)
+        ? '<div style="margin-bottom:4px;">' + bookerBadge + readBadge + wishBadge + energyBadge + '</div>'
+        : '';
+
+      var wishBtnHtml = '';
+      if (!b.isRead) {
+        wishBtnHtml = inWish
+          ? '<button class="btn btn-gold-soft btn-sm" onclick="switchTab(\'wishlist\')">🔖 查看待讀</button>'
+          : '<button class="btn btn-gold-soft btn-sm" onclick="quickWishByIndex(\'' + listType + '\',' + idx + ', this)">🔖 加入待讀</button>';
+      }
+
       return '<div class="book-card">' + coverHtml + '<div class="book-body">' +
         badgesHtml +
         '<div class="book-title">' + esc(b.title) + '</div>' +
@@ -785,6 +1105,7 @@
           (b.stage ? '<span>' + esc(b.stage) + '</span>' : '') +
         '</div>' +
         '<div class="row" style="margin-top:auto;">' +
+          wishBtnHtml +
           (!b.isRead ? '<button class="btn btn-primary btn-sm" onclick="quickAddByIndex(\'' + listType + '\',' + idx + ')">＋ 加入已讀</button>' : '') +
           '<button class="btn btn-ghost btn-sm" onclick="prepWriteByIndex(\'' + listType + '\',' + idx + ')">📝 寫心得</button>' +
           '<button class="btn btn-ghost btn-sm" onclick="window.open(\'https://bookerlibrary.com/?q=' + encodeURIComponent(b.title) + '\',\'_blank\')">🪐 查布可</button>' +
@@ -817,8 +1138,11 @@
           } else {
             box.innerHTML = '<div class="card"><p style="margin-top:0;">查無「<strong>' + esc(res.query || q) + '</strong>」的書目資料。</p>' +
               (res.directRead ? '<p><span class="tag tag-ok">✅ 已讀過' + (res.directRead.date ? '（' + esc(res.directRead.date) + '）' : '') + '</span> <span class="tag tag-energy">⚡ 能量 ' + (Number(res.directRead.energy) || 0) + '</span></p>' : '') +
-              '<div class="row"><button class="btn btn-slate btn-sm" onclick="openBookerWeb()">🌐 去 bookerlibrary.com 查詢</button>' +
-              '<button class="btn btn-ghost btn-sm" onclick="prefillAdd()">＋ 手動加入已讀</button></div></div>';
+              '<div class="row">' +
+                '<button class="btn btn-gold-soft btn-sm" onclick="prefillWish()">🔖 手動加入待讀</button>' +
+                '<button class="btn btn-slate btn-sm" onclick="openBookerWeb()">🌐 去 bookerlibrary.com 查詢</button>' +
+                '<button class="btn btn-ghost btn-sm" onclick="prefillAdd()">＋ 手動加入已讀</button>' +
+              '</div></div>';
           }
         })
         .withFailureHandler(function(err) { box.innerHTML = '<div class="alert-warn">查詢失敗：' + esc(err && err.message ? err.message : err) + '</div>'; })
@@ -831,8 +1155,30 @@
       openEnergyModal(b);
     }
 
+    function quickWishByIndex(listType, idx, btn) {
+      var b = (listType === 'rec' ? LAST_REC_BOOKS : LAST_SEARCH_BOOKS)[idx];
+      if (!b) return;
+      var added = addBookToWishlist({
+        title: b.title,
+        author: b.author || '',
+        isbn: b.isbn || '',
+        publisher: b.publisher || '',
+        cover: b.cover || '',
+        stage: b.stage || '',
+        domain: b.domain || '',
+        isBooker: (b.isBooker === '是' || b.source === 'SHEET') ? '是' : '否',
+        status: 'want',
+        note: b.hook ? ('推薦亮點：' + b.hook) : ''
+      });
+      if (added && btn) {
+        btn.textContent = '🔖 查看待讀';
+        btn.onclick = function() { switchTab('wishlist'); };
+      }
+    }
+
     function prepWriteByIndex(listType, idx) {
-      var b = (listType === 'rec' ? LAST_REC_BOOKS : (listType === 'record' ? STATE.records : LAST_SEARCH_BOOKS))[idx];
+      var list = listType === 'rec' ? LAST_REC_BOOKS : (listType === 'record' ? STATE.records : (listType === 'wish' ? WISHLIST : LAST_SEARCH_BOOKS));
+      var b = list[idx];
       if (!b) return;
       prepWrite(b.title || '', b.author || '');
     }
@@ -845,7 +1191,48 @@
       else document.getElementById('fTitle').value = q;
     }
 
+    function prefillWish() {
+      var q = document.getElementById('qInput').value.trim();
+      switchTab('wishlist');
+      openWishForm();
+      if (/^[0-9\-]+$/.test(q)) document.getElementById('wIsbn').value = q;
+      else document.getElementById('wTitle').value = q;
+    }
+
     /* ===== 智慧推薦 ===== */
+    function renderRecCards() {
+      var box = document.getElementById('recBox');
+      if (!LAST_REC_BOOKS.length) return;
+      box.innerHTML = LAST_REC_BOOKS.map(function(b, i) {
+        var inWish = isInWishlist(b);
+        var bookerTag = b.isBooker === '是' ? '<span class="tag tag-ok">🪐 布可</span> ' : '';
+        var wishTag = inWish ? '<span class="tag tag-energy">🔖 已在待讀</span>' : '';
+        var tagsWrap = (bookerTag || wishTag) ? '<div style="margin-bottom:4px;">' + bookerTag + wishTag + '</div>' : '';
+        var summaryHtml = b.summary
+          ? '<div class="rec-summary-box"><strong>📖 內容簡介：</strong>' + esc(b.summary) + '</div>'
+          : '<div id="rec-sum-' + i + '" style="margin:4px 0 10px;"><button type="button" class="btn btn-ghost btn-sm" onclick="loadRecSummary(' + i + ', this)">📖 載入這本書的內容簡介</button></div>';
+        var wishBtn = inWish
+          ? '<button class="btn btn-gold-soft btn-sm" onclick="switchTab(\'wishlist\')">🔖 查看待讀</button>'
+          : '<button class="btn btn-gold-soft btn-sm" onclick="quickWishByIndex(\'rec\',' + i + ', this)">🔖 加入待讀</button>';
+        return '<div class="book-card"><div class="book-body">' +
+          tagsWrap +
+          '<div class="book-title">🌟 ' + esc(b.title) + '</div>' +
+          '<div class="book-meta"><span>作者：' + esc(b.author || '-') + '</span><span>' + esc(b.stage || '推薦') + '</span><span>' + esc(b.domain || '') + '</span></div>' +
+          '<p style="font-size:13px; margin:4px 0 6px; color:#4A453E; line-height:1.5;">💡 ' + esc(b.hook) + '</p>' +
+          summaryHtml +
+          '<div class="row" style="margin-top:auto;">' +
+            wishBtn +
+            '<button class="btn btn-primary btn-sm" onclick="quickAddByIndex(\'rec\',' + i + ')">＋ 加入已讀</button>' +
+            '<a href="https://read.tn.edu.tw/" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;">🪐 布可官網</a>' +
+            '<button class="btn btn-slate btn-sm" onclick="window.open(\'https://lib.tnml.tn.edu.tw/webpac/search.cfm?m=ss&k0=' + encodeURIComponent(b.title) + '&t0=k\',\'_blank\')">🏛️ 查市圖</button>' +
+          '</div></div></div>';
+      }).join('');
+    }
+
+    function rerenderRecButtons() {
+      if (LAST_REC_BOOKS.length > 0) renderRecCards();
+    }
+
     function loadRecs(useAI) {
       if (!hasGasBackend()) return;
       var box = document.getElementById('recBox');
@@ -856,23 +1243,7 @@
           if (!res.ok) { box.innerHTML = '<div class="alert-warn" style="grid-column:1/-1;">' + esc(res.message) + '</div>'; return; }
           if (!res.items || res.items.length === 0) { box.innerHTML = '<p style="grid-column:1/-1;">' + esc(res.message) + '</p>'; return; }
           LAST_REC_BOOKS = res.items;
-          box.innerHTML = res.items.map(function(b, i) {
-            var bookerTag = b.isBooker === '是' ? '<div style="margin-bottom:4px;"><span class="tag tag-ok">🪐 布可</span></div>' : '';
-            var summaryHtml = b.summary
-              ? '<div class="rec-summary-box"><strong>📖 內容簡介：</strong>' + esc(b.summary) + '</div>'
-              : '<div id="rec-sum-' + i + '" style="margin:4px 0 10px;"><button type="button" class="btn btn-ghost btn-sm" onclick="loadRecSummary(' + i + ', this)">📖 載入這本書的內容簡介</button></div>';
-            return '<div class="book-card"><div class="book-body">' +
-              bookerTag +
-              '<div class="book-title">🌟 ' + esc(b.title) + '</div>' +
-              '<div class="book-meta"><span>作者：' + esc(b.author || '-') + '</span><span>' + esc(b.stage || '推薦') + '</span><span>' + esc(b.domain || '') + '</span></div>' +
-              '<p style="font-size:13px; margin:4px 0 6px; color:#4A453E; line-height:1.5;">💡 ' + esc(b.hook) + '</p>' +
-              summaryHtml +
-              '<div class="row" style="margin-top:auto;">' +
-                '<button class="btn btn-primary btn-sm" onclick="quickAddByIndex(\'rec\',' + i + ')">＋ 加入已讀</button>' +
-                '<a href="https://read.tn.edu.tw/" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;">🪐 布可官網</a>' +
-                '<button class="btn btn-slate btn-sm" onclick="window.open(\'https://lib.tnml.tn.edu.tw/webpac/search.cfm?m=ss&k0=' + encodeURIComponent(b.title) + '&t0=k\',\'_blank\')">🏛️ 查市圖</button>' +
-              '</div></div></div>';
-          }).join('');
+          renderRecCards();
         })
         .withFailureHandler(function(err) { box.innerHTML = '<div class="alert-warn" style="grid-column:1/-1;">' + esc(err && err.message ? err.message : err) + '</div>'; })
         .booker_getRecommendations(document.getElementById('recStage').value, document.getElementById('recDomain').value, useAI);
@@ -898,6 +1269,265 @@
         .booker_getBookSummary(b.title, b.author || '');
     }
 
+    /* ===== 待讀書單控制邏輯 ===== */
+    function addBookToWishlist(book) {
+      if (!book || !String(book.title || '').trim()) return false;
+      if (isInWishlist(book)) {
+        toast('《' + book.title + '》已經在待讀書單中囉！');
+        return false;
+      }
+      var item = {
+        id: 'wish_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title: String(book.title || '').trim(),
+        author: String(book.author || '').trim(),
+        isbn: String(book.isbn || '').trim(),
+        publisher: String(book.publisher || '').trim(),
+        cover: String(book.cover || '').trim(),
+        stage: String(book.stage || '').trim(),
+        domain: String(book.domain || '').trim(),
+        isBooker: book.isBooker === '否' ? '否' : '是',
+        status: WISH_STATUS_META[book.status] ? book.status : 'want',
+        note: String(book.note || '').trim(),
+        addedDate: new Date().toISOString().slice(0, 10)
+      };
+      WISHLIST.unshift(item);
+      saveWishlistLocal();
+      refreshStats();
+      renderWishlist();
+      rerenderRecButtons();
+      toast('🔖 已將《' + item.title + '》加入待讀書單！');
+      return true;
+    }
+
+    function openWishForm(editItem) {
+      var f = document.getElementById('wishForm');
+      f.style.display = 'block';
+      if (editItem) {
+        document.getElementById('wEditId').value = editItem.id;
+        document.getElementById('wTitle').value = editItem.title || '';
+        document.getElementById('wAuthor').value = editItem.author || '';
+        document.getElementById('wIsbn').value = editItem.isbn || '';
+        document.getElementById('wStatus').value = editItem.status || 'want';
+        document.getElementById('wStage').value = editItem.stage || '';
+        document.getElementById('wDomain').value = editItem.domain || '';
+        document.getElementById('wIsBooker').value = editItem.isBooker === '否' ? '否' : '是';
+        document.getElementById('wNote').value = editItem.note || '';
+        document.getElementById('btnSaveWish').textContent = '💾 儲存修改';
+      } else {
+        document.getElementById('wEditId').value = '';
+        ['wTitle','wAuthor','wIsbn','wNote'].forEach(function(id) { document.getElementById(id).value = ''; });
+        document.getElementById('wStatus').value = 'want';
+        document.getElementById('wStage').value = '';
+        document.getElementById('wDomain').value = '';
+        document.getElementById('wIsBooker').value = '是';
+        document.getElementById('btnSaveWish').textContent = '💾 加入待讀書單';
+      }
+      setTimeout(function() { document.getElementById('wTitle').focus(); }, 40);
+    }
+
+    function closeWishForm() {
+      document.getElementById('wishForm').style.display = 'none';
+      document.getElementById('wEditId').value = '';
+    }
+
+    function toggleWishForm() {
+      var f = document.getElementById('wishForm');
+      if (f.style.display === 'none' || !f.style.display) openWishForm();
+      else closeWishForm();
+    }
+
+    function saveWishForm() {
+      var title = document.getElementById('wTitle').value.trim();
+      if (!title) return toast('請填寫書名');
+
+      var editId = document.getElementById('wEditId').value;
+      var payload = {
+        title: title,
+        author: document.getElementById('wAuthor').value.trim(),
+        isbn: document.getElementById('wIsbn').value.trim(),
+        status: document.getElementById('wStatus').value || 'want',
+        stage: document.getElementById('wStage').value || '',
+        domain: document.getElementById('wDomain').value || '',
+        isBooker: document.getElementById('wIsBooker').value || '是',
+        note: document.getElementById('wNote').value.trim()
+      };
+
+      if (editId) {
+        var idx = WISHLIST.findIndex(function(w) { return w.id === editId; });
+        if (idx !== -1) {
+          WISHLIST[idx] = Object.assign({}, WISHLIST[idx], payload);
+          saveWishlistLocal();
+          refreshStats();
+          renderWishlist();
+          closeWishForm();
+          toast('✅ 已更新《' + title + '》');
+        }
+        return;
+      }
+
+      if (addBookToWishlist(payload)) {
+        closeWishForm();
+      }
+    }
+
+    function setWishFilter(status) {
+      wishStatusFilter = status;
+      document.querySelectorAll('#wishStatusPills .filter-pill').forEach(function(btn) {
+        btn.classList.toggle('active', btn.getAttribute('data-wstatus') === status);
+      });
+      renderWishlist();
+    }
+
+    function cycleWishStatus(id) {
+      var item = WISHLIST.find(function(w) { return w.id === id; });
+      if (!item) return;
+      var curMeta = WISH_STATUS_META[item.status] || WISH_STATUS_META.want;
+      item.status = curMeta.next;
+      var nextMeta = WISH_STATUS_META[item.status];
+      saveWishlistLocal();
+      renderWishlist();
+      toast('已更新狀態為「' + nextMeta.label + '」');
+    }
+
+    function editWishById(id) {
+      var item = WISHLIST.find(function(w) { return w.id === id; });
+      if (!item) return;
+      openWishForm(item);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function finishWishBook(id) {
+      var item = WISHLIST.find(function(w) { return w.id === id; });
+      if (!item) return;
+      openEnergyModal(item, item.id);
+    }
+
+    function deleteWishById(id) {
+      var item = WISHLIST.find(function(w) { return w.id === id; });
+      if (!item) return;
+      openConfirmModal('🗑️ 移除待讀書籍', '確定要從待讀書單移除《' + item.title + '》嗎？', function() {
+        WISHLIST = WISHLIST.filter(function(w) { return w.id !== id; });
+        saveWishlistLocal();
+        refreshStats();
+        renderWishlist();
+        rerenderRecButtons();
+        toast('已從待讀書單移除');
+      });
+    }
+
+    function renderWishlist() {
+      var box = document.getElementById('wishlistBox');
+      if (!box) return;
+      var kw = (document.getElementById('wishFilter').value || '').trim().toLowerCase();
+
+      // 更新篩選膠囊數量
+      var counts = { all: WISHLIST.length, reading: 0, borrowing: 0, want: 0 };
+      WISHLIST.forEach(function(w) {
+        if (counts[w.status] !== undefined) counts[w.status]++;
+      });
+      var pillLabels = { all: '全部', reading: '📖 閱讀中', borrowing: '🏛️ 借閱中', want: '📌 想讀' };
+      document.querySelectorAll('#wishStatusPills .filter-pill').forEach(function(btn) {
+        var st = btn.getAttribute('data-wstatus');
+        btn.textContent = pillLabels[st] + ' (' + (counts[st] || 0) + ')';
+      });
+
+      var filtered = WISHLIST.slice().sort(function(a, b) {
+        var oa = (WISH_STATUS_META[a.status] || WISH_STATUS_META.want).order;
+        var ob = (WISH_STATUS_META[b.status] || WISH_STATUS_META.want).order;
+        return oa - ob;
+      }).filter(function(w) {
+        if (wishStatusFilter !== 'all' && w.status !== wishStatusFilter) return false;
+        if (kw) {
+          var hay = (w.title + ' ' + w.author + ' ' + w.note + ' ' + w.isbn).toLowerCase();
+          if (hay.indexOf(kw) === -1) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        box.className = 'books-grid';
+        if (WISHLIST.length === 0) {
+          box.innerHTML = '<div class="wish-empty">' +
+            '<div style="font-size:36px; margin-bottom:8px;">🔖</div>' +
+            '<div style="font-weight:800; color:var(--ink); margin-bottom:6px;">待讀書單還是空的喔！</div>' +
+            '<p style="font-size:13px; margin:0 0 14px;">可以點上方「＋ 新增待讀書籍」，或在「🔍 查書推薦」看到想看的書一鍵加入待讀。</p>' +
+            '<button type="button" class="btn btn-primary btn-sm" onclick="switchTab(\'explore\')">✨ 去逛推薦好書</button>' +
+          '</div>';
+        } else {
+          box.innerHTML = '<p style="color:var(--muted);font-size:14px;grid-column:1/-1;">目前沒有符合篩選條件的待讀書籍。</p>';
+        }
+        return;
+      }
+
+      if (bookViewMode === 'list') {
+        box.className = 'books-list';
+        box.innerHTML = filtered.map(function(w) {
+          var meta = WISH_STATUS_META[w.status] || WISH_STATUS_META.want;
+          var alreadyRead = isInRecords(w);
+          var rawIdx = WISHLIST.indexOf(w);
+          return '<div class="book-row ' + meta.cardClass + '">' +
+            '<div class="book-row-main">' +
+              '<div class="book-row-top">' +
+                '<button type="button" class="tag tag-status-btn ' + meta.tagClass + '" onclick="cycleWishStatus(\'' + esc(w.id) + '\')" title="點此快速切換狀態">' + meta.label + ' ↻</button>' +
+                '<span class="book-row-title">' + esc(w.title) + '</span>' +
+                (w.isBooker === '是' ? '<span class="tag tag-ok">🪐 布可</span>' : '') +
+                (alreadyRead ? '<span class="tag tag-online">✅ 已讀過</span>' : '') +
+              '</div>' +
+              '<div class="book-row-meta">' +
+                (w.author ? '<span>✍️ ' + esc(w.author) + '</span>' : '') +
+                (w.stage ? '<span>' + esc(w.stage) + '</span>' : '') +
+                (w.domain ? '<span>' + esc(w.domain) + '</span>' : '') +
+                (w.isbn ? '<span>ISBN: ' + esc(w.isbn) + '</span>' : '') +
+                (w.addedDate ? '<span>📅 ' + esc(w.addedDate) + '</span>' : '') +
+              '</div>' +
+              (w.note ? '<div class="book-row-note">📝 ' + esc(w.note) + '</div>' : '') +
+            '</div>' +
+            '<div class="book-row-actions">' +
+              '<button class="btn btn-primary btn-sm" onclick="finishWishBook(\'' + esc(w.id) + '\')">✅ 讀完了</button>' +
+              '<button class="btn btn-slate btn-sm" onclick="window.open(\'https://lib.tnml.tn.edu.tw/webpac/search.cfm?m=ss&k0=' + encodeURIComponent(w.title) + '&t0=k\',\'_blank\')">🏛️ 市圖</button>' +
+              '<button class="btn btn-ghost btn-sm" onclick="prepWriteByIndex(\'wish\',' + rawIdx + ')">📝</button>' +
+              '<button class="btn btn-ghost btn-sm" onclick="editWishById(\'' + esc(w.id) + '\')">✏️</button>' +
+              '<button class="btn btn-ghost btn-sm" onclick="deleteWishById(\'' + esc(w.id) + '\')">🗑️</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+        return;
+      }
+
+      box.className = 'books-grid';
+      box.innerHTML = filtered.map(function(w) {
+        var meta = WISH_STATUS_META[w.status] || WISH_STATUS_META.want;
+        var coverHtml = w.cover ? '<img class="book-cover" src="' + esc(w.cover) + '" alt="封面">' : '<div class="book-cover">🔖</div>';
+        var alreadyRead = isInRecords(w);
+        var rawIdx = WISHLIST.indexOf(w);
+        return '<div class="book-card ' + meta.cardClass + '">' + coverHtml + '<div class="book-body">' +
+          '<div class="row" style="justify-content:space-between; gap:6px; margin-bottom:4px;">' +
+            '<div>' +
+              '<button type="button" class="tag tag-status-btn ' + meta.tagClass + '" onclick="cycleWishStatus(\'' + esc(w.id) + '\')" title="點此快速切換狀態">' + meta.label + ' ↻</button> ' +
+              (w.isBooker === '是' ? '<span class="tag tag-ok">🪐 布可</span> ' : '') +
+              (alreadyRead ? '<span class="tag tag-online">✅ 已讀過</span>' : '') +
+            '</div>' +
+            '<span style="font-size:11px; color:var(--muted);">' + esc(w.addedDate || '') + '</span>' +
+          '</div>' +
+          '<div class="book-title">' + esc(w.title) + '</div>' +
+          '<div class="book-meta">' +
+            (w.author ? '<span>✍️ ' + esc(w.author) + '</span>' : '') +
+            (w.stage ? '<span>' + esc(w.stage) + '</span>' : '') +
+            (w.domain ? '<span>' + esc(w.domain) + '</span>' : '') +
+            (w.isbn ? '<span>ISBN: ' + esc(w.isbn) + '</span>' : '') +
+          '</div>' +
+          (w.note ? '<div class="wish-note-box">📝 ' + esc(w.note) + '</div>' : '') +
+          '<div class="row" style="margin-top:auto;">' +
+            '<button class="btn btn-primary btn-sm" onclick="finishWishBook(\'' + esc(w.id) + '\')">✅ 讀完了</button>' +
+            '<button class="btn btn-slate btn-sm" onclick="window.open(\'https://lib.tnml.tn.edu.tw/webpac/search.cfm?m=ss&k0=' + encodeURIComponent(w.title) + '&t0=k\',\'_blank\')">🏛️ 查市圖</button>' +
+            '<button class="btn btn-ghost btn-sm" onclick="prepWriteByIndex(\'wish\',' + rawIdx + ')">📝 寫心得</button>' +
+            '<button class="btn btn-ghost btn-sm" onclick="editWishById(\'' + esc(w.id) + '\')">✏️ 編輯</button>' +
+            '<button class="btn btn-ghost btn-sm" onclick="deleteWishById(\'' + esc(w.id) + '\')">🗑️</button>' +
+          '</div>' +
+        '</div></div>';
+      }).join('');
+    }
+
     /* ===== 已讀書單 ===== */
     function toggleAddForm() {
       var f = document.getElementById('addForm');
@@ -909,37 +1539,80 @@
       if (!title) return toast('請填寫書名');
       if (!hasGasBackend()) return;
       var energy = Number(document.getElementById('fEnergy').value) || 0;
+      var payload = {
+        title: title,
+        author: document.getElementById('fAuthor').value.trim(),
+        isbn: document.getElementById('fIsbn').value.trim(),
+        stage: document.getElementById('fStage').value,
+        domain: document.getElementById('fDomain').value,
+        rating: Number(document.getElementById('fRating').value),
+        energy: energy,
+        isBooker: '是'
+      };
       toast('儲存中...');
       google.script.run
         .withSuccessHandler(function(res) {
           if (res && Array.isArray(res.records)) {
             STATE.records = res.records; STATE.totalEnergy = res.totalEnergy || 0;
           }
-          refreshStats(); renderRecords(); toggleAddForm();
+          var moved = removeMatchingFromWishlist(payload);
+          refreshStats(); renderWishlist(); renderRecords(); toggleAddForm();
           ['fTitle','fAuthor','fIsbn','fEnergy'].forEach(function(id) { document.getElementById(id).value = ''; });
-          toast('已儲存到試算表（⚡ +' + energy + ' 能量）！');
+          toast(moved
+            ? '已儲存到試算表（⚡ +' + energy + ' 能量），並自動移出待讀！'
+            : '已儲存到試算表（⚡ +' + energy + ' 能量）！');
         })
         .withFailureHandler(function(err) { toast('儲存失敗：' + (err && err.message ? err.message : err)); })
-        .booker_saveRecord({
-          title: title,
-          author: document.getElementById('fAuthor').value.trim(),
-          isbn: document.getElementById('fIsbn').value.trim(),
-          stage: document.getElementById('fStage').value,
-          domain: document.getElementById('fDomain').value,
-          rating: Number(document.getElementById('fRating').value),
-          energy: energy,
-          isBooker: '是'
-        });
+        .booker_saveRecord(payload);
     }
 
     function renderRecords() {
       var kw = (document.getElementById('listFilter').value || '').trim().toLowerCase();
       var box = document.getElementById('recordsBox');
-      var html = [];
+      var matched = [];
       STATE.records.forEach(function(r, idx) {
         if (kw && r.title.toLowerCase().indexOf(kw) === -1 && r.author.toLowerCase().indexOf(kw) === -1) return;
-        html.push(
-          '<div class="book-card"><div class="book-body">' +
+        matched.push({ r: r, idx: idx });
+      });
+
+      if (!matched.length) {
+        box.className = 'books-grid';
+        box.innerHTML = '<p style="color:var(--muted);font-size:14px;grid-column:1/-1;">目前尚無符合的閱讀紀錄。</p>';
+        return;
+      }
+
+      if (bookViewMode === 'list') {
+        box.className = 'books-list';
+        box.innerHTML = matched.map(function(entry) {
+          var r = entry.r, idx = entry.idx;
+          return '<div class="book-row">' +
+            '<div class="book-row-main">' +
+              '<div class="book-row-top">' +
+                '<span class="book-row-title">' + esc(r.title) + '</span>' +
+                (r.energy > 0 ? '<span class="tag tag-energy">⚡ ' + r.energy + '</span>' : '') +
+                (r.isBooker === '是' ? '<span class="tag tag-ok">🪐 布可</span>' : '') +
+                (r.stage ? '<span class="tag tag-online">' + esc(r.stage) + '</span>' : '') +
+                (r.score ? '<span class="tag tag-new">AI心得 ' + r.score + '分</span>' : '') +
+              '</div>' +
+              '<div class="book-row-meta">' +
+                (r.date ? '<span>📅 ' + esc(r.date) + '</span>' : '') +
+                (r.author ? '<span>✍️ ' + esc(r.author) + '</span>' : '') +
+                (r.rating > 0 ? '<span>' + '⭐'.repeat(r.rating) + '</span>' : '') +
+              '</div>' +
+            '</div>' +
+            '<div class="book-row-actions">' +
+              '<button class="btn btn-ghost btn-sm" onclick="prepWriteByIndex(\'record\',' + idx + ')">📝 寫心得</button>' +
+              '<button class="btn btn-ghost btn-sm" onclick="delRecord(' + idx + ')">🗑️</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+        return;
+      }
+
+      box.className = 'books-grid';
+      box.innerHTML = matched.map(function(entry) {
+        var r = entry.r, idx = entry.idx;
+        return '<div class="book-card"><div class="book-body">' +
           '<div class="row" style="justify-content:space-between; margin-bottom:4px;">' +
             '<div class="book-title">' + esc(r.title) + '</div>' +
             '<div>' + (r.energy > 0 ? '<span class="tag tag-energy">⚡ ' + r.energy + '</span> ' : '') +
@@ -955,10 +1628,8 @@
           '<div class="row" style="margin-top:auto;">' +
             '<button class="btn btn-ghost btn-sm" onclick="prepWriteByIndex(\'record\',' + idx + ')">📝 寫心得 / 批改</button>' +
             '<button class="btn btn-ghost btn-sm" onclick="delRecord(' + idx + ')">🗑️ 刪除</button>' +
-          '</div></div></div>'
-        );
-      });
-      box.innerHTML = html.length ? html.join('') : '<p style="color:var(--muted);font-size:14px;grid-column:1/-1;">目前尚無符合的閱讀紀錄。</p>';
+          '</div></div></div>';
+      }).join('');
     }
 
     function delRecord(idx) {
@@ -971,7 +1642,7 @@
             if (res && Array.isArray(res.records)) {
               STATE.records = res.records; STATE.totalEnergy = res.totalEnergy || 0;
             }
-            refreshStats(); renderRecords(); toast('已刪除');
+            refreshStats(); renderWishlist(); renderRecords(); toast('已刪除');
           })
           .withFailureHandler(function(err) { toast('刪除失敗：' + (err && err.message ? err.message : err)); })
           .booker_deleteRecord(r.id, r.rowNum);
@@ -1095,7 +1766,8 @@
           res = res || {};
           if (!res.ok) { box.innerHTML = '<div class="alert-warn">' + esc(res.message || '批改失敗') + '</div>'; return; }
           STATE.records = res.records || STATE.records; STATE.totalEnergy = res.totalEnergy || STATE.totalEnergy;
-          refreshStats(); renderRecords();
+          removeMatchingFromWishlist({ title: title });
+          refreshStats(); renderWishlist(); renderRecords();
           var r = res.result || {};
           var sc = r.scores || {};
           var typosHtml = (r.typos && r.typos.length)
@@ -1133,6 +1805,6 @@
   </script>
 
   <!-- 載入全站獨立託管共用懸浮列 -->
-  <script src="/dock.js"></script>
+  <script src="/dock.js?v=7"></script>
 </body>
 </html>
