@@ -611,7 +611,7 @@
             <input type="text" id="customReward" style="flex: 1; min-width: 130px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--card-sub-border); background: var(--input-bg); color: var(--text-title); font-size: 0.8rem;" placeholder="輸入獎勵名稱...">
             <button onclick="customRedeem()" class="btn-bounce" style="background: var(--accent-rose); color: white; padding: 7px 14px; border-radius: 12px; font-size: 0.8rem; font-weight: 900;">確認兌換</button>
         </div>
-        
+
         <div class="tickets-grid">
             <button class="ticket-item btn-bounce" onclick="confirmUseTicket('EnglishTV', 60)">
                 <div class="ticket-badge">1張券</div>
@@ -656,7 +656,7 @@
             <button type="button" class="btn-bounce mood-choice" onclick="selectDiaryMood('😴 有點累', this)" style="flex:1;padding:6px 3px;border-radius:10px;background:var(--card-sub);border:1px solid var(--card-sub-border);color:var(--text-title);font-size:.72rem;font-weight:700;">😴 有點累</button>
         </div>
         <textarea id="diaryInput" maxlength="10000" style="width: 100%; height: 80px; padding: 10px; border: 2px solid var(--card-sub-border); border-radius: 16px; font-size: 0.85rem; background: var(--input-bg); color: var(--text-title); margin-bottom: 10px; outline: none;" placeholder="今天發生了什麼好玩的事？寫下來吧..."></textarea>
-        
+
         <div id="diaryUploadRow" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
             <input type="file" id="diaryPhoto" accept="image/*" style="font-size: 0.75rem;" onchange="previewImage()">
             <img id="imgPreview" style="max-height: 50px; border-radius: 8px; display: none;">
@@ -766,7 +766,7 @@
     </div>
 </div>
 
-<!-- 家長管理後台（已移除自訂每日任務項目按鈕） -->
+<!-- 家長管理後台 -->
 <div id="parentDashboardModal" class="modal-overlay">
     <div class="modal-card">
         <h3 style="color: var(--accent-green); border-bottom: 2px solid var(--accent-green); padding-bottom: 6px; margin-bottom: 12px;">👮 家長管理與審核後台</h3>
@@ -1018,7 +1018,7 @@
         { name: '🌟 支線加碼任務✨', note: '做了什麼特別厲害的事？', isBonus: true, linkType: 'none' }
     ];
 
-    let appData = { 
+    let appData = {
         daily: {},
         transactions: [],
         customIdiom: null,
@@ -1304,10 +1304,13 @@
         return recovered;
     }
 
+    let indexCloudLoaded = false;
+
     function onDataLoaded(json, preferServer = false, isOfflineFallback = false) {
         let recoverLocalBackup = false;
         let recoveredDiaryBackup = false;
         let recoveredEventBackup = false;
+        let recoverDockConfig = false;
         let localBackup = null;
         try { localBackup = JSON.parse(localStorage.getItem('matthewAppData_V38') || 'null'); } catch (e) {}
         if (json) {
@@ -1340,6 +1343,21 @@
         appData.customImages = customImages;
         try { localStorage.setItem('matthewImages_V38', JSON.stringify(customImages)); } catch (e) {}
 
+        // 同步導覽列自訂連結、按鈕圖示與樣式偏好（雲端較新則套用，本機較新則自動上傳）
+        if (window.Dock && typeof window.Dock.getCloudConfig === 'function') {
+            const localDock = window.Dock.getCloudConfig();
+            const serverDock = appData.dockConfig && typeof appData.dockConfig === 'object' ? appData.dockConfig : null;
+            const localDockTs = Number(localDock && localDock.updatedAt || 0);
+            const serverDockTs = Number(serverDock && serverDock.updatedAt || 0);
+            if (serverDock && (serverDockTs > localDockTs || (serverDockTs === 0 && localDockTs === 0))) {
+                window.Dock.applyCloudConfig(serverDock);
+            } else if ((!serverDock && window.Dock.hasLocalCustomData && window.Dock.hasLocalCustomData()) || localDockTs > serverDockTs) {
+                appData.dockConfig = { ...localDock, updatedAt: localDockTs || Date.now() };
+                recoverDockConfig = true;
+            }
+        }
+        indexCloudLoaded = true;
+
         renderTheme();
         const greetingEl = document.getElementById('greetingText');
         if (greetingEl) greetingEl.textContent = String(appData.customGreeting || '祝福你又是100分的一天 ❤️');
@@ -1355,18 +1373,33 @@
         checkTodayFestival();
         if (!isOfflineFallback) {
             setSyncStatus('success');
-            if (recoverLocalBackup || recoveredDiaryBackup || recoveredEventBackup) saveData();
+            if (recoverLocalBackup || recoveredDiaryBackup || recoveredEventBackup || recoverDockConfig) saveData();
             else if (json) {
                 try { localStorage.setItem('matthewAppData_V38', JSON.stringify(appData)); } catch (e) {}
             }
         }
     }
 
+    // 供 dock.js 在任務首頁直接透過主資料佇列同步至雲端，避免互相覆蓋
+    window.syncDockToAppData = function(dockConfig) {
+        if (!dockConfig || typeof dockConfig !== 'object') return Promise.resolve(false);
+        appData.dockConfig = JSON.parse(JSON.stringify(dockConfig));
+        if (!indexCloudLoaded) return null;
+        return saveData();
+    };
+
     let pendingSnap = null, pendingResolvers = [], saving = false;
     function isSavingNow() { return saving || !!pendingSnap; }
 
     function saveData() {
         setSyncStatus('loading');
+        if (window.Dock && typeof window.Dock.getCloudConfig === 'function') {
+            const localDock = window.Dock.getCloudConfig();
+            const curDockTs = Number(appData.dockConfig && appData.dockConfig.updatedAt || 0);
+            if (localDock && Number(localDock.updatedAt || 0) > curDockTs) {
+                appData.dockConfig = localDock;
+            }
+        }
         appData._clientUpdatedAt = Math.max(Date.now(), Number(appData._clientUpdatedAt || 0) + 1);
         const snapshot = JSON.parse(JSON.stringify(appData));
         // 確保不將大型唯讀題庫回傳給試算表
@@ -1928,7 +1961,7 @@
         document.getElementById('idiomContent').innerHTML = html;
         document.getElementById('idiomDesc').textContent = idiomData.desc || "";
         document.getElementById('idiomExample').textContent = idiomData.example || "";
-        
+
         const btnBionic = document.getElementById('btnIndexBionic');
         if (btnBionic) btnBionic.textContent = bionicReadingEnabled ? '👁️ 仿生：開' : '👁️ 仿生：關';
         const enEl = document.getElementById('englishContent');
@@ -2623,7 +2656,7 @@
     }
 </script>
 
-<!-- 統一載入全站新版 Dock v7 導覽列（支援四種樣式切換、自訂連結與圖示） -->
-<script src="/dock.js?v=7"></script>
+<!-- 統一載入全站新版 Dock v8 導覽列（支援雲端跨裝置同步、四種樣式切換、自訂連結與圖示） -->
+<script src="/dock.js?v=8"></script>
 </body>
 </html>
