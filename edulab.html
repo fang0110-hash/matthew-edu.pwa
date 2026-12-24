@@ -658,8 +658,9 @@
       </div>
       <div id="eduSyncDiagBody" class="text-xs leading-relaxed space-y-2 ed-ink"></div>
       <div class="flex flex-wrap justify-end gap-2 pt-2">
-        <button type="button" onclick="window.downloadEdulabBackup()" class="ed-btn-soft px-3.5 py-2 rounded-xl text-xs font-bold">💾 下載本機備份</button>
-        <button type="button" onclick="window.retryFailedSyncFromDiag()" class="ed-btn-primary px-4 py-2 rounded-xl text-xs font-bold">🔄 立即重試同步</button>
+        <button type="button" onclick="window.testGasEndpointInNewTab()" class="ed-btn-soft px-3 py-2 rounded-xl text-xs font-bold">🌐 測試連線</button>
+        <button type="button" onclick="window.downloadEdulabBackup()" class="ed-btn-soft px-3 py-2 rounded-xl text-xs font-bold">💾 下載備份</button>
+        <button type="button" onclick="window.retryFailedSyncFromDiag()" class="ed-btn-primary px-4 py-2 rounded-xl text-xs font-bold">🔄 立即重試</button>
       </div>
     </div>
   </div>
@@ -1599,13 +1600,15 @@
   var retrySaveTimer = null;
   var hasPendingCloudSave = false;
   var isCloudSaving = false;
+  var isCloudLoading = false;
   var queuedSavePayloadStr = null;
   var lastSyncedFingerprint = '';
+  var lastLoadFailed = false;
   var lastSaveFailed = false;
   var lastSyncErrorMsg = '';
   var lastSyncStage = '';
   var lastPayloadChars = 0;
-  var MAX_SAVE_RETRIES = 5;
+  var MAX_SAVE_RETRIES = 2;
 
   function setSyncStatusText(text, isError) {
       var el = document.getElementById('planSyncStatus');
@@ -1620,6 +1623,10 @@
           if (isPending) localStorage.setItem(PENDING_SYNC_KEY, '1');
           else localStorage.removeItem(PENDING_SYNC_KEY);
       } catch (e) {}
+  }
+
+  function hasStoredPendingDraft() {
+      try { return localStorage.getItem(PENDING_SYNC_KEY) === '1'; } catch (e) { return false; }
   }
 
   function formatSyncError(err, fallback) {
@@ -1658,24 +1665,53 @@
       return str;
   }
 
+  window.testGasEndpointInNewTab = function() {
+      var url = typeof window.getGasApiUrl === 'function' ? window.getGasApiUrl() : '';
+      if (!url) {
+          window.showToast('找不到 GAS API 網址，請確認 gas-client.js 是否載入。', true);
+          return;
+      }
+      window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  window.resetGasUrlAndRetry = function() {
+      if (typeof window.resetGasApiUrl === 'function') {
+          window.resetGasApiUrl();
+      } else {
+          try { localStorage.removeItem('MATTHEW_GAS_API_URL'); } catch (e) {}
+      }
+      window.showToast('已重置為預設 GAS 網址，正在重新同步...');
+      window.retryFailedSyncFromDiag();
+  };
+
   window.openSyncDiagModal = function() {
       var body = document.getElementById('eduSyncDiagBody');
       if (!body) return;
       var payloadStr = buildCloudPayloadString();
       var chars = payloadStr.length;
       var overLimit = chars > 48000;
+      var isOnline = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+      var customGasUrl = '';
+      try { customGasUrl = localStorage.getItem('MATTHEW_GAS_API_URL') || ''; } catch (e) {}
       var tip = '';
-      if (overLimit) {
+      if (!isOnline) {
+          tip = '<div class="p-2.5 rounded-xl font-bold" style="background: rgba(197,92,92,0.14); color: var(--ed-danger);">📡 目前裝置處於離線狀態，請確認網路連線後再按重試。</div>';
+      } else if (overLimit) {
           tip = '<div class="p-2.5 rounded-xl font-bold" style="background: rgba(197,92,92,0.14); color: var(--ed-danger);">⚠️ 目前資料長度接近或超過 Google 試算表單一儲存格 50,000 字元上限！請檢查「筆記」或「教具庫」中是否夾帶了未上傳雲端的內嵌圖片或過長文字。</div>';
+      } else if (/failed to fetch/i.test(lastSyncErrorMsg)) {
+          tip = '<div class="p-2.5 rounded-xl space-y-1.5" style="background: var(--ed-surface);"><div>💡 <strong>Failed to fetch 常見原因：</strong></div><div>1. 請點下方「🌐 測試連線」：若開出 Google 錯誤頁或要求登入，代表 GAS 需重新部署並設為「誰可以存取：所有人」。</div><div>2. 若其他頁面（任務首頁／國語）正常、唯獨自學庫出現此錯誤，通常是 <code>ApiBridge.gs</code> 內的 <code>loadUserData</code> 發生錯誤。</div>' +
+            (customGasUrl ? '<div class="pt-1"><button type="button" onclick="window.resetGasUrlAndRetry()" class="ed-btn-accent px-2.5 py-1 rounded-lg text-[11px] font-bold">🔧 偵測到本機覆寫過 GAS 網址，點此重置並重試</button></div>' : '') +
+            '</div>';
       } else if (/忙碌|busy|lock/i.test(lastSyncErrorMsg)) {
-          tip = '<div class="p-2.5 rounded-xl" style="background: var(--ed-surface);">💡 提示：目前 Google Apps Script 寫入鎖定正忙，您的資料已完整保留在本機，請稍候幾秒按下方「立即重試同步」即可。</div>';
+          tip = '<div class="p-2.5 rounded-xl" style="background: var(--ed-surface);">💡 提示：目前 Google Apps Script 寫入鎖定正忙，您的資料已完整保留在本機，請稍候幾秒按下方「立即重試」即可。</div>';
       } else {
           tip = '<div class="p-2.5 rounded-xl" style="background: var(--ed-surface);">💡 提示：您的編輯內容已先安全保存在本機（重新整理不會遺失），可點下方重試或先下載備份。</div>';
       }
       body.innerHTML =
           '<div class="p-3 rounded-xl space-y-1.5" style="background: var(--ed-surface-2); border: 1px solid var(--ed-border);">' +
-            '<div><strong>失敗階段：</strong>' + esc(lastSyncStage || '雲端儲存 (saveUserData)') + '</div>' +
+            '<div><strong>失敗階段：</strong>' + esc(lastSyncStage || '無異常') + '</div>' +
             '<div><strong>錯誤訊息：</strong><span style="color: var(--ed-danger); font-weight: 700;">' + esc(lastSyncErrorMsg || '無詳細錯誤訊息') + '</span></div>' +
+            '<div><strong>網路狀態：</strong>' + (isOnline ? '🟢 線上' : '🔴 離線') + (customGasUrl ? '（使用自訂 GAS 網址）' : '（預設 GAS 網址）') + '</div>' +
             '<div><strong>資料大小：</strong>' + chars.toLocaleString() + ' 字元' + (overLimit ? '（超過試算表 50,000 上限）' : '（正常範圍）') + '</div>' +
           '</div>' + tip;
       window.openModal('eduSyncDiagModal');
@@ -1687,10 +1723,13 @@
 
   window.retryFailedSyncFromDiag = function() {
       window.closeSyncDiagModal();
-      if (lastSyncStage.indexOf('載入') !== -1 && !hasPendingCloudSave && !queuedSavePayloadStr) {
+      // 初次載入失敗時優先重新執行 loadUserData，避免在尚未連線成功前盲目重試寫入
+      if (lastLoadFailed || !window.cloudReady) {
           window.syncFromCloud(true);
-      } else {
+      } else if (lastSaveFailed || queuedSavePayloadStr || hasPendingCloudSave || hasStoredPendingDraft()) {
           window.saveToCloud(true);
+      } else {
+          window.syncFromCloud(true);
       }
   };
 
@@ -1737,19 +1776,19 @@
           var msg = formatSyncError(errObj, '連線異常');
           lastSyncStage = 'saveUserData (寫入雲端)';
           lastSyncErrorMsg = msg;
-          var isLockBusy = /忙碌|busy|lock|timeout|逾時/i.test(msg);
+          var isLockBusy = /忙碌|busy|lock/i.test(msg);
           var isTooLarge = /50000|50,000|超過.*字元|maximum of 50000/i.test(msg);
+          var isNetworkHardFail = /failed to fetch|離線|offline|非 json/i.test(msg);
 
-          // 若失敗期間又有新資料排入，改用最新資料重送；否則保留剛剛的資料重試
+          // 若失敗期間又有新資料排入，改用最新資料重送；否則保留剛剛的資料
           if (!queuedSavePayloadStr) {
               queuedSavePayloadStr = payloadStr;
           }
 
-          if (!isTooLarge && attempt < MAX_SAVE_RETRIES) {
-              var delayMs = isLockBusy
-                  ? (1500 * (attempt + 1) + Math.floor(Math.random() * 600))
-                  : (1800 * (attempt + 1));
-              setSyncStatusText(isLockBusy ? ('⏳ 系統忙碌，重試(' + (attempt + 1) + ')...') : ('⏳ 連線重試(' + (attempt + 1) + ')...'), false);
+          // 僅針對「系統忙碌／鎖定」自動重試，網路硬失敗（Failed to fetch）或離線立即停止避免一直轉圈重試
+          if (isLockBusy && !isTooLarge && !isNetworkHardFail && attempt < MAX_SAVE_RETRIES) {
+              var delayMs = 1500 * (attempt + 1) + Math.floor(Math.random() * 500);
+              setSyncStatusText('⏳ 系統忙碌，重試(' + (attempt + 1) + '/' + MAX_SAVE_RETRIES + ')...', false);
               retrySaveTimer = setTimeout(function () {
                   flushCloudSaveQueue(attempt + 1);
               }, delayMs);
@@ -1772,6 +1811,7 @@
                   }
                   isCloudSaving = false;
                   lastSaveFailed = false;
+                  lastLoadFailed = false;
                   lastSyncErrorMsg = '';
                   lastSyncStage = '';
                   lastSyncedFingerprint = sendingFingerprint;
@@ -1793,7 +1833,7 @@
   }
 
   window.onSyncStatusClick = function() {
-      if (lastSaveFailed) {
+      if (lastLoadFailed || lastSaveFailed) {
           window.openSyncDiagModal();
       } else if (queuedSavePayloadStr || hasPendingCloudSave) {
           window.saveToCloud(true);
@@ -1815,7 +1855,11 @@
           return;
       }
       if (!window.cloudReady) {
+          // 尚未成功連上雲端前，先安全標記待同步草稿於本機，避免無效狂打寫入
+          hasPendingCloudSave = true;
+          queuedSavePayloadStr = payloadStr;
           markPendingSyncFlag(true);
+          setSyncStatusText('⚠️ 已暫存本機（點此查看）', true);
           return;
       }
 
@@ -1833,7 +1877,6 @@
       clearTimeout(retrySaveTimer);
 
       if (isCloudSaving) {
-          // 目前已有請求在寫入中，保留最新資料等上一筆完成後依序送出，絕不同時併發
           setSyncStatusText('⏳ 排隊同步中...', false);
           return;
       }
@@ -1853,27 +1896,41 @@
           if (showNotice) window.showToast('目前為本機離線模式，無法跨裝置雲端同步。', true);
           return;
       }
-      if (isCloudSaving) {
-          if (showNotice) window.showToast('正在將最新編輯儲存至雲端，請稍候...');
+      if (isCloudSaving || isCloudLoading) {
+          if (showNotice) window.showToast('正在同步中，請稍候...');
           return;
       }
-      // 若先前儲存失敗或尚有待上傳編輯，點擊「🔄 同步」時優先補傳本機資料而非直接卡住
-      if (lastSaveFailed || queuedSavePayloadStr || hasPendingCloudSave) {
+      // 僅在「已成功載入雲端且確實有本機未上傳修改」時才優先補傳，避免載入失敗誤轉成寫入迴圈
+      if (window.cloudReady && !lastLoadFailed && (lastSaveFailed || queuedSavePayloadStr || hasPendingCloudSave)) {
           if (showNotice) window.showToast('🔄 正在重新上傳本機未同步的編輯...');
           window.saveToCloud(true);
           return;
       }
+      isCloudLoading = true;
       setSyncStatusText('⏳ 載入中...', false);
       google.script.run
           .withSuccessHandler(function(response) {
+              isCloudLoading = false;
               if (response && response.status === 'error') {
                   lastSyncStage = 'loadUserData (讀取雲端)';
                   lastSyncErrorMsg = formatSyncError(response.error || response.message, '讀取失敗');
-                  lastSaveFailed = true;
-                  setSyncStatusText('⚠️ 同步失敗（點此查看）', true);
+                  lastLoadFailed = true;
+                  setSyncStatusText('⚠️ 載入失敗（點此查看）', true);
                   if (showNotice) window.showToast('雲端載入失敗：' + lastSyncErrorMsg, true);
                   return;
               }
+              window.cloudReady = true;
+              lastLoadFailed = false;
+              lastSyncErrorMsg = '';
+              lastSyncStage = '';
+
+              // 若連線恢復時本機有離線期間編輯的草稿，保留本機資料並自動補傳一次
+              if (hasStoredPendingDraft() || hasPendingCloudSave || queuedSavePayloadStr) {
+                  if (showNotice) window.showToast('✅ 已重新連上雲端，正在上傳本機暫存的編輯...');
+                  window.saveToCloud(true);
+                  return;
+              }
+
               if (response && response.status === 'success' && response.data) {
                   try {
                       let cloudData = JSON.parse(response.data);
@@ -1885,9 +1942,7 @@
                       try { localStorage.setItem('edulabCloudData', JSON.stringify(cloudData)); } catch (e) {}
                   } catch(e) {}
               }
-              window.cloudReady = true;
               lastSaveFailed = false;
-              lastSyncErrorMsg = '';
               lastSyncedFingerprint = buildContentFingerprint();
               const isAllWeeklyEmpty = !Array.isArray(window.weeklySchedule) || window.weeklySchedule.every(isWeeklyRowEmpty);
               if (isAllWeeklyEmpty && window.planItems.length > 0) {
@@ -1899,11 +1954,12 @@
               if (showNotice) window.showToast('✅ 已從雲端同步最新資料');
           })
           .withFailureHandler(function(err) {
+              isCloudLoading = false;
               lastSyncStage = 'loadUserData (讀取雲端)';
               lastSyncErrorMsg = formatSyncError(err, '連線失敗');
-              lastSaveFailed = true;
-              setSyncStatusText('⚠️ 同步失敗（點此查看）', true);
-              if (showNotice) window.showToast('雲端同步失敗：' + lastSyncErrorMsg, true);
+              lastLoadFailed = true;
+              setSyncStatusText('⚠️ 載入失敗（點此查看）', true);
+              if (showNotice) window.showToast('雲端載入失敗：' + lastSyncErrorMsg, true);
           })
           .loadUserData();
   };
@@ -1911,17 +1967,17 @@
   // 離開頁面立即送出未存資料；切回頁面自動拉取雲端最新資料
   document.addEventListener('visibilitychange', function() {
       if (document.hidden) {
-          if (hasPendingCloudSave && !isCloudSaving) window.saveToCloud(true);
+          if (window.cloudReady && hasPendingCloudSave && !isCloudSaving) window.saveToCloud(true);
       } else if (window.cloudReady && window.google && window.google.script) {
           var activeTag = document.activeElement && document.activeElement.tagName;
           var isEditing = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || (document.activeElement && document.activeElement.isContentEditable);
-          if (!isEditing && !hasPendingCloudSave && !isCloudSaving && !queuedSavePayloadStr && !lastSaveFailed) {
+          if (!isEditing && !hasPendingCloudSave && !isCloudSaving && !queuedSavePayloadStr && !lastSaveFailed && !lastLoadFailed) {
               window.syncFromCloud(false);
           }
       }
   });
   window.addEventListener('pagehide', function() {
-      if (hasPendingCloudSave && !isCloudSaving) window.saveToCloud(true);
+      if (window.cloudReady && hasPendingCloudSave && !isCloudSaving) window.saveToCloud(true);
   });
 
   window.openModal = function(id) { document.getElementById(id).classList.remove('hidden'); document.getElementById(id).classList.add('flex'); };
@@ -4033,20 +4089,23 @@
       }
 
       if (window.google && window.google.script) {
+          isCloudLoading = true;
           setSyncStatusText('⏳ 載入中...', false);
           google.script.run
             .withSuccessHandler(function(response) {
+                isCloudLoading = false;
                 if (response && response.status === 'error') {
                     lastSyncStage = 'loadUserData (初次載入)';
                     lastSyncErrorMsg = formatSyncError(response.error || response.message, '讀取失敗');
-                    lastSaveFailed = true;
+                    lastLoadFailed = true;
                     applyDataObject(localSavedObj);
-                    window.cloudReady = true;
+                    window.cloudReady = false;
                     setSyncStatusText('⚠️ 載入失敗（點此查看）', true);
                     window.switchMode('unit');
                     window.showToast('雲端載入失敗：' + lastSyncErrorMsg, true);
                     return;
                 }
+                lastLoadFailed = false;
                 if (hasUnsavedLocalDraft && localSavedObj) {
                     applyDataObject(localSavedObj);
                     window.cloudReady = true;
@@ -4071,11 +4130,12 @@
                 window.switchMode('unit');
             })
             .withFailureHandler(function(err) {
+                isCloudLoading = false;
                 lastSyncStage = 'loadUserData (初次載入)';
                 lastSyncErrorMsg = formatSyncError(err, '連線失敗');
-                lastSaveFailed = true;
+                lastLoadFailed = true;
                 applyDataObject(localSavedObj);
-                window.cloudReady = true;
+                window.cloudReady = false;
                 setSyncStatusText('⚠️ 載入失敗（點此查看）', true);
                 window.switchMode('unit');
                 window.showToast('雲端載入失敗：' + lastSyncErrorMsg, true);
