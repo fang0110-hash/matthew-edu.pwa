@@ -1,18 +1,18 @@
 /**
  * =========================================================================
- * dock.js — GitHub + Vercel 獨立託管專用導覽列 (Dock v7 正式版)
+ * dock.js — GitHub + Vercel 獨立託管專用導覽列 (Dock v8 雲端同步版)
  * 功能亮點：
  *   1. 內建 4 種手機友善導覽樣式，使用者可於「⚙️ 設定」中隨喜好自由切換並自動記憶：
  *      - 側邊可愛小耳朵（預設）：彩色霓虹流動光圈＋全息漸層＋半透明毛玻璃＋微光呼吸
  *      - 底部大宮格抽屜：全部功能一次攤開，免折疊 1 鍵直達
  *      - 底部常駐列：經典 App 懸浮列＋上浮快捷條
  *      - 低重心雙排拇指卡：單手大拇指全程按得到
- *   2. 支援「靠左／靠右」慣用手位置切換，並自動跨分頁同步
+ *   2. 支援「靠左／靠右」慣用手位置切換，並自動跨分頁與跨裝置（手機／電腦）雲端同步
  *   3. 預設內建「🏘️ Phoebe小鎮」與「📚 Highlights」快捷連結，並提供自訂介面自由增減、編輯、刪除
  *   4. 支援自訂按鈕圖示（Emoji／文字、自動抓取網站圖示、圖片網址），內建 10 顆按鈕也能客製圖示
  *   5. 自動連動三組主題色系（晴空奶油手帳 / 森林小探險 / 星空夜讀）與全站閱讀障礙友善字型
  *   6. 修正下拉選單 (<select>) 不會觸發隱藏，避免切換課別時選單瞬間消失
- * 使用方式：將此檔案完整覆蓋專案中的 dock.js 即可（不需修改各 HTML 頁面）
+ * 使用方式：將此檔案完整覆蓋專案中的 dock.js 即可（不需修改後端 ApiBridge.gs）
  * =========================================================================
  */
 (function () {
@@ -27,10 +27,11 @@
     booker:   '/booker.html'
   };
 
-  // 本機儲存鍵名（全站同網域跨分頁共用）
+  // 本機儲存鍵名（全站同網域跨分頁共用，並與雲端試算表雙向同步）
   var PREFS_KEY = 'matthewDockPrefs_V1';
   var CUSTOM_LINKS_KEY = 'matthewDockCustomLinks_V1';
   var BUILTIN_ICONS_KEY = 'matthewDockBuiltinIcons_V1';
+  var CLOUD_META_KEY = 'matthewDockCloudMeta_V1';
 
   var VALID_MODES = ['edge', 'sheet', 'tabbar', 'deck'];
   var VALID_SIDES = ['left', 'right'];
@@ -772,6 +773,14 @@
       '  background: transparent; color: var(--dk-mute); font: inherit; font-size: 11px; font-weight: 800; cursor: pointer;',
       '}',
       '.dock-cfg-reset.armed { border-color: #e11d48; color: #e11d48; background: rgba(225, 29, 72, .10); }',
+      '.dock-cfg-foot-acts { display: flex; align-items: center; gap: 6px; }',
+      '.dock-cfg-sync-btn {',
+      '  min-height: 36px; padding: 6px 11px; border-radius: 12px; border: 1px solid var(--dk-line);',
+      '  background: var(--dk-bg); color: var(--dk-ink); font: inherit; font-size: 12px; font-weight: 800;',
+      '  cursor: pointer; touch-action: manipulation; white-space: nowrap;',
+      '}',
+      '.dock-cfg-sync-btn:active { transform: scale(.94); }',
+      '.dock-cfg-sync-btn:disabled { opacity: .55; cursor: not-allowed; }',
 
       /* 自訂圖示與內建按鈕圖示編輯列 */
       '.dock-tile-ico, .dock-drawer-item-ico, .dock-cfg-row-ico { display: inline-flex; align-items: center; justify-content: center; }',
@@ -910,12 +919,13 @@
       }
     }
 
-    function savePrefs(nextMode, nextSide) {
+    function savePrefs(nextMode, nextSide, skipCloud) {
       mode = VALID_MODES.indexOf(nextMode) !== -1 ? nextMode : mode;
       side = VALID_SIDES.indexOf(nextSide) !== -1 ? nextSide : side;
       try {
         localStorage.setItem(PREFS_KEY, JSON.stringify({ mode: mode, side: side }));
       } catch (e) {}
+      if (!skipCloud) scheduleCloudPush(true);
     }
 
     function cloneDefaultLinks() {
@@ -924,57 +934,93 @@
       });
     }
 
+    function sanitizeLinksList(parsed) {
+      if (!Array.isArray(parsed)) return null;
+      return parsed.filter(function (it) {
+        return it && typeof it.name === 'string' && normalizeUrl(it.url);
+      }).map(function (it, idx) {
+        return {
+          id: String(it.id || ('ext_' + idx)),
+          icon: String(it.icon || '🔗').trim() || '🔗',
+          name: String(it.name || '').trim().slice(0, 16),
+          url: normalizeUrl(it.url),
+          newTab: it.newTab !== false
+        };
+      });
+    }
+
     function loadCustomLinks() {
       try {
         var raw = localStorage.getItem(CUSTOM_LINKS_KEY);
         if (!raw) return cloneDefaultLinks();
-        var parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) return cloneDefaultLinks();
-        return parsed.filter(function (it) {
-          return it && typeof it.name === 'string' && normalizeUrl(it.url);
-        }).map(function (it, idx) {
-          return {
-            id: String(it.id || ('ext_' + idx)),
-            icon: String(it.icon || '🔗').trim() || '🔗',
-            name: String(it.name || '').trim().slice(0, 16),
-            url: normalizeUrl(it.url),
-            newTab: it.newTab !== false
-          };
-        });
+        var cleaned = sanitizeLinksList(JSON.parse(raw));
+        return cleaned !== null ? cleaned : cloneDefaultLinks();
       } catch (e) {
         return cloneDefaultLinks();
       }
     }
 
-    function saveCustomLinks(list) {
+    function saveCustomLinks(list, skipCloud) {
       customLinks = list;
       try {
         localStorage.setItem(CUSTOM_LINKS_KEY, JSON.stringify(list));
       } catch (e) {}
+      if (!skipCloud) scheduleCloudPush(true);
+    }
+
+    function sanitizeBuiltinIcons(parsed) {
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+      var clean = {};
+      Object.keys(parsed).forEach(function (k) {
+        var v = String(parsed[k] || '').trim();
+        if (v && !/^(javascript|data|vbscript):/i.test(v)) clean[k] = v;
+      });
+      return clean;
     }
 
     function loadBuiltinIcons() {
       try {
         var raw = localStorage.getItem(BUILTIN_ICONS_KEY);
         if (!raw) return {};
-        var parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-        var clean = {};
-        Object.keys(parsed).forEach(function (k) {
-          var v = String(parsed[k] || '').trim();
-          if (v && !/^(javascript|data|vbscript):/i.test(v)) clean[k] = v;
-        });
-        return clean;
+        return sanitizeBuiltinIcons(JSON.parse(raw));
       } catch (e) {
         return {};
       }
     }
 
-    function saveBuiltinIcons(map) {
+    function saveBuiltinIcons(map, skipCloud) {
       builtinIcons = map;
       try {
         localStorage.setItem(BUILTIN_ICONS_KEY, JSON.stringify(map));
       } catch (e) {}
+      if (!skipCloud) scheduleCloudPush(false);
+    }
+
+    function loadDockUpdatedAt() {
+      try {
+        var meta = JSON.parse(localStorage.getItem(CLOUD_META_KEY) || '{}');
+        return Number(meta && meta.updatedAt || 0) || 0;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function saveDockUpdatedAt(ts) {
+      var nextTs = Number(ts || 0) || 0;
+      try {
+        localStorage.setItem(CLOUD_META_KEY, JSON.stringify({ updatedAt: nextTs }));
+      } catch (e) {}
+      return nextTs;
+    }
+
+    function hasLocalCustomData() {
+      try {
+        return localStorage.getItem(CUSTOM_LINKS_KEY) !== null ||
+          localStorage.getItem(BUILTIN_ICONS_KEY) !== null ||
+          localStorage.getItem(PREFS_KEY) !== null;
+      } catch (e) {
+        return false;
+      }
     }
 
     function getFaviconUrl(siteUrl) {
@@ -1037,6 +1083,246 @@
     var isHidden = false;
     var toastTimer = null;
     var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+    // 雲端跨裝置同步狀態
+    var cloudPushTimer = null;
+    var isCloudPushing = false;
+    var hasQueuedCloudPush = false;
+    var lastCloudPullAt = 0;
+    var cloudStatusText = '設定會自動同步至雲端，手機與電腦皆會連動';
+
+    function hasCloudApi() {
+      return typeof window.google !== 'undefined' &&
+        window.google.script &&
+        window.google.script.run &&
+        typeof window.google.script.run.getAppData === 'function' &&
+        typeof window.google.script.run.saveAppData === 'function';
+    }
+
+    function updateSyncHintUI(text) {
+      cloudStatusText = text || cloudStatusText;
+      if (cfgSyncStatusEl) cfgSyncStatusEl.textContent = cloudStatusText;
+    }
+
+    function buildCloudConfig(updatedAt) {
+      var ts = Number(updatedAt || loadDockUpdatedAt() || 0);
+      return {
+        customLinks: customLinks.map(function (it) {
+          return { id: it.id, icon: it.icon, name: it.name, url: it.url, newTab: it.newTab !== false };
+        }),
+        builtinIcons: Object.assign({}, builtinIcons),
+        prefs: { mode: mode, side: side },
+        updatedAt: ts
+      };
+    }
+
+    function patchCachedAppData(cfg) {
+      try {
+        var raw = localStorage.getItem('matthewAppData_V38');
+        if (!raw) return;
+        var cached = JSON.parse(raw);
+        if (cached && typeof cached === 'object') {
+          cached.dockConfig = cfg;
+          cached._clientUpdatedAt = Math.max(Date.now(), Number(cached._clientUpdatedAt || 0) + 1);
+          localStorage.setItem('matthewAppData_V38', JSON.stringify(cached));
+        }
+      } catch (e) {}
+    }
+
+    function extractCloudDockConfig(json) {
+      if (!json || typeof json !== 'object') return null;
+      var restored = (json.settings && typeof json.settings === 'object')
+        ? Object.assign({}, json, json.settings)
+        : json;
+      return (restored && restored.dockConfig && typeof restored.dockConfig === 'object')
+        ? restored.dockConfig
+        : null;
+    }
+
+    // 套用從雲端抓回的導覽設定（不回寫雲端避免迴圈）
+    function applyCloudConfig(cfg, forceApply) {
+      if (!cfg || typeof cfg !== 'object') return false;
+      var cloudTs = Number(cfg.updatedAt || 0) || 0;
+      var localTs = loadDockUpdatedAt();
+      if (!forceApply && cloudTs > 0 && localTs > cloudTs) return false;
+      if (!forceApply && cloudTs === 0 && localTs > 0) return false;
+
+      var changed = false;
+      if (Array.isArray(cfg.customLinks)) {
+        var cleanedLinks = sanitizeLinksList(cfg.customLinks);
+        if (cleanedLinks !== null) {
+          saveCustomLinks(cleanedLinks, true);
+          changed = true;
+        }
+      }
+      if (cfg.builtinIcons && typeof cfg.builtinIcons === 'object') {
+        saveBuiltinIcons(sanitizeBuiltinIcons(cfg.builtinIcons), true);
+        changed = true;
+      }
+      if (cfg.prefs && typeof cfg.prefs === 'object') {
+        var nextMode = VALID_MODES.indexOf(cfg.prefs.mode) !== -1 ? cfg.prefs.mode : mode;
+        var nextSide = VALID_SIDES.indexOf(cfg.prefs.side) !== -1 ? cfg.prefs.side : side;
+        savePrefs(nextMode, nextSide, true);
+        changed = true;
+      }
+      if (cloudTs > 0) saveDockUpdatedAt(cloudTs);
+
+      if (changed) {
+        if (isCfgOpen) {
+          if (cfgTab === 'style') renderStylePicker();
+          if (cfgTab === 'links') renderCfgList();
+          if (cfgTab === 'builtin') renderBuiltinIconEditor();
+        }
+        render();
+      }
+      return changed;
+    }
+
+    // 安全寫入雲端：首頁走 index.html 的 saveData() 佇列，子頁面先抓最新試算表再合併 dockConfig 後寫回
+    function flushCloudPush() {
+      var cfg = buildCloudConfig(loadDockUpdatedAt() || Date.now());
+      patchCachedAppData(cfg);
+
+      if (!hasCloudApi()) {
+        updateSyncHintUI('💾 本機離線模式（連線後將自動同步）');
+        return;
+      }
+
+      // 若目前在任務首頁且已掛載首頁同步通道，直接透過首頁的 appData 寫入避免互相覆蓋
+      if (typeof window.syncDockToAppData === 'function') {
+        updateSyncHintUI('⏳ 正在同步至雲端...');
+        var maybePromise = window.syncDockToAppData(cfg);
+        if (maybePromise && typeof maybePromise.then === 'function') {
+          maybePromise.then(function (ok) {
+            updateSyncHintUI(ok ? '☁️ 已同步至雲端（手機與電腦皆已更新）' : '⚠️ 雲端同步失敗，請點下方「同步」重試');
+          });
+          return;
+        }
+        // 首頁尚未載入完畢時，待首頁 onDataLoaded 完成後自動帶出
+        if (maybePromise === null) {
+          updateSyncHintUI('⏳ 等待雲端連線完成後自動同步...');
+          return;
+        }
+      }
+
+      if (isCloudPushing) {
+        hasQueuedCloudPush = true;
+        return;
+      }
+      isCloudPushing = true;
+      hasQueuedCloudPush = false;
+      updateSyncHintUI('⏳ 正在同步至雲端...');
+
+      function finishPush(ok, errMsg) {
+        isCloudPushing = false;
+        if (hasQueuedCloudPush) {
+          hasQueuedCloudPush = false;
+          setTimeout(flushCloudPush, 300);
+          return;
+        }
+        updateSyncHintUI(ok ? '☁️ 已同步至雲端（手機與電腦皆已更新）' : ('⚠️ 雲端同步失敗：' + (errMsg || '請稍後再試')));
+      }
+
+      // 讀－改－寫：先取回最新雲端 appData，確保絕不覆蓋任務／存摺／筆記等資料
+      window.google.script.run
+        .withSuccessHandler(function (json) {
+          if (!json || typeof json !== 'object') {
+            finishPush(false, '找不到雲端主資料');
+            return;
+          }
+          var merged = (json.settings && typeof json.settings === 'object')
+            ? Object.assign({}, json, json.settings)
+            : Object.assign({}, json);
+          delete merged.settings;
+          delete merged.learningDB;
+
+          // 確認抓回的是有效的主資料結構，防止寫入空物件造成資料遺失
+          if (!merged.daily && !Array.isArray(merged.transactions) && !Array.isArray(merged.wishlists)) {
+            finishPush(false, '雲端資料格式保護中');
+            return;
+          }
+
+          var latestCfg = buildCloudConfig(loadDockUpdatedAt() || Date.now());
+          merged.dockConfig = latestCfg;
+          merged._clientUpdatedAt = Math.max(Date.now(), Number(merged._clientUpdatedAt || 0) + 1);
+          patchCachedAppData(latestCfg);
+
+          window.google.script.run
+            .withSuccessHandler(function (r) {
+              var ok = r === 'Success' || r === true || r === '' || r == null ||
+                (typeof r === 'string' && /success|ok/i.test(r)) ||
+                (r && (r.success === true || r.ok === true || r.status === 'ok'));
+              finishPush(!!ok, ok ? '' : (r && r.message ? r.message : '儲存失敗'));
+            })
+            .withFailureHandler(function (err) {
+              finishPush(false, err && err.message ? err.message : '連線異常');
+            })
+            .saveAppData(merged);
+        })
+        .withFailureHandler(function (err) {
+          finishPush(false, err && err.message ? err.message : '讀取失敗');
+        })
+        .getAppData();
+    }
+
+    function scheduleCloudPush(immediate) {
+      var ts = saveDockUpdatedAt(Math.max(Date.now(), loadDockUpdatedAt() + 1));
+      patchCachedAppData(buildCloudConfig(ts));
+      clearTimeout(cloudPushTimer);
+      if (immediate) {
+        flushCloudPush();
+      } else {
+        updateSyncHintUI('⏳ 準備同步至雲端...');
+        cloudPushTimer = setTimeout(flushCloudPush, 850);
+      }
+    }
+
+    // 從雲端拉取最新自訂連結與圖示；若雲端尚未有紀錄但本機已有自訂內容則自動補傳一次
+    function pullDockFromCloud(isManual) {
+      if (!hasCloudApi()) {
+        if (isManual) showToast('目前為本機模式，無法連線雲端');
+        return;
+      }
+      if (isCloudPushing) return;
+      var now = Date.now();
+      if (!isManual && now - lastCloudPullAt < 15000) return;
+      lastCloudPullAt = now;
+
+      if (isManual) {
+        updateSyncHintUI('⏳ 正在從雲端同步最新連結...');
+        if (cfgSyncBtn) cfgSyncBtn.disabled = true;
+      }
+
+      window.google.script.run
+        .withSuccessHandler(function (json) {
+          if (cfgSyncBtn) cfgSyncBtn.disabled = false;
+          var cloudCfg = extractCloudDockConfig(json);
+          var localTs = loadDockUpdatedAt();
+          var cloudTs = Number(cloudCfg && cloudCfg.updatedAt || 0) || 0;
+
+          if (cloudCfg && (cloudTs > localTs || (cloudTs === 0 && localTs === 0) || isManual && cloudTs >= localTs)) {
+            var applied = applyCloudConfig(cloudCfg, isManual && cloudTs >= localTs);
+            updateSyncHintUI('☁️ 已與雲端同步');
+            if (isManual) showToast(applied ? '☁️ 已同步最新雲端按鈕設定' : '☁️ 目前已是最新版本');
+          } else if ((!cloudCfg && hasLocalCustomData()) || (localTs > cloudTs)) {
+            // 本機有較新的設定（或剛升級自 v7 的既有自訂連結），自動推上雲端讓手機接收
+            if (!localTs) saveDockUpdatedAt(Date.now());
+            flushCloudPush();
+            if (isManual) showToast('☁️ 已將本機設定上傳至雲端');
+          } else {
+            updateSyncHintUI('☁️ 已與雲端同步');
+            if (isManual) showToast('☁️ 目前已是最新版本');
+          }
+        })
+        .withFailureHandler(function () {
+          if (cfgSyncBtn) cfgSyncBtn.disabled = false;
+          if (isManual) {
+            updateSyncHintUI('⚠️ 無法連線雲端，請稍後再試');
+            showToast('同步失敗，請檢查網路連線');
+          }
+        })
+        .getAppData();
+    }
 
     var getActiveTheme = function () {
       var dt = document.documentElement.getAttribute('data-theme');
@@ -1224,7 +1510,7 @@
     cfgBackdrop.innerHTML = '<div class="dock-cfg-card" role="dialog" aria-modal="true" aria-label="導覽列與按鈕個人化設定">' +
       '<div class="dock-cfg-surface">' +
         '<div class="dock-cfg-head">' +
-          '<div><div class="dock-cfg-title">⚙️ 導覽列與按鈕設定</div><div class="dock-cfg-sub">設定會自動儲存在本機並同步全站頁面</div></div>' +
+          '<div><div class="dock-cfg-title">⚙️ 導覽列與按鈕設定</div><div class="dock-cfg-sub" data-cfg-sync-status="1">設定會自動同步至雲端，手機與電腦皆會連動</div></div>' +
           '<button type="button" class="dock-drawer-close" data-cfg-close="1" aria-label="關閉設定">✕</button>' +
         '</div>' +
         '<div class="dock-cfg-tabs">' +
@@ -1282,7 +1568,10 @@
         '</div>' +
         '<div class="dock-cfg-foot">' +
           '<button type="button" class="dock-cfg-reset" data-cfg-reset="1">↺ 還原預設樣式</button>' +
-          '<button type="button" class="dock-cfg-btn primary" style="flex:0 0 auto;min-height:36px;padding:6px 18px;" data-cfg-close="1">完成</button>' +
+          '<div class="dock-cfg-foot-acts">' +
+            '<button type="button" class="dock-cfg-sync-btn" data-cfg-sync="1" title="立即與雲端同步">🔄 同步</button>' +
+            '<button type="button" class="dock-cfg-btn primary" style="flex:0 0 auto;min-height:36px;padding:6px 18px;" data-cfg-close="1">完成</button>' +
+          '</div>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -1318,6 +1607,8 @@
     var cfgCancelBtn = cfgBackdrop.querySelector('[data-cfg-cancel]');
     var cfgSubmitBtn = cfgBackdrop.querySelector('[data-cfg-submit]');
     var cfgResetBtn = cfgBackdrop.querySelector('[data-cfg-reset]');
+    var cfgSyncStatusEl = cfgBackdrop.querySelector('[data-cfg-sync-status]');
+    var cfgSyncBtn = cfgBackdrop.querySelector('[data-cfg-sync]');
 
     function showCfgErr(msg) {
       if (!cfgErrEl) return;
@@ -1446,6 +1737,7 @@
       isCfgOpen = true;
       resetCfgForm();
       setCfgTab(initialTab || 'style');
+      updateSyncHintUI(cloudStatusText);
       render();
       cfgBackdrop.classList.add('open');
     }
@@ -1551,11 +1843,15 @@
         closeConfigModal();
         return;
       }
-      var btn = e.target.closest ? e.target.closest('[data-cfg-close],[data-cfg-tab],[data-cfg-mode],[data-cfg-side],[data-ico-mode],[data-pick-emoji],[data-cfg-edit],[data-cfg-del],[data-cfg-cancel],[data-cfg-reset],[data-bi-reset]') : null;
+      var btn = e.target.closest ? e.target.closest('[data-cfg-close],[data-cfg-sync],[data-cfg-tab],[data-cfg-mode],[data-cfg-side],[data-ico-mode],[data-pick-emoji],[data-cfg-edit],[data-cfg-del],[data-cfg-cancel],[data-cfg-reset],[data-bi-reset]') : null;
       if (!btn) return;
 
       if (btn.dataset.cfgClose) {
         closeConfigModal();
+        return;
+      }
+      if (btn.dataset.cfgSync) {
+        pullDockFromCloud(true);
         return;
       }
       if (btn.dataset.cfgTab) {
@@ -1982,6 +2278,10 @@
         render();
       }
     });
+    // 手機切回 PWA 或重新開啟分頁時自動從雲端拉取最新自訂連結
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && !isCfgOpen) pullDockFromCloud(false);
+    });
     if (mq) {
       var onMq = function () { render(); };
       if (mq.addEventListener) mq.addEventListener('change', onMq);
@@ -1997,10 +2297,23 @@
       setActive: function (id) { current = id; render(); },
       setMode: function (nextMode) { savePrefs(nextMode, side); closeMenu(); },
       setSide: function (nextSide) { savePrefs(mode, nextSide); render(); },
+      getCloudConfig: function () { return buildCloudConfig(); },
+      hasLocalCustomData: hasLocalCustomData,
+      applyCloudConfig: function (cfg) {
+        var applied = applyCloudConfig(cfg, false);
+        updateSyncHintUI('☁️ 已與雲端同步');
+        return applied;
+      },
+      syncCloud: function () { pullDockFromCloud(true); },
       syncTheme: render,
       hide: function () { isHidden = true; closeMenu(); },
       show: function () { isHidden = false; render(); }
     };
+
+    // 子頁面載入時於背景向雲端核對最新自訂連結（任務首頁由 index.html 既有 getAppData 一併帶回，避免重複請求）
+    if (!IS_INDEX) {
+      pullDockFromCloud(false);
+    }
   }
 
   if (document.body) initDock();
