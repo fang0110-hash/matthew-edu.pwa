@@ -1,6 +1,6 @@
 /**
  * =========================================================================
- * dock.js — GitHub + Vercel 獨立託管專用導覽列 (Dock v8 雲端同步版)
+ * dock.js — GitHub + Vercel 獨立託管專用導覽列 (Dock v8 雲端同步＋API 授權提醒版)
  * 功能亮點：
  *   1. 內建 4 種手機友善導覽樣式，使用者可於「⚙️ 設定」中隨喜好自由切換並自動記憶：
  *      - 側邊可愛小耳朵（預設）：彩色霓虹流動光圈＋全息漸層＋半透明毛玻璃＋微光呼吸
@@ -10,8 +10,9 @@
  *   2. 支援「靠左／靠右」慣用手位置切換，並自動跨分頁與跨裝置（手機／電腦）雲端同步
  *   3. 預設內建「🏘️ Phoebe小鎮」與「📚 Highlights」快捷連結，並提供自訂介面自由增減、編輯、刪除
  *   4. 支援自訂按鈕圖示（Emoji／文字、自動抓取網站圖示、圖片網址），內建 10 顆按鈕也能客製圖示
- *   5. 自動連動三組主題色系（晴空奶油手帳 / 森林小探險 / 星空夜讀）與全站閱讀障礙友善字型
- *   6. 修正下拉選單 (<select>) 不會觸發隱藏，避免切換課別時選單瞬間消失
+ *   5. 內建「🔑 API 授權狀態卡與亮燈提醒」：自動偵測 gas-client.js 連線／授權異常或到期倒數
+ *   6. 自動連動三組主題色系（晴空奶油手帳 / 森林小探險 / 星空夜讀）與全站閱讀障礙友善字型
+ *   7. 修正下拉選單 (<select>) 不會觸發隱藏，避免切換課別時選單瞬間消失
  * 使用方式：將此檔案完整覆蓋專案中的 dock.js 即可（不需修改後端 ApiBridge.gs）
  * =========================================================================
  */
@@ -31,6 +32,7 @@
   var PREFS_KEY = 'matthewDockPrefs_V1';
   var CUSTOM_LINKS_KEY = 'matthewDockCustomLinks_V1';
   var BUILTIN_ICONS_KEY = 'matthewDockBuiltinIcons_V1';
+  var AUTH_META_KEY = 'matthewDockAuthMeta_V1';
   var CLOUD_META_KEY = 'matthewDockCloudMeta_V1';
 
   var VALID_MODES = ['edge', 'sheet', 'tabbar', 'deck'];
@@ -93,7 +95,6 @@
       '  --font-main: "Lexend", "Atkinson Hyperlegible", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;',
       '  --font-num: "Atkinson Hyperlegible", "Lexend", sans-serif;',
       '}',
-      /* 全站一般文字與表單統一改為閱讀友善無襯線字型與舒適間距 */
       'body {',
       '  font-family: var(--font-main) !important;',
       '  letter-spacing: 0.04em;',
@@ -104,7 +105,6 @@
       '  font-family: var(--font-main);',
       '  letter-spacing: 0.03em;',
       '}',
-      /* 英文學習與單字區（Vocab / 首頁英文）：清晰區分 I/l/1 與 b/d，消除擁擠負字距 */
       '.bionic-en, .flash-word, .flash-example, .rush-question, .sentence-input, #dictSearchInput, #pronounceTargetWord, .word {',
       '  font-family: var(--font-en) !important;',
       '  letter-spacing: 0.04em !important;',
@@ -114,19 +114,16 @@
       '  letter-spacing: 0.03em;',
       '  line-height: 1.45;',
       '}',
-      /* 數字、計時器與統計數據：採 Atkinson Hyperlegible 等寬數字提升辨識度 */
       '.stat-num, .timer, .rush-timer, .lesson-clock, .datetime-badge {',
       '  font-family: var(--font-num) !important;',
       '  font-variant-numeric: tabular-nums;',
       '}',
-      /* EduLab 自學庫：重點筆記與閱讀內容改用清晰無襯線與寬鬆行距 */
       'body[data-dock-page="edulab"] #viewNoteContent,',
       'body[data-dock-page="edulab"] .rich-content {',
       '  font-family: var(--font-main) !important;',
       '  letter-spacing: 0.05em;',
       '  line-height: 1.85;',
       '}',
-      /* 課表頁：表格內文字維持緊湊行高，避免手機版撐寬跑版 */
       'body[data-dock-page="schedule"] .schedule,',
       'body[data-dock-page="schedule"] .schedule input,',
       'body[data-dock-page="schedule"] .schedule textarea {',
@@ -134,7 +131,6 @@
       '  letter-spacing: 0.02em;',
       '  line-height: 1.25;',
       '}',
-      /* 國語頁：保留田字格生字描紅與古詩詞的標準楷書／宋體，不影響筆畫學習 */
       'body[data-dock-page="mandarin"] .font-kai,',
       'body[data-dock-page="mandarin"] .grid-mizige,',
       'body[data-dock-page="mandarin"] .ghost-text,',
@@ -144,7 +140,6 @@
       '@media (max-width: 520px) {',
       '  body[data-dock-page="mandarin"] #nav-tabs-container button { letter-spacing: -0.35px !important; }',
       '}',
-      /* 布可星球：保留 A4 稿紙格子的標準標楷體與零字距，維持列印對齊 */
       'body[data-dock-page="booker"] .grid-cell {',
       '  font-family: "BiauKai", "DFKai-SB", "標楷體", "Noto Serif TC", serif !important;',
       '  letter-spacing: 0 !important;',
@@ -155,11 +150,11 @@
     document.head.appendChild(fontStyle);
   }
 
-  // 動態注入 Dock v7 完整樣式（含 4 種樣式、霓虹全息毛玻璃與設定彈窗）
+  // 動態注入 Dock v8 完整樣式（含 4 種樣式、霓虹全息毛玻璃、設定彈窗與 API 授權提示）
   function injectStyles() {
-    if (document.getElementById('dock-v7-style')) return;
+    if (document.getElementById('dock-v8-style')) return;
     var style = document.createElement('style');
-    style.id = 'dock-v7-style';
+    style.id = 'dock-v8-style';
     style.textContent = [
       /* 暖米靜謐（對應 晴空奶油手帳） */
       ':root, html[data-theme="cream_sky"] {',
@@ -230,7 +225,6 @@
       '  --dk-aura-max: .96;',
       '  --dk-sheen-op: .80;',
       '}',
-      /* 若子頁面未設定 data-theme，則回退跟隨系統深色模式 */
       '@media (prefers-color-scheme: dark) {',
       '  html:not([data-theme]) {',
       '    --dk-bg: #212B2C; --dk-bar: #334057; --dk-ink: #F4EBDD; --dk-mute: #B9C8C1; --dk-line: #4E6380; --dk-blush: #C9AAA8;',
@@ -244,17 +238,14 @@
       '    --dk-aura-min: .62; --dk-aura-max: .96; --dk-sheen-op: .80;',
       '  }',
       '}',
-      /* 列印時（例如布可星球 A4 稿紙）完全隱藏導覽列 */
       '@media print {',
       '  .dock-root, .dock-sheet, .dock-tabbar-wrap, .dock-deck, .dock-ear, .dock-drawer, .dock-cfg-backdrop, .dock-scrim, .dock-toast {',
       '    display: none !important;',
       '  }',
       '}',
-      /* 依目前樣式動態保留底部安全留白，避免內容被底部導覽遮住 */
       'body.dock-mode-sheet, body.dock-mode-deck { padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important; }',
       'body.dock-mode-tabbar { padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important; }',
 
-      /* 通用圖示 SVG（雙色小臉）與遮罩、提示條 */
       '.dock-ico { display: block; }',
       '.dock-ico svg {',
       '  width: 100%; height: 100%; fill: currentColor; stroke: currentColor;',
@@ -283,7 +274,6 @@
       '}',
       '.dock-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }',
 
-      /* 浮動膠囊入口（底部宮格抽屜、低重心拇指卡共用） */
       '.dock-root {',
       '  position: fixed; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 9500;',
       '  font-family: var(--font-main, sans-serif); letter-spacing: 0.04em; -webkit-tap-highlight-color: transparent;',
@@ -412,7 +402,7 @@
       '  box-shadow: 0 12px 30px rgba(15, 23, 35, .32);',
       '}',
       '.dock-tb-btn {',
-      '  min-height: 54px; padding: 6px 4px; border: 0; border-radius: 18px; background: transparent;',
+      '  position: relative; min-height: 54px; padding: 6px 4px; border: 0; border-radius: 18px; background: transparent;',
       '  color: var(--dk-mute); font: inherit; cursor: pointer; touch-action: manipulation;',
       '  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;',
       '  transition: transform .14s, background .18s, color .18s;',
@@ -632,7 +622,6 @@
       '.dock-drawer-direct .dock-ico { width: 32px; height: 32px; flex: none; color: var(--c); }',
       '.dock-drawer-direct .dock-ico svg { --dock-bar: var(--dk-bg); }',
 
-      /* 常用連結與共用輔助元件 */
       '.dock-head-actions { display: flex; align-items: center; gap: 6px; flex: none; }',
       '.dock-sec-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }',
       '.dock-manage-pill {',
@@ -693,7 +682,6 @@
       '.dock-cfg-tab.on { background: color-mix(in srgb, var(--c, #4E6380) 20%, var(--dk-bg)); border-color: var(--c, #4E6380); color: var(--dk-ink); }',
       '.dock-cfg-body { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 12px; }',
 
-      /* 樣式與慣用手選擇卡 */
       '.dock-style-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }',
       '.dock-style-opt {',
       '  padding: 11px 10px; border-radius: 16px; border: 1.5px solid var(--dk-line);',
@@ -718,7 +706,6 @@
       '.dock-side-opt.on { border-color: var(--c, #4E6380); background: color-mix(in srgb, var(--c, #4E6380) 20%, var(--dk-bg)); }',
       '.dock-side-box.disabled { opacity: .48; pointer-events: none; }',
 
-      /* 自訂連結清單與表單 */
       '.dock-cfg-list { display: flex; flex-direction: column; gap: 8px; }',
       '.dock-cfg-row {',
       '  display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 16px;',
@@ -782,7 +769,6 @@
       '.dock-cfg-sync-btn:active { transform: scale(.94); }',
       '.dock-cfg-sync-btn:disabled { opacity: .55; cursor: not-allowed; }',
 
-      /* 自訂圖示與內建按鈕圖示編輯列 */
       '.dock-tile-ico, .dock-drawer-item-ico, .dock-cfg-row-ico { display: inline-flex; align-items: center; justify-content: center; }',
       '.dock-img-ico { width: 24px; height: 24px; border-radius: 7px; object-fit: cover; display: block; flex: none; box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }',
       '.dock-img-ico.lg { width: 28px; height: 28px; border-radius: 8px; }',
@@ -822,9 +808,61 @@
       '}',
       '.dock-builtin-input:focus { outline: none; border-color: var(--c, #4E6380); }',
 
+      /* API 授權提醒徽章與快捷卡片 */
+      '@keyframes dock-auth-ping {',
+      '  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(225, 29, 72, .65); }',
+      '  55%      { transform: scale(1.1); box-shadow: 0 0 0 7px rgba(225, 29, 72, 0); }',
+      '}',
+      '.dock-auth-badge {',
+      '  position: absolute; top: -5px; right: -4px; z-index: 4;',
+      '  min-width: 20px; height: 20px; padding: 0 4px; border-radius: 999px;',
+      '  background: #e11d48; color: #ffffff; border: 2px solid var(--dock-fab-border, #fff);',
+      '  font-size: 10px; font-weight: 900; line-height: 1; pointer-events: none;',
+      '  display: none; align-items: center; justify-content: center;',
+      '  animation: dock-auth-ping 1.8s ease-in-out infinite;',
+      '}',
+      '.dock-ear.side-right .dock-auth-badge { right: auto; left: -4px; }',
+      '.dock-auth-badge.warn { background: #d97706; }',
+      '.dock-auth-badge.show { display: inline-flex; }',
+      '.dock-tb-btn .dock-auth-badge { top: 2px; right: 4px; min-width: 16px; height: 16px; font-size: 9px; border-width: 1.5px; }',
+
+      '.dock-auth-card {',
+      '  display: flex; flex-direction: column; gap: 8px; padding: 10px 11px; border-radius: 17px;',
+      '  border: 1.5px solid color-mix(in srgb, var(--dk-line) 75%, rgba(255, 255, 255, .3));',
+      '  background: var(--dk-drawer-card); color: var(--dk-ink);',
+      '  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);',
+      '}',
+      '.dock-auth-card.warn {',
+      '  border-color: rgba(217, 119, 6, .75);',
+      '  background: color-mix(in srgb, #f59e0b 16%, var(--dk-drawer-card));',
+      '}',
+      '.dock-auth-card.danger {',
+      '  border-color: rgba(225, 29, 72, .8);',
+      '  background: color-mix(in srgb, #e11d48 16%, var(--dk-drawer-card));',
+      '  box-shadow: 0 4px 16px rgba(225, 29, 72, .22);',
+      '}',
+      '.dock-auth-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }',
+      '.dock-auth-title { font-size: 12px; font-weight: 900; line-height: 1.3; }',
+      '.dock-auth-sub { font-size: 10.5px; color: var(--dk-mute); font-weight: 700; line-height: 1.4; }',
+      '.dock-auth-acts { display: flex; gap: 6px; flex-wrap: wrap; }',
+      '.dock-auth-btn {',
+      '  flex: 1 1 auto; min-height: 34px; padding: 5px 10px; border-radius: 11px;',
+      '  border: 1px solid var(--dk-line); background: var(--dk-bg); color: var(--dk-ink);',
+      '  font: inherit; font-size: 11.5px; font-weight: 800; cursor: pointer; touch-action: manipulation;',
+      '  white-space: nowrap; transition: transform .12s;',
+      '}',
+      '.dock-auth-btn:active { transform: scale(.95); }',
+      '.dock-auth-btn.primary { background: var(--c, #4E6380); border-color: transparent; color: #ffffff; }',
+      '.dock-auth-card.danger .dock-auth-btn.primary { background: #e11d48; }',
+      '.dock-auth-card.warn .dock-auth-btn.primary { background: #d97706; }',
+      '.dock-auth-cfg-box {',
+      '  padding: 11px; border-radius: 16px; border: 1.5px solid color-mix(in srgb, var(--dk-line) 75%, transparent);',
+      '  background: color-mix(in srgb, var(--dk-bar) 32%, var(--dk-bg)); display: flex; flex-direction: column; gap: 8px;',
+      '}',
+
       '.dock-fab:focus-visible, .dock-ear:focus-visible, .dock-tile:focus-visible, .dock-direct-btn:focus-visible, .dock-drawer-item:focus-visible, .dock-drawer-direct:focus-visible, .dock-tb-btn:focus-visible, .dock-deck-cat:focus-visible { outline: 2px solid var(--c, #4E6380); outline-offset: 2px; }',
       '@media (prefers-reduced-motion: reduce) {',
-      '  .dock-root, .dock-fab, .dock-fab::before, .dock-sheet, .dock-tabbar-wrap, .dock-pop, .dock-deck, .dock-ear, .dock-drawer, .dock-drawer-aura, .dock-drawer-aura::before, .dock-drawer::after, .dock-drawer-surface, .dock-drawer-surface::before, .dock-drawer-item.cur, .dock-drawer-direct, .dock-cfg-card::after, .dock-ico svg .ring {',
+      '  .dock-root, .dock-fab, .dock-fab::before, .dock-sheet, .dock-tabbar-wrap, .dock-pop, .dock-deck, .dock-ear, .dock-drawer, .dock-drawer-aura, .dock-drawer-aura::before, .dock-drawer::after, .dock-drawer-surface, .dock-drawer-surface::before, .dock-drawer-item.cur, .dock-drawer-direct, .dock-cfg-card::after, .dock-ico svg .ring, .dock-auth-badge {',
       '    animation: none !important; transition: none !important;',
       '  }',
       '}'
@@ -996,6 +1034,36 @@
       if (!skipCloud) scheduleCloudPush(false);
     }
 
+    function sanitizeAuthMeta(raw) {
+      var obj = (raw && typeof raw === 'object') ? raw : {};
+      var days = Number(obj.remindDays);
+      if (!isFinite(days) || days < 1 || days > 30) days = 7;
+      return {
+        url: normalizeUrl(obj.url || ''),
+        lastAuthAt: Number(obj.lastAuthAt || 0) || 0,
+        remindDays: Math.round(days),
+        enabled: obj.enabled !== false
+      };
+    }
+
+    function loadAuthMeta() {
+      try {
+        var raw = localStorage.getItem(AUTH_META_KEY);
+        if (!raw) return sanitizeAuthMeta(null);
+        return sanitizeAuthMeta(JSON.parse(raw));
+      } catch (e) {
+        return sanitizeAuthMeta(null);
+      }
+    }
+
+    function saveAuthMeta(nextMeta, skipCloud) {
+      authMeta = sanitizeAuthMeta(nextMeta);
+      try {
+        localStorage.setItem(AUTH_META_KEY, JSON.stringify(authMeta));
+      } catch (e) {}
+      if (!skipCloud) scheduleCloudPush(true);
+    }
+
     function loadDockUpdatedAt() {
       try {
         var meta = JSON.parse(localStorage.getItem(CLOUD_META_KEY) || '{}');
@@ -1017,6 +1085,7 @@
       try {
         return localStorage.getItem(CUSTOM_LINKS_KEY) !== null ||
           localStorage.getItem(BUILTIN_ICONS_KEY) !== null ||
+          localStorage.getItem(AUTH_META_KEY) !== null ||
           localStorage.getItem(PREFS_KEY) !== null;
       } catch (e) {
         return false;
@@ -1059,14 +1128,16 @@
       return builtinIcons[it.id] || it.icon;
     }
 
-    // 載入使用者儲存的樣式、慣用手、自訂連結與自訂圖示
+    // 載入使用者儲存的樣式、慣用手、自訂連結、自訂圖示與 API 授權提醒設定
     var prefs = loadPrefs();
     var mode = prefs.mode;
     var side = prefs.side;
     var customLinks = loadCustomLinks();
     var builtinIcons = loadBuiltinIcons();
+    var authMeta = loadAuthMeta();
+    var gasAuthAlert = !!window.__GAS_AUTH_NEEDED__;
 
-    var cfgTab = 'style';     // 'style' | 'links' | 'builtin'
+    var cfgTab = 'style';      // 'style' | 'links' | 'builtin'
     var cfgIconMode = 'emoji'; // 'emoji' | 'auto' | 'url'
     var editingLinkId = null;
     var resetArmed = false;
@@ -1112,6 +1183,7 @@
         }),
         builtinIcons: Object.assign({}, builtinIcons),
         prefs: { mode: mode, side: side },
+        authMeta: sanitizeAuthMeta(authMeta),
         updatedAt: ts
       };
     }
@@ -1165,6 +1237,10 @@
         savePrefs(nextMode, nextSide, true);
         changed = true;
       }
+      if (cfg.authMeta && typeof cfg.authMeta === 'object') {
+        saveAuthMeta(cfg.authMeta, true);
+        changed = true;
+      }
       if (cloudTs > 0) saveDockUpdatedAt(cloudTs);
 
       if (changed) {
@@ -1188,7 +1264,6 @@
         return;
       }
 
-      // 若目前在任務首頁且已掛載首頁同步通道，直接透過首頁的 appData 寫入避免互相覆蓋
       if (typeof window.syncDockToAppData === 'function') {
         updateSyncHintUI('⏳ 正在同步至雲端...');
         var maybePromise = window.syncDockToAppData(cfg);
@@ -1198,7 +1273,6 @@
           });
           return;
         }
-        // 首頁尚未載入完畢時，待首頁 onDataLoaded 完成後自動帶出
         if (maybePromise === null) {
           updateSyncHintUI('⏳ 等待雲端連線完成後自動同步...');
           return;
@@ -1223,7 +1297,6 @@
         updateSyncHintUI(ok ? '☁️ 已同步至雲端（手機與電腦皆已更新）' : ('⚠️ 雲端同步失敗：' + (errMsg || '請稍後再試')));
       }
 
-      // 讀－改－寫：先取回最新雲端 appData，確保絕不覆蓋任務／存摺／筆記等資料
       window.google.script.run
         .withSuccessHandler(function (json) {
           if (!json || typeof json !== 'object') {
@@ -1236,7 +1309,6 @@
           delete merged.settings;
           delete merged.learningDB;
 
-          // 確認抓回的是有效的主資料結構，防止寫入空物件造成資料遺失
           if (!merged.daily && !Array.isArray(merged.transactions) && !Array.isArray(merged.wishlists)) {
             finishPush(false, '雲端資料格式保護中');
             return;
@@ -1277,7 +1349,6 @@
       }
     }
 
-    // 從雲端拉取最新自訂連結與圖示；若雲端尚未有紀錄但本機已有自訂內容則自動補傳一次
     function pullDockFromCloud(isManual) {
       if (!hasCloudApi()) {
         if (isManual) showToast('目前為本機模式，無法連線雲端');
@@ -1300,12 +1371,11 @@
           var localTs = loadDockUpdatedAt();
           var cloudTs = Number(cloudCfg && cloudCfg.updatedAt || 0) || 0;
 
-          if (cloudCfg && (cloudTs > localTs || (cloudTs === 0 && localTs === 0) || isManual && cloudTs >= localTs)) {
+          if (cloudCfg && (cloudTs > localTs || (cloudTs === 0 && localTs === 0) || (isManual && cloudTs >= localTs))) {
             var applied = applyCloudConfig(cloudCfg, isManual && cloudTs >= localTs);
             updateSyncHintUI('☁️ 已與雲端同步');
             if (isManual) showToast(applied ? '☁️ 已同步最新雲端按鈕設定' : '☁️ 目前已是最新版本');
           } else if ((!cloudCfg && hasLocalCustomData()) || (localTs > cloudTs)) {
-            // 本機有較新的設定（或剛升級自 v7 的既有自訂連結），自動推上雲端讓手機接收
             if (!localTs) saveDockUpdatedAt(Date.now());
             flushCloudPush();
             if (isManual) showToast('☁️ 已將本機設定上傳至雲端');
@@ -1345,7 +1415,116 @@
       toast.textContent = msg;
       toast.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 2000);
+      toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 2200);
+    }
+
+    function formatShortAuthDate(ts) {
+      if (!ts) return '';
+      try {
+        var d = new Date(ts);
+        return (d.getMonth() + 1) + '/' + d.getDate();
+      } catch (e) {
+        return '';
+      }
+    }
+
+    // 計算目前 API 授權提醒狀態（結合 gas-client 即時錯誤偵測 ＋ 定期倒數天數）
+    function getAuthState() {
+      var targetUrl = normalizeUrl(authMeta.url) ||
+        (typeof window.getGasApiUrl === 'function' ? normalizeUrl(window.getGasApiUrl()) : '');
+
+      if (gasAuthAlert) {
+        return {
+          level: 'danger',
+          badge: true,
+          title: '⚠️ API 需重新授權',
+          sub: '偵測到連線／授權失效，請點下方連結完成授權',
+          url: targetUrl
+        };
+      }
+
+      if (authMeta.enabled && authMeta.lastAuthAt > 0) {
+        var daysElapsed = (Date.now() - authMeta.lastAuthAt) / 86400000;
+        var daysLeft = authMeta.remindDays - daysElapsed;
+        if (daysLeft <= 0) {
+          return {
+            level: 'danger',
+            badge: true,
+            title: '🔑 授權已滿 ' + Math.floor(daysElapsed) + ' 天',
+            sub: '建議立即前往重新授權，避免雲端同步中斷',
+            url: targetUrl
+          };
+        }
+        if (daysLeft <= 1) {
+          return {
+            level: 'warn',
+            badge: true,
+            title: '⏰ API 授權即將到期',
+            sub: '上次 ' + formatShortAuthDate(authMeta.lastAuthAt) + ' 授權，建議今天先續期',
+            url: targetUrl
+          };
+        }
+        return {
+          level: 'ok',
+          badge: false,
+          title: '🟢 API 授權有效中',
+          sub: '約剩 ' + Math.ceil(daysLeft) + ' 天提醒（' + formatShortAuthDate(authMeta.lastAuthAt) + ' 已授權）',
+          url: targetUrl
+        };
+      }
+
+      return {
+        level: 'ok',
+        badge: false,
+        title: '🔑 API 授權快捷',
+        sub: authMeta.enabled ? '點「前往授權」後按「已授權」，即可開始定期倒數' : '已關閉定期提醒（連線異常時仍會自動亮燈提示）',
+        url: targetUrl
+      };
+    }
+
+    function buildAuthCardHtml() {
+      var st = getAuthState();
+      var cls = 'dock-auth-card' + (st.level !== 'ok' ? ' ' + st.level : '');
+      return '<div class="' + cls + '">' +
+        '<div class="dock-auth-head">' +
+          '<span class="dock-auth-title">' + esc(st.title) + '</span>' +
+          '<button type="button" class="dock-manage-pill" data-open-cfg="style">⚙️ 設定</button>' +
+        '</div>' +
+        '<div class="dock-auth-sub">' + esc(st.sub) + '</div>' +
+        '<div class="dock-auth-acts">' +
+          '<button type="button" class="dock-auth-btn primary" data-auth-open="1">🔑 前往授權 ↗</button>' +
+          '<button type="button" class="dock-auth-btn" data-auth-done="1">✓ 已完成授權</button>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function openAuthLink() {
+      var st = getAuthState();
+      if (!st.url) {
+        showToast('請先在「⚙️ 設定」貼上 API 授權網址');
+        openConfigModal('style');
+        return;
+      }
+      showToast('🔑 正在開啟授權頁面，完成後記得點「已完成授權」');
+      window.open(st.url, '_blank', 'noopener,noreferrer');
+    }
+
+    function markAuthCompleted() {
+      saveAuthMeta(Object.assign({}, authMeta, { lastAuthAt: Date.now() }));
+      gasAuthAlert = false;
+      if (isCfgOpen && cfgTab === 'style') renderStylePicker();
+      render();
+      showToast('✅ 已記錄今日授權，正在測試連線...');
+
+      if (typeof window.testGasConnection === 'function') {
+        window.testGasConnection(function (ok) {
+          if (ok) {
+            showToast('🟢 API 連線已恢復正常！');
+          } else {
+            showToast('⚠️ 連線仍未通過，請確認授權頁已點完「允許」');
+          }
+        });
+      }
     }
 
     function findGroupByItem(itemId) {
@@ -1430,8 +1609,12 @@
     var fabIco = el('span', 'dock-fi');
     var fabLabel = el('span', 'dock-fab-label');
     fabLabel.textContent = '選單';
+    var fabAuthBadge = el('span', 'dock-auth-badge');
+    fabAuthBadge.setAttribute('aria-hidden', 'true');
+    fabAuthBadge.textContent = '🔑';
     fab.appendChild(fabIco);
     fab.appendChild(fabLabel);
+    fab.appendChild(fabAuthBadge);
     root.appendChild(fab);
 
     // 2) 底部大宮格抽屜 (sheet)
@@ -1479,8 +1662,12 @@
     var earIco = el('span', 'dock-ico');
     var earTxt = el('span', 'dock-ear-txt');
     earTxt.textContent = '選單';
+    var earAuthBadge = el('span', 'dock-auth-badge');
+    earAuthBadge.setAttribute('aria-hidden', 'true');
+    earAuthBadge.textContent = '🔑';
     ear.appendChild(earIco);
     ear.appendChild(earTxt);
+    ear.appendChild(earAuthBadge);
 
     var drawer = el('aside', 'dock-drawer side-left');
     drawer.setAttribute('role', 'dialog');
@@ -1505,76 +1692,98 @@
         '<div class="dock-drawer-body dock-sheet-body"></div>' +
       '</div>';
 
-    // 6) 三分頁設定彈窗（樣式位置 / 自訂連結 / 內建圖示）
+    // 6) 導覽與自訂按鈕設定彈窗（樣式位置＋API授權提醒 / 自訂連結 / 內建圖示）
     var cfgBackdrop = el('div', 'dock-cfg-backdrop');
-    cfgBackdrop.innerHTML = '<div class="dock-cfg-card" role="dialog" aria-modal="true" aria-label="導覽列與按鈕個人化設定">' +
-      '<div class="dock-cfg-surface">' +
-        '<div class="dock-cfg-head">' +
-          '<div><div class="dock-cfg-title">⚙️ 導覽列與按鈕設定</div><div class="dock-cfg-sub" data-cfg-sync-status="1">設定會自動同步至雲端，手機與電腦皆會連動</div></div>' +
-          '<button type="button" class="dock-drawer-close" data-cfg-close="1" aria-label="關閉設定">✕</button>' +
-        '</div>' +
-        '<div class="dock-cfg-tabs">' +
-          '<button type="button" class="dock-cfg-tab on" data-cfg-tab="style">🧭 樣式位置</button>' +
-          '<button type="button" class="dock-cfg-tab" data-cfg-tab="links">🔗 自訂連結</button>' +
-          '<button type="button" class="dock-cfg-tab" data-cfg-tab="builtin">🎨 按鈕圖示</button>' +
-        '</div>' +
-        '<div class="dock-cfg-body">' +
-          /* 分頁 1：樣式與慣用手位置 */
-          '<div data-cfg-panel="style" style="display:flex;flex-direction:column;gap:12px;">' +
-            '<div class="dock-cfg-hint">依照手機操作習慣選擇最順手的導覽樣式，點選立即生效：</div>' +
-            '<div class="dock-style-grid" data-cfg-style-grid="1"></div>' +
-            '<div class="dock-side-box" data-cfg-side-box="1" style="display:flex;flex-direction:column;gap:7px;">' +
-              '<div class="dock-builtin-title">📍 入口位置（慣用手）</div>' +
-              '<div class="dock-side-grid">' +
-                '<button type="button" class="dock-side-opt" data-cfg-side="left">👈 靠左側</button>' +
-                '<button type="button" class="dock-side-opt" data-cfg-side="right">👉 靠右側</button>' +
-              '</div>' +
+    cfgBackdrop.innerHTML =
+      '<div class="dock-cfg-card" role="dialog" aria-modal="true" aria-label="導覽樣式與自訂按鈕設定">' +
+        '<div class="dock-cfg-surface">' +
+          '<div class="dock-cfg-head">' +
+            '<div>' +
+              '<div class="dock-cfg-title">⚙️ 導覽樣式與按鈕設定</div>' +
+              '<div class="dock-cfg-sub" data-cfg-sync-status="1">設定會自動同步至雲端，手機與電腦皆會連動</div>' +
             '</div>' +
+            '<button type="button" class="dock-drawer-close" data-cfg-close="1" aria-label="關閉設定">✕</button>' +
           '</div>' +
-          /* 分頁 2：自訂快捷連結 */
-          '<div data-cfg-panel="links" style="display:none;flex-direction:column;gap:12px;">' +
-            '<div class="dock-cfg-list" data-cfg-list="1"></div>' +
-            '<form class="dock-cfg-form" data-cfg-form="1">' +
-              '<div class="dock-cfg-form-title" data-cfg-form-title="1">＋ 新增自訂按鈕</div>' +
-              '<div class="dock-cfg-ico-modes">' +
-                '<button type="button" class="dock-cfg-ico-mode on" data-ico-mode="emoji">😊 表情/字</button>' +
-                '<button type="button" class="dock-cfg-ico-mode" data-ico-mode="auto">🌐 網站圖示</button>' +
-                '<button type="button" class="dock-cfg-ico-mode" data-ico-mode="url">🖼️ 圖片網址</button>' +
-              '</div>' +
-              '<div class="dock-cfg-preview-row">' +
-                '<div class="dock-cfg-preview-badge" data-cfg-ico-preview="1">🔗</div>' +
-                '<div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:6px;">' +
-                  '<input type="text" class="dock-cfg-input" data-cfg-name="1" maxlength="14" placeholder="按鈕名稱（例：Phoebe小鎮）" required>' +
-                  '<input type="text" class="dock-cfg-input" data-cfg-ico="1" value="🔗" maxlength="12" aria-label="圖示表情或文字" placeholder="輸入任意 Emoji 或 1~2 個字">' +
-                  '<input type="url" class="dock-cfg-input" data-cfg-ico-url="1" placeholder="貼上圖片網址（https://...png/jpg）" style="display:none;">' +
-                  '<div class="dock-cfg-hint" data-cfg-ico-auto-hint="1" style="display:none;">將自動抓取下方網址的網站官方圖示（失敗時自動改顯示 🔗）</div>' +
+          '<div class="dock-cfg-tabs">' +
+            '<button type="button" class="dock-cfg-tab on" data-cfg-tab="style">🧭 樣式位置</button>' +
+            '<button type="button" class="dock-cfg-tab" data-cfg-tab="links">🔗 自訂連結</button>' +
+            '<button type="button" class="dock-cfg-tab" data-cfg-tab="builtin">🎨 按鈕圖示</button>' +
+          '</div>' +
+          '<div class="dock-cfg-body">' +
+            /* 分頁 1：樣式與慣用手位置 ＋ API 授權提醒設定 */
+            '<div data-cfg-panel="style" style="display:flex;flex-direction:column;gap:12px;">' +
+              '<div class="dock-cfg-hint">依照手機操作習慣選擇最順手的導覽樣式，點選立即生效：</div>' +
+              '<div class="dock-style-grid" data-cfg-style-grid="1"></div>' +
+              '<div class="dock-side-box" data-cfg-side-box="1" style="display:flex;flex-direction:column;gap:7px;">' +
+                '<div class="dock-builtin-title">📍 入口位置（慣用手）</div>' +
+                '<div class="dock-side-grid">' +
+                  '<button type="button" class="dock-side-opt" data-cfg-side="left">👈 靠左側</button>' +
+                  '<button type="button" class="dock-side-opt" data-cfg-side="right">👉 靠右側</button>' +
                 '</div>' +
               '</div>' +
-              '<div class="dock-cfg-emojis" data-cfg-emojis="1"></div>' +
-              '<input type="url" class="dock-cfg-input" data-cfg-url="1" placeholder="連結網址（例：https://...）" required>' +
-              '<label class="dock-cfg-check"><input type="checkbox" data-cfg-newtab="1" checked> 在新分頁開啟連結</label>' +
-              '<div class="dock-cfg-err" data-cfg-err="1"></div>' +
-              '<div class="dock-cfg-form-btns">' +
-                '<button type="button" class="dock-cfg-btn ghost" data-cfg-cancel="1" style="display:none;">取消編輯</button>' +
-                '<button type="submit" class="dock-cfg-btn primary" data-cfg-submit="1">＋ 新增按鈕</button>' +
+              '<div class="dock-auth-cfg-box">' +
+                '<div class="dock-builtin-title">🔑 API 授權提醒設定</div>' +
+                '<div class="dock-cfg-hint" data-cfg-auth-status="1"></div>' +
+                '<label class="dock-cfg-check"><input type="checkbox" data-cfg-auth-enable="1" checked> 開啟定期到期提醒（異常時一律自動亮燈）</label>' +
+                '<div style="display:flex;align-items:center;gap:8px;">' +
+                  '<span class="dock-cfg-hint" style="white-space:nowrap;">提醒週期：</span>' +
+                  '<select class="dock-cfg-input" data-cfg-auth-days="1" style="padding:6px 9px;font-size:12px;">' +
+                    '<option value="7">每 7 天提醒一次</option>' +
+                    '<option value="6">每 6 天提前提醒</option>' +
+                    '<option value="5">每 5 天提前提醒</option>' +
+                  '</select>' +
+                '</div>' +
+                '<input type="url" class="dock-cfg-input" data-cfg-auth-url="1" placeholder="授權連結網址（留空預設開啟 GAS API 網址）">' +
+                '<div class="dock-auth-acts">' +
+                  '<button type="button" class="dock-auth-btn primary" data-auth-open="1">🔑 前往授權 ↗</button>' +
+                  '<button type="button" class="dock-auth-btn" data-auth-done="1">✓ 記錄今天已授權</button>' +
+                '</div>' +
               '</div>' +
-            '</form>' +
+            '</div>' +
+            /* 分頁 2：自訂快捷連結 */
+            '<div data-cfg-panel="links" style="display:none;flex-direction:column;gap:12px;">' +
+              '<div class="dock-cfg-list" data-cfg-list="1"></div>' +
+              '<form class="dock-cfg-form" data-cfg-form="1">' +
+                '<div class="dock-cfg-form-title" data-cfg-form-title="1">＋ 新增自訂按鈕</div>' +
+                '<div class="dock-cfg-ico-modes">' +
+                  '<button type="button" class="dock-cfg-ico-mode on" data-ico-mode="emoji">😊 表情/字</button>' +
+                  '<button type="button" class="dock-cfg-ico-mode" data-ico-mode="auto">🌐 網站圖示</button>' +
+                  '<button type="button" class="dock-cfg-ico-mode" data-ico-mode="url">🖼️ 圖片網址</button>' +
+                '</div>' +
+                '<div class="dock-cfg-preview-row">' +
+                  '<div class="dock-cfg-preview-badge" data-cfg-ico-preview="1">🔗</div>' +
+                  '<div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:6px;">' +
+                    '<input type="text" class="dock-cfg-input" data-cfg-name="1" maxlength="14" placeholder="按鈕名稱（例：Phoebe小鎮）" required>' +
+                    '<input type="text" class="dock-cfg-input" data-cfg-ico="1" value="🔗" maxlength="12" aria-label="圖示表情或文字" placeholder="輸入任意 Emoji 或 1~2 個字">' +
+                    '<input type="url" class="dock-cfg-input" data-cfg-ico-url="1" placeholder="貼上圖片網址（https://...png/jpg）" style="display:none;">' +
+                    '<div class="dock-cfg-hint" data-cfg-ico-auto-hint="1" style="display:none;">將自動抓取下方網址的網站官方圖示（失敗時自動改顯示 🔗）</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="dock-cfg-emojis" data-cfg-emojis="1"></div>' +
+                '<input type="url" class="dock-cfg-input" data-cfg-url="1" placeholder="連結網址（例：https://...）" required>' +
+                '<label class="dock-cfg-check"><input type="checkbox" data-cfg-newtab="1" checked> 在新分頁開啟連結</label>' +
+                '<div class="dock-cfg-err" data-cfg-err="1"></div>' +
+                '<div class="dock-cfg-form-btns">' +
+                  '<button type="button" class="dock-cfg-btn ghost" data-cfg-cancel="1" style="display:none;">取消編輯</button>' +
+                  '<button type="submit" class="dock-cfg-btn primary" data-cfg-submit="1">＋ 新增按鈕</button>' +
+                '</div>' +
+              '</form>' +
+            '</div>' +
+            /* 分頁 3：內建 10 顆按鈕圖示客製化 */
+            '<div data-cfg-panel="builtin" style="display:none;flex-direction:column;gap:11px;">' +
+              '<div class="dock-cfg-hint">可直接輸入任何 <b>Emoji</b>、<b>1～2 個文字</b>，或貼上 <b>https:// 圖片網址</b>，輸入後立即生效！</div>' +
+              '<div data-cfg-builtin-list="1" style="display:flex;flex-direction:column;gap:11px;"></div>' +
+            '</div>' +
           '</div>' +
-          /* 分頁 3：內建 10 顆按鈕圖示客製化 */
-          '<div data-cfg-panel="builtin" style="display:none;flex-direction:column;gap:11px;">' +
-            '<div class="dock-cfg-hint">可直接輸入任何 <b>Emoji</b>、<b>1～2 個文字</b>，或貼上 <b>https:// 圖片網址</b>，輸入後立即生效！</div>' +
-            '<div data-cfg-builtin-list="1" style="display:flex;flex-direction:column;gap:11px;"></div>' +
+          '<div class="dock-cfg-foot">' +
+            '<button type="button" class="dock-cfg-reset" data-cfg-reset="1">↺ 還原預設樣式</button>' +
+            '<div class="dock-cfg-foot-acts">' +
+              '<button type="button" class="dock-cfg-sync-btn" data-cfg-sync="1" title="立即與雲端同步">🔄 同步</button>' +
+              '<button type="button" class="dock-cfg-btn primary" style="flex:0 0 auto;min-height:36px;padding:6px 18px;" data-cfg-close="1">完成</button>' +
+            '</div>' +
           '</div>' +
         '</div>' +
-        '<div class="dock-cfg-foot">' +
-          '<button type="button" class="dock-cfg-reset" data-cfg-reset="1">↺ 還原預設樣式</button>' +
-          '<div class="dock-cfg-foot-acts">' +
-            '<button type="button" class="dock-cfg-sync-btn" data-cfg-sync="1" title="立即與雲端同步">🔄 同步</button>' +
-            '<button type="button" class="dock-cfg-btn primary" style="flex:0 0 auto;min-height:36px;padding:6px 18px;" data-cfg-close="1">完成</button>' +
-          '</div>' +
-        '</div>' +
-      '</div>' +
-    '</div>';
+      '</div>';
 
     body.appendChild(scrim);
     body.appendChild(root);
@@ -1589,6 +1798,10 @@
     var cfgStylePanel = cfgBackdrop.querySelector('[data-cfg-panel="style"]');
     var cfgStyleGridEl = cfgBackdrop.querySelector('[data-cfg-style-grid]');
     var cfgSideBoxEl = cfgBackdrop.querySelector('[data-cfg-side-box]');
+    var cfgAuthStatusEl = cfgBackdrop.querySelector('[data-cfg-auth-status]');
+    var cfgAuthEnableInput = cfgBackdrop.querySelector('[data-cfg-auth-enable]');
+    var cfgAuthDaysSelect = cfgBackdrop.querySelector('[data-cfg-auth-days]');
+    var cfgAuthUrlInput = cfgBackdrop.querySelector('[data-cfg-auth-url]');
     var cfgLinksPanel = cfgBackdrop.querySelector('[data-cfg-panel="links"]');
     var cfgBuiltinPanel = cfgBackdrop.querySelector('[data-cfg-panel="builtin"]');
     var cfgBuiltinListEl = cfgBackdrop.querySelector('[data-cfg-builtin-list]');
@@ -1655,6 +1868,12 @@
         b.classList.toggle('on', b.getAttribute('data-cfg-side') === side);
       });
       cfgSideBoxEl.classList.toggle('disabled', mode === 'tabbar');
+
+      var st = getAuthState();
+      if (cfgAuthStatusEl) cfgAuthStatusEl.textContent = st.title + ' — ' + st.sub;
+      if (cfgAuthEnableInput) cfgAuthEnableInput.checked = authMeta.enabled !== false;
+      if (cfgAuthDaysSelect) cfgAuthDaysSelect.value = String(authMeta.remindDays || 7);
+      if (cfgAuthUrlInput) cfgAuthUrlInput.value = authMeta.url || '';
     }
 
     function setCfgTab(nextTab) {
@@ -1768,7 +1987,7 @@
     }
 
     function handleItemClick(e) {
-      var b = e.target.closest ? e.target.closest('[data-close],[data-open-cfg],[data-ext-id],[data-i],[data-g],[data-tb-g],[data-deck-cat]') : null;
+      var b = e.target.closest ? e.target.closest('[data-close],[data-open-cfg],[data-auth-open],[data-auth-done],[data-ext-id],[data-i],[data-g],[data-tb-g],[data-deck-cat]') : null;
       if (!b) return;
 
       if (b.dataset.close) {
@@ -1777,6 +1996,14 @@
       }
       if (b.dataset.openCfg) {
         openConfigModal(b.dataset.openCfg);
+        return;
+      }
+      if (b.dataset.authOpen) {
+        openAuthLink();
+        return;
+      }
+      if (b.dataset.authDone) {
+        markAuthCompleted();
         return;
       }
       if (b.dataset.extId) {
@@ -1843,7 +2070,7 @@
         closeConfigModal();
         return;
       }
-      var btn = e.target.closest ? e.target.closest('[data-cfg-close],[data-cfg-sync],[data-cfg-tab],[data-cfg-mode],[data-cfg-side],[data-ico-mode],[data-pick-emoji],[data-cfg-edit],[data-cfg-del],[data-cfg-cancel],[data-cfg-reset],[data-bi-reset]') : null;
+      var btn = e.target.closest ? e.target.closest('[data-cfg-close],[data-cfg-sync],[data-auth-open],[data-auth-done],[data-cfg-tab],[data-cfg-mode],[data-cfg-side],[data-ico-mode],[data-pick-emoji],[data-cfg-edit],[data-cfg-del],[data-cfg-cancel],[data-cfg-reset],[data-bi-reset]') : null;
       if (!btn) return;
 
       if (btn.dataset.cfgClose) {
@@ -1852,6 +2079,14 @@
       }
       if (btn.dataset.cfgSync) {
         pullDockFromCloud(true);
+        return;
+      }
+      if (btn.dataset.authOpen) {
+        openAuthLink();
+        return;
+      }
+      if (btn.dataset.authDone) {
+        markAuthCompleted();
         return;
       }
       if (btn.dataset.cfgTab) {
@@ -1978,6 +2213,36 @@
       if (cfgIconMode === 'auto') updateCfgIconPreview();
     });
 
+    // API 授權提醒設定變更即時儲存並同步
+    if (cfgAuthEnableInput) {
+      cfgAuthEnableInput.addEventListener('change', function () {
+        saveAuthMeta(Object.assign({}, authMeta, { enabled: !!cfgAuthEnableInput.checked }));
+        renderStylePicker();
+        render();
+      });
+    }
+    if (cfgAuthDaysSelect) {
+      cfgAuthDaysSelect.addEventListener('change', function () {
+        saveAuthMeta(Object.assign({}, authMeta, { remindDays: Number(cfgAuthDaysSelect.value) || 7 }));
+        renderStylePicker();
+        render();
+      });
+    }
+    if (cfgAuthUrlInput) {
+      cfgAuthUrlInput.addEventListener('change', function () {
+        var raw = String(cfgAuthUrlInput.value || '').trim();
+        var clean = raw ? normalizeUrl(raw) : '';
+        if (raw && !clean) {
+          showToast('授權網址格式不正確，需為 https:// 開頭');
+          return;
+        }
+        saveAuthMeta(Object.assign({}, authMeta, { url: clean }));
+        renderStylePicker();
+        render();
+        showToast(clean ? '✅ 已儲存自訂授權連結' : '✅ 已恢復預設 GAS 授權連結');
+      });
+    }
+
     // 即時更新內建按鈕圖示
     cfgBuiltinListEl.addEventListener('input', function (e) {
       var inp = e.target;
@@ -2053,19 +2318,16 @@
         ? activeGrp.name + ' · ' + curItem.name
         : curItem.name;
 
-      // 依目前樣式切換 body 底部安全留白
       body.classList.toggle('dock-mode-edge', mode === 'edge');
       body.classList.toggle('dock-mode-sheet', mode === 'sheet');
       body.classList.toggle('dock-mode-tabbar', mode === 'tabbar');
       body.classList.toggle('dock-mode-deck', mode === 'deck');
 
-      // 同步靠左／靠右樣式
       [root, ear, drawer].forEach(function (node) {
         node.classList.toggle('side-left', side === 'left');
         node.classList.toggle('side-right', side === 'right');
       });
 
-      // 依目前模式決定顯示哪組容器
       root.style.display = (mode === 'sheet' || mode === 'deck') ? '' : 'none';
       sheet.style.display = mode === 'sheet' ? '' : 'none';
       tabbarWrap.style.display = mode === 'tabbar' ? '' : 'none';
@@ -2073,7 +2335,6 @@
       ear.style.display = mode === 'edge' ? '' : 'none';
       drawer.style.display = mode === 'edge' ? '' : 'none';
 
-      // 同步隱藏（打字避讓）與展開狀態
       root.classList.toggle('dock-hidden', isHidden && !isCfgOpen);
       root.classList.toggle('open', isOpen || isCfgOpen);
       sheet.classList.toggle('open', mode === 'sheet' && isOpen);
@@ -2091,6 +2352,13 @@
       fabIco.innerHTML = '<span class="dock-ico" style="width:32px;height:32px">' + activeGrp.svg + '</span>';
       earIco.innerHTML = activeGrp.svg;
 
+      var authState = getAuthState();
+      var authCardHtml = buildAuthCardHtml();
+      [fabAuthBadge, earAuthBadge].forEach(function (badgeEl) {
+        badgeEl.classList.toggle('show', !!authState.badge);
+        badgeEl.classList.toggle('warn', authState.level === 'warn');
+      });
+
       // 1) 渲染底部大宮格抽屜 (sheet)
       sheet.querySelector('.dock-sheet-cur .dock-ico').innerHTML = activeGrp.svg;
       sheet.querySelector('.dock-sheet-title').textContent = curTitle;
@@ -2107,7 +2375,7 @@
           : '<div class="dock-empty-links">尚未新增自訂連結，點右側「⚙️ 自訂」加入</div>') +
       '</div>';
 
-      sheet.querySelector('.dock-sheet-body').innerHTML = GROUPS.map(function (g) {
+      sheet.querySelector('.dock-sheet-body').innerHTML = (authState.badge ? authCardHtml : '') + GROUPS.map(function (g) {
         var c = pick(g);
         if (g.direct) {
           var isCurDirect = g.direct.id === current;
@@ -2124,7 +2392,7 @@
             '<span class="dock-tile-ico">' + renderIconMarkup(getBuiltinIconVal(it), it.icon, '', 'lg') + '</span><span class="dock-tile-name">' + it.name + '</span></button>';
         }).join('');
         return '<div class="dock-sec" style="--c:' + c + '"><div class="dock-sec-head"><span class="dock-ico">' + g.svg + '</span><span>' + g.name + '</span></div><div class="dock-grid">' + tiles + '</div></div>';
-      }).join('') + sheetCustomSec;
+      }).join('') + sheetCustomSec + (!authState.badge ? authCardHtml : '');
 
       // 2) 渲染底部常駐懸浮列 (tabbar)
       var allTabGroups = getAllTabGroups();
@@ -2132,8 +2400,11 @@
         var c = pick(g);
         var isOn = g.id === activeGrp.id;
         var isPop = mode === 'tabbar' && isOpen && popGroupId === g.id;
+        var tbBadge = (g.id === 'links' && authState.badge)
+          ? '<span class="dock-auth-badge show' + (authState.level === 'warn' ? ' warn' : '') + '">🔑</span>'
+          : '';
         return '<button type="button" class="dock-tb-btn' + (isOn ? ' on' : '') + (isPop ? ' pop-open' : '') + '" style="--c:' + c + '" data-tb-g="' + g.id + '">' +
-          '<span class="dock-ico">' + g.svg + '</span><span class="dock-tb-name">' + g.name + '</span></button>';
+          tbBadge + '<span class="dock-ico">' + g.svg + '</span><span class="dock-tb-name">' + g.name + '</span></button>';
       }).join('');
 
       if (popGroupId) {
@@ -2147,10 +2418,12 @@
                   return '<button type="button" class="dock-tile" style="--c:' + pc + ';min-height:66px;" data-ext-id="' + esc(it.id) + '">' +
                     '<span class="dock-tile-ico">' + renderIconMarkup(it.icon, '🔗', it.url, 'lg') + '</span><span class="dock-tile-name">' + esc(it.name) + ' ↗</span></button>';
                 }).join('') + '</div>'
-              : '<div class="dock-empty-links">尚未新增自訂連結，點上方「⚙️ 自訂」加入</div>');
+              : '<div class="dock-empty-links">尚未新增自訂連結，點上方「⚙️ 自訂」加入</div>') +
+            '<div style="margin-top:8px;">' + authCardHtml + '</div>';
         } else if (pg && pg.items) {
           tabbarPop.style.setProperty('--c', pc);
-          tabbarPop.innerHTML = '<div class="dock-pop-head"><span>選擇「' + pg.name + '」功能</span><button type="button" class="dock-manage-pill" data-open-cfg="style">⚙️ 設定</button></div>' +
+          tabbarPop.innerHTML = (authState.badge ? '<div style="margin-bottom:8px;">' + authCardHtml + '</div>' : '') +
+            '<div class="dock-pop-head"><span>選擇「' + pg.name + '」功能</span><button type="button" class="dock-manage-pill" data-open-cfg="style">⚙️ 設定</button></div>' +
             '<div class="dock-grid">' + pg.items.map(function (it) {
               return '<button type="button" class="dock-tile' + (it.id === current ? ' cur' : '') + '" style="--c:' + pc + ';min-height:66px;" data-i="' + it.id + '">' +
                 '<span class="dock-tile-ico">' + renderIconMarkup(getBuiltinIconVal(it), it.icon, '', 'lg') + '</span><span class="dock-tile-name">' + it.name + '</span></button>';
@@ -2171,9 +2444,11 @@
                 return '<button type="button" class="dock-tile" style="--c:' + dc + '" data-ext-id="' + esc(it.id) + '">' +
                   '<span class="dock-tile-ico">' + renderIconMarkup(it.icon, '🔗', it.url, 'lg') + '</span><span class="dock-tile-name">' + esc(it.name) + ' ↗</span></button>';
               }).join('') + '</div>'
-            : '<div class="dock-empty-links">尚未新增自訂連結，點「⚙️ 自訂」新增</div>');
+            : '<div class="dock-empty-links">尚未新增自訂連結，點「⚙️ 自訂」新增</div>') +
+          '<div style="margin-top:8px;">' + authCardHtml + '</div>';
       } else {
-        deckTop.innerHTML = '<div class="dock-sec-row" style="--c:' + dc + ';margin-bottom:7px;">' +
+        deckTop.innerHTML = (authState.badge ? '<div style="margin-bottom:8px;">' + authCardHtml + '</div>' : '') +
+          '<div class="dock-sec-row" style="--c:' + dc + ';margin-bottom:7px;">' +
           '<div class="dock-sec-head"><span class="dock-ico">' + deckGrp.svg + '</span><span>' + deckGrp.name + '</span></div>' +
           '<button type="button" class="dock-manage-pill" data-open-cfg="style">⚙️ 設定</button></div>' +
           '<div class="dock-grid">' + deckGrp.items.map(function (it) {
@@ -2207,7 +2482,7 @@
           : '<div class="dock-empty-links">尚未新增自訂連結，點「⚙️ 自訂」新增</div>') +
       '</div>';
 
-      drawer.querySelector('.dock-sheet-body').innerHTML = GROUPS.map(function (g) {
+      drawer.querySelector('.dock-sheet-body').innerHTML = (authState.badge ? authCardHtml : '') + GROUPS.map(function (g) {
         var c = pick(g);
         if (g.direct) {
           var isCurD = g.direct.id === current;
@@ -2229,7 +2504,7 @@
               (isCurIt ? '<span class="dock-drawer-dot"></span>' : '') +
             '</button>';
           }).join('') + '</div></div>';
-      }).join('') + drawerCustomSec;
+      }).join('') + drawerCustomSec + (!authState.badge ? authCardHtml : '');
     }
 
     // 僅在「真正會彈出文字鍵盤」的輸入元件聚焦時自動避讓（不含 <select>，且開啟設定彈窗時不隱藏）
@@ -2251,7 +2526,7 @@
       }, 120);
     });
 
-    // 監聽跨分頁變更（主題、導覽樣式、自訂連結、內建按鈕圖示）即時同步
+    // 監聽跨分頁變更（主題、導覽樣式、自訂連結、內建按鈕圖示、授權設定）即時同步
     if (typeof MutationObserver !== 'undefined') {
       new MutationObserver(function () { render(); }).observe(document.documentElement, {
         attributes: true,
@@ -2276,8 +2551,27 @@
         builtinIcons = loadBuiltinIcons();
         if (isCfgOpen && cfgTab === 'builtin') renderBuiltinIconEditor();
         render();
+      } else if (e.key === AUTH_META_KEY) {
+        authMeta = loadAuthMeta();
+        if (isCfgOpen && cfgTab === 'style') renderStylePicker();
+        render();
       }
     });
+
+    // 監聽 gas-client.js 廣播的即時連線／授權異常事件
+    window.addEventListener('matthew-gas-status', function (e) {
+      var detail = (e && e.detail) || {};
+      if (detail.authNeeded) {
+        gasAuthAlert = true;
+        if (isCfgOpen && cfgTab === 'style') renderStylePicker();
+        render();
+      } else if (detail.ok && gasAuthAlert) {
+        gasAuthAlert = false;
+        if (isCfgOpen && cfgTab === 'style') renderStylePicker();
+        render();
+      }
+    });
+
     // 手機切回 PWA 或重新開啟分頁時自動從雲端拉取最新自訂連結
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden && !isCfgOpen) pullDockFromCloud(false);
@@ -2310,7 +2604,7 @@
       show: function () { isHidden = false; render(); }
     };
 
-    // 子頁面載入時於背景向雲端核對最新自訂連結（任務首頁由 index.html 既有 getAppData 一併帶回，避免重複請求）
+    // 子頁面載入時於背景向雲端核對最新自訂連結（任務首頁由 index.html 既有 getAppData 一併帶回）
     if (!IS_INDEX) {
       pullDockFromCloud(false);
     }
