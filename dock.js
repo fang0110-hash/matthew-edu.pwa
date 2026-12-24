@@ -1154,6 +1154,10 @@
     var isHidden = false;
     var toastTimer = null;
     var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    var lastRenderedTheme = '';
+    var isPointerInDock = false;
+    var deferredRender = false;
+    var pointerGuardTimer = null;
 
     // 雲端跨裝置同步狀態
     var cloudPushTimer = null;
@@ -1564,13 +1568,13 @@
 
     function goExternal(it) {
       if (!it || !it.url) return;
-      closeMenu();
-      showToast('🔗 開啟「' + it.name + '」...');
       if (it.newTab !== false) {
         window.open(it.url, '_blank', 'noopener,noreferrer');
       } else {
         navigate(it.url);
       }
+      closeMenu();
+      showToast('🔗 開啟「' + it.name + '」...');
     }
 
     function go(it) {
@@ -1967,7 +1971,54 @@
       cfgBackdrop.classList.remove('open');
       resetArmed = false;
       clearTimeout(resetArmTimer);
-      render();
+      render(true);
+    }
+
+    // 僅更新展開、隱藏與位置樣式，不重寫按鈕 DOM，避免打斷使用者點擊
+    function syncVisibility() {
+      body.classList.toggle('dock-mode-edge', mode === 'edge');
+      body.classList.toggle('dock-mode-sheet', mode === 'sheet');
+      body.classList.toggle('dock-mode-tabbar', mode === 'tabbar');
+      body.classList.toggle('dock-mode-deck', mode === 'deck');
+
+      [root, ear, drawer].forEach(function (node) {
+        node.classList.toggle('side-left', side === 'left');
+        node.classList.toggle('side-right', side === 'right');
+      });
+
+      root.style.display = (mode === 'sheet' || mode === 'deck') ? '' : 'none';
+      sheet.style.display = mode === 'sheet' ? '' : 'none';
+      tabbarWrap.style.display = mode === 'tabbar' ? '' : 'none';
+      deck.style.display = mode === 'deck' ? '' : 'none';
+      ear.style.display = mode === 'edge' ? '' : 'none';
+      drawer.style.display = mode === 'edge' ? '' : 'none';
+
+      root.classList.toggle('dock-hidden', isHidden && !isCfgOpen);
+      root.classList.toggle('open', isOpen || isCfgOpen);
+      sheet.classList.toggle('open', mode === 'sheet' && isOpen);
+      tabbarWrap.classList.toggle('dock-hidden', isHidden && !isCfgOpen);
+      tabbarPop.classList.toggle('open', mode === 'tabbar' && isOpen && !!popGroupId);
+      deck.classList.toggle('open', mode === 'deck' && isOpen);
+      ear.classList.toggle('dock-hidden', isHidden && !isCfgOpen);
+      ear.classList.toggle('open', mode === 'edge' && (isOpen || isCfgOpen));
+      drawer.classList.toggle('open', mode === 'edge' && isOpen);
+      scrim.classList.toggle('show', isOpen);
+
+      tabbar.querySelectorAll('.dock-tb-btn.pop-open').forEach(function (btn) {
+        if (!(mode === 'tabbar' && isOpen && btn.getAttribute('data-tb-g') === popGroupId)) {
+          btn.classList.remove('pop-open');
+        }
+      });
+    }
+
+    function releasePointerGuard() {
+      clearTimeout(pointerGuardTimer);
+      pointerGuardTimer = null;
+      isPointerInDock = false;
+      if (deferredRender) {
+        deferredRender = false;
+        render();
+      }
     }
 
     function openMenu() {
@@ -1977,17 +2028,18 @@
         popGroupId = curGrp.items ? curGrp.id : 'mission';
       }
       isOpen = true;
-      render();
+      render(true);
     }
 
     function closeMenu() {
       isOpen = false;
       popGroupId = null;
-      render();
+      syncVisibility();
     }
 
     function handleItemClick(e) {
-      var b = e.target.closest ? e.target.closest('[data-close],[data-open-cfg],[data-auth-open],[data-auth-done],[data-ext-id],[data-i],[data-g],[data-tb-g],[data-deck-cat]') : null;
+      var tgt = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target;
+      var b = tgt && tgt.closest ? tgt.closest('[data-close],[data-open-cfg],[data-auth-open],[data-auth-done],[data-ext-id],[data-i],[data-g],[data-tb-g],[data-deck-cat]') : null;
       if (!b) return;
 
       if (b.dataset.close) {
@@ -2035,7 +2087,7 @@
         }
         popGroupId = tg.id;
         isOpen = true;
-        render();
+        render(true);
         return;
       }
       if (b.dataset.deckCat) {
@@ -2045,9 +2097,24 @@
           return;
         }
         activeCatId = dg.id;
-        render();
+        render(true);
       }
     }
+
+    // 按壓選單按鈕期間暫緩背景重繪，確保第一下點擊完整觸發不被吃掉
+    [sheet, tabbarWrap, deck, drawer].forEach(function (panel) {
+      panel.addEventListener('pointerdown', function () {
+        isPointerInDock = true;
+        clearTimeout(pointerGuardTimer);
+        pointerGuardTimer = setTimeout(releasePointerGuard, 1500);
+      }, true);
+    });
+    document.addEventListener('pointerup', function () {
+      if (!isPointerInDock) return;
+      clearTimeout(pointerGuardTimer);
+      pointerGuardTimer = setTimeout(releasePointerGuard, 80);
+    }, true);
+    document.addEventListener('pointercancel', releasePointerGuard, true);
 
     // 綁定四種導覽模式的開關與項目點擊事件
     fab.addEventListener('click', openMenu);
@@ -2307,7 +2374,14 @@
     });
 
     /* ---------- 渲染 ---------- */
-    function render() {
+    function render(force) {
+      if (isPointerInDock && !force) {
+        deferredRender = true;
+        return;
+      }
+      deferredRender = false;
+      lastRenderedTheme = getActiveTheme();
+
       var activeGrp = findGroupByItem(current);
       var curItem = activeGrp.direct || activeGrp.items[0];
       if (activeGrp.items) activeGrp.items.forEach(function (it) { if (it.id === current) curItem = it; });
@@ -2318,33 +2392,7 @@
         ? activeGrp.name + ' · ' + curItem.name
         : curItem.name;
 
-      body.classList.toggle('dock-mode-edge', mode === 'edge');
-      body.classList.toggle('dock-mode-sheet', mode === 'sheet');
-      body.classList.toggle('dock-mode-tabbar', mode === 'tabbar');
-      body.classList.toggle('dock-mode-deck', mode === 'deck');
-
-      [root, ear, drawer].forEach(function (node) {
-        node.classList.toggle('side-left', side === 'left');
-        node.classList.toggle('side-right', side === 'right');
-      });
-
-      root.style.display = (mode === 'sheet' || mode === 'deck') ? '' : 'none';
-      sheet.style.display = mode === 'sheet' ? '' : 'none';
-      tabbarWrap.style.display = mode === 'tabbar' ? '' : 'none';
-      deck.style.display = mode === 'deck' ? '' : 'none';
-      ear.style.display = mode === 'edge' ? '' : 'none';
-      drawer.style.display = mode === 'edge' ? '' : 'none';
-
-      root.classList.toggle('dock-hidden', isHidden && !isCfgOpen);
-      root.classList.toggle('open', isOpen || isCfgOpen);
-      sheet.classList.toggle('open', mode === 'sheet' && isOpen);
-      tabbarWrap.classList.toggle('dock-hidden', isHidden && !isCfgOpen);
-      tabbarPop.classList.toggle('open', mode === 'tabbar' && isOpen && !!popGroupId);
-      deck.classList.toggle('open', mode === 'deck' && isOpen);
-      ear.classList.toggle('dock-hidden', isHidden && !isCfgOpen);
-      ear.classList.toggle('open', mode === 'edge' && (isOpen || isCfgOpen));
-      drawer.classList.toggle('open', mode === 'edge' && isOpen);
-      scrim.classList.toggle('show', isOpen);
+      syncVisibility();
 
       [root, sheet, tabbarWrap, deck, ear, drawer, cfgBackdrop].forEach(function (node) {
         node.style.setProperty('--c', activeColor);
@@ -2512,23 +2560,29 @@
     document.addEventListener('focusin', function (e) {
       if (isCfgOpen) return;
       if (e.target && e.target.matches && e.target.matches(TYPING)) {
-        isHidden = true;
-        closeMenu();
+        if (!isHidden || isOpen) {
+          isHidden = true;
+          closeMenu();
+        }
       }
     });
     document.addEventListener('focusout', function () {
+      if (!isHidden) return;
       setTimeout(function () {
+        if (!isHidden) return;
         var a = document.activeElement;
         if (!a || !a.matches || !a.matches(TYPING)) {
           isHidden = false;
-          render();
+          syncVisibility();
         }
       }, 120);
     });
 
     // 監聽跨分頁變更（主題、導覽樣式、自訂連結、內建按鈕圖示、授權設定）即時同步
     if (typeof MutationObserver !== 'undefined') {
-      new MutationObserver(function () { render(); }).observe(document.documentElement, {
+      new MutationObserver(function () {
+        if (getActiveTheme() !== lastRenderedTheme) render();
+      }).observe(document.documentElement, {
         attributes: true,
         attributeFilter: ['data-theme', 'class']
       });
@@ -2561,7 +2615,7 @@
     // 監聽 gas-client.js 廣播的即時連線／授權異常事件
     window.addEventListener('matthew-gas-status', function (e) {
       var detail = (e && e.detail) || {};
-      if (detail.authNeeded) {
+      if (detail.authNeeded && !gasAuthAlert) {
         gasAuthAlert = true;
         if (isCfgOpen && cfgTab === 'style') renderStylePicker();
         render();
@@ -2601,7 +2655,7 @@
       syncCloud: function () { pullDockFromCloud(true); },
       syncTheme: render,
       hide: function () { isHidden = true; closeMenu(); },
-      show: function () { isHidden = false; render(); }
+      show: function () { isHidden = false; syncVisibility(); }
     };
 
     // 子頁面載入時於背景向雲端核對最新自訂連結（任務首頁由 index.html 既有 getAppData 一併帶回）
