@@ -649,6 +649,21 @@
     </div>
   </div>
 
+  <!-- 雲端同步診斷與備份視窗 -->
+  <div id="eduSyncDiagModal" class="fixed inset-0 z-[11200] bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target===this) window.closeSyncDiagModal()">
+    <div class="rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3" style="background: var(--ed-modal-bg); border: 1px solid var(--ed-border); color: var(--ed-ink);">
+      <div class="flex items-center justify-between gap-2 pb-2" style="border-bottom: 1px solid var(--ed-border);">
+        <h3 class="font-bold text-base ed-ink">🩺 雲端同步狀態與診斷</h3>
+        <button type="button" onclick="window.closeSyncDiagModal()" class="ed-muted text-lg font-bold px-1">✕</button>
+      </div>
+      <div id="eduSyncDiagBody" class="text-xs leading-relaxed space-y-2 ed-ink"></div>
+      <div class="flex flex-wrap justify-end gap-2 pt-2">
+        <button type="button" onclick="window.downloadEdulabBackup()" class="ed-btn-soft px-3.5 py-2 rounded-xl text-xs font-bold">💾 下載本機備份</button>
+        <button type="button" onclick="window.retryFailedSyncFromDiag()" class="ed-btn-primary px-4 py-2 rounded-xl text-xs font-bold">🔄 立即重試同步</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 頂部導覽列 -->
   <header class="edu-header sticky top-0 z-30 px-3.5 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 w-full">
     <div class="flex items-center gap-3 min-w-0">
@@ -839,10 +854,10 @@
           <div class="panel-bar px-3 py-2.5 sm:p-3.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
             <div class="flex items-center gap-1.5">
               <button onclick="window.backToList()" class="lg:hidden ed-btn-soft shrink-0 px-2.5 py-1.5 rounded-full text-xs font-bold">🔙 返回</button>
-              <button type="button" id="planSyncStatus" onclick="window.onSyncStatusClick()" class="text-[11px] font-bold ed-muted px-1.5 py-1 rounded-full hover:opacity-80 cursor-pointer" title="點擊立即同步或重試">☁️ 已同步</button>
+              <button type="button" id="planSyncStatus" onclick="window.onSyncStatusClick()" class="text-[11px] font-bold ed-muted px-1.5 py-1 rounded-lg hover:opacity-80 cursor-pointer" title="點擊查看同步狀態或立即同步">☁️ 已同步</button>
             </div>
             <div class="flex items-center gap-1.5 flex-wrap">
-              <button onclick="window.syncFromCloud(true)" class="ed-btn-soft px-2.5 py-1.5 rounded-full font-bold text-xs" title="從雲端重新載入最新資料">🔄 同步</button>
+              <button onclick="window.syncFromCloud(true)" class="ed-btn-soft px-2.5 py-1.5 rounded-full font-bold text-xs" title="同步最新資料或補傳本機變更">🔄 同步</button>
               <button onclick="window.togglePlanSubPanel('single')" class="ed-btn-primary px-3 py-1.5 rounded-full font-bold text-xs">➕ 新增</button>
               <button onclick="window.togglePlanSubPanel('batch')" class="ed-btn-accent px-3 py-1.5 rounded-full font-bold text-xs">📋 匯入</button>
             </div>
@@ -1577,8 +1592,9 @@
   window.savedRichRange = null;
 
   // ==========================================
-  // 雲端同步與本機暫存機制（單線排隊＋去重＋遇忙碌自動退避重試）
+  // 雲端同步與本機暫存機制（單線排隊＋去重＋未存保護＋錯誤診斷＋退避重試）
   // ==========================================
+  var PENDING_SYNC_KEY = 'edulabPendingSync_V1';
   var saveDebounceTimer = null;
   var retrySaveTimer = null;
   var hasPendingCloudSave = false;
@@ -1586,11 +1602,32 @@
   var queuedSavePayloadStr = null;
   var lastSyncedFingerprint = '';
   var lastSaveFailed = false;
-  var MAX_SAVE_RETRIES = 4;
+  var lastSyncErrorMsg = '';
+  var lastSyncStage = '';
+  var lastPayloadChars = 0;
+  var MAX_SAVE_RETRIES = 5;
 
-  function setSyncStatusText(text) {
+  function setSyncStatusText(text, isError) {
       var el = document.getElementById('planSyncStatus');
-      if (el) el.textContent = text;
+      if (!el) return;
+      el.textContent = text;
+      el.style.color = isError ? 'var(--ed-danger)' : '';
+      el.title = lastSyncErrorMsg ? ('上次錯誤：' + lastSyncErrorMsg + '（點此查看或重試）') : '點擊立即同步或查看診斷';
+  }
+
+  function markPendingSyncFlag(isPending) {
+      try {
+          if (isPending) localStorage.setItem(PENDING_SYNC_KEY, '1');
+          else localStorage.removeItem(PENDING_SYNC_KEY);
+      } catch (e) {}
+  }
+
+  function formatSyncError(err, fallback) {
+      if (!err) return fallback || '連線異常';
+      if (typeof err === 'string') return err;
+      if (err.error) return String(err.error);
+      if (err.message) return String(err.message);
+      try { return JSON.stringify(err); } catch (e) { return String(err); }
   }
 
   // 產生不含浮動時間戳的資料指紋，避免內容未變更仍重複送出寫入
@@ -1604,19 +1641,75 @@
   }
 
   function buildCloudPayloadString() {
+      // 同時將週課表寫入頂層欄位與 planList 隱藏中繼項目，確保後端無論是否支援新欄位皆能跨裝置同步
       var planListWithWeeklyMeta = window.planItems.concat([{
           id: '__weekly_schedule_meta__',
           isMeta: true,
           weeklySchedule: window.weeklySchedule,
           updatedAt: Date.now()
       }]);
-      return JSON.stringify({
+      var str = JSON.stringify({
           resources: window.resources,
           planList: planListWithWeeklyMeta,
           weeklySchedule: window.weeklySchedule,
           notesList: window.savedNotes
       });
+      lastPayloadChars = str.length;
+      return str;
   }
+
+  window.openSyncDiagModal = function() {
+      var body = document.getElementById('eduSyncDiagBody');
+      if (!body) return;
+      var payloadStr = buildCloudPayloadString();
+      var chars = payloadStr.length;
+      var overLimit = chars > 48000;
+      var tip = '';
+      if (overLimit) {
+          tip = '<div class="p-2.5 rounded-xl font-bold" style="background: rgba(197,92,92,0.14); color: var(--ed-danger);">⚠️ 目前資料長度接近或超過 Google 試算表單一儲存格 50,000 字元上限！請檢查「筆記」或「教具庫」中是否夾帶了未上傳雲端的內嵌圖片或過長文字。</div>';
+      } else if (/忙碌|busy|lock/i.test(lastSyncErrorMsg)) {
+          tip = '<div class="p-2.5 rounded-xl" style="background: var(--ed-surface);">💡 提示：目前 Google Apps Script 寫入鎖定正忙，您的資料已完整保留在本機，請稍候幾秒按下方「立即重試同步」即可。</div>';
+      } else {
+          tip = '<div class="p-2.5 rounded-xl" style="background: var(--ed-surface);">💡 提示：您的編輯內容已先安全保存在本機（重新整理不會遺失），可點下方重試或先下載備份。</div>';
+      }
+      body.innerHTML =
+          '<div class="p-3 rounded-xl space-y-1.5" style="background: var(--ed-surface-2); border: 1px solid var(--ed-border);">' +
+            '<div><strong>失敗階段：</strong>' + esc(lastSyncStage || '雲端儲存 (saveUserData)') + '</div>' +
+            '<div><strong>錯誤訊息：</strong><span style="color: var(--ed-danger); font-weight: 700;">' + esc(lastSyncErrorMsg || '無詳細錯誤訊息') + '</span></div>' +
+            '<div><strong>資料大小：</strong>' + chars.toLocaleString() + ' 字元' + (overLimit ? '（超過試算表 50,000 上限）' : '（正常範圍）') + '</div>' +
+          '</div>' + tip;
+      window.openModal('eduSyncDiagModal');
+  };
+
+  window.closeSyncDiagModal = function() {
+      window.closeModal('eduSyncDiagModal');
+  };
+
+  window.retryFailedSyncFromDiag = function() {
+      window.closeSyncDiagModal();
+      if (lastSyncStage.indexOf('載入') !== -1 && !hasPendingCloudSave && !queuedSavePayloadStr) {
+          window.syncFromCloud(true);
+      } else {
+          window.saveToCloud(true);
+      }
+  };
+
+  window.downloadEdulabBackup = function() {
+      try {
+          var blob = new Blob([buildCloudPayloadString()], { type: 'application/json;charset=utf-8' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = 'edulab_backup_' + new Date().toISOString().slice(0, 10) + '.json';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+          window.showToast('💾 已下載本機備份檔');
+      } catch (e) {
+          window.showToast('備份下載失敗', true);
+      }
+  };
 
   function flushCloudSaveQueue(retryCount) {
       if (!(window.google && window.google.script) || !window.cloudReady) return;
@@ -1625,7 +1718,8 @@
       var payloadStr = queuedSavePayloadStr;
       if (!payloadStr) {
           hasPendingCloudSave = false;
-          setSyncStatusText('☁️ 已同步');
+          markPendingSyncFlag(false);
+          setSyncStatusText('☁️ 已同步', false);
           return;
       }
 
@@ -1636,21 +1730,26 @@
       isCloudSaving = true;
       lastSaveFailed = false;
       clearTimeout(retrySaveTimer);
-      setSyncStatusText(attempt > 0 ? ('⏳ 重試同步中(' + attempt + ')...') : '⏳ 同步中...');
+      setSyncStatusText(attempt > 0 ? ('⏳ 重試同步中(' + attempt + '/' + MAX_SAVE_RETRIES + ')...') : '⏳ 同步中...', false);
 
-      function handleFailure(errMsg) {
+      function handleFailure(errObj) {
           isCloudSaving = false;
-          var msg = String(errMsg || '連線異常');
-          var isLockBusy = /忙碌|busy|lock|timeout|逾時|超過/i.test(msg);
+          var msg = formatSyncError(errObj, '連線異常');
+          lastSyncStage = 'saveUserData (寫入雲端)';
+          lastSyncErrorMsg = msg;
+          var isLockBusy = /忙碌|busy|lock|timeout|逾時/i.test(msg);
+          var isTooLarge = /50000|50,000|超過.*字元|maximum of 50000/i.test(msg);
 
           // 若失敗期間又有新資料排入，改用最新資料重送；否則保留剛剛的資料重試
           if (!queuedSavePayloadStr) {
               queuedSavePayloadStr = payloadStr;
           }
 
-          if (attempt < MAX_SAVE_RETRIES) {
-              var delayMs = isLockBusy ? (1100 * (attempt + 1) + Math.floor(Math.random() * 500)) : (1500 * (attempt + 1));
-              setSyncStatusText('⏳ 系統忙碌，即將重試...');
+          if (!isTooLarge && attempt < MAX_SAVE_RETRIES) {
+              var delayMs = isLockBusy
+                  ? (1500 * (attempt + 1) + Math.floor(Math.random() * 600))
+                  : (1800 * (attempt + 1));
+              setSyncStatusText(isLockBusy ? ('⏳ 系統忙碌，重試(' + (attempt + 1) + ')...') : ('⏳ 連線重試(' + (attempt + 1) + ')...'), false);
               retrySaveTimer = setTimeout(function () {
                   flushCloudSaveQueue(attempt + 1);
               }, delayMs);
@@ -1659,35 +1758,44 @@
 
           lastSaveFailed = true;
           hasPendingCloudSave = true;
-          setSyncStatusText('⚠️ 同步失敗（點此重試）');
+          markPendingSyncFlag(true);
+          setSyncStatusText('⚠️ 同步失敗（點此查看）', true);
           window.showToast('雲端儲存失敗：' + msg, true);
       }
 
-      google.script.run
-          .withSuccessHandler(function (r) {
-              if (r && r.status === 'error') {
-                  handleFailure(r.error || '後端寫入失敗');
-                  return;
-              }
-              isCloudSaving = false;
-              lastSyncedFingerprint = sendingFingerprint;
-              if (queuedSavePayloadStr) {
-                  // 若寫入過程中使用者又有新編輯，間隔 250ms 接著送出最新版本，避免鎖未釋放
-                  retrySaveTimer = setTimeout(function () {
-                      flushCloudSaveQueue(0);
-                  }, 250);
-              } else {
-                  setSyncStatusText('☁️ 已同步');
-              }
-          })
-          .withFailureHandler(function (e) {
-              handleFailure(e && e.message ? e.message : '網路連線錯誤');
-          })
-          .saveUserData(payloadStr);
+      try {
+          google.script.run
+              .withSuccessHandler(function (r) {
+                  if (r && (r.status === 'error' || r.success === false)) {
+                      handleFailure(r.error || r.message || '後端寫入失敗');
+                      return;
+                  }
+                  isCloudSaving = false;
+                  lastSaveFailed = false;
+                  lastSyncErrorMsg = '';
+                  lastSyncStage = '';
+                  lastSyncedFingerprint = sendingFingerprint;
+                  if (queuedSavePayloadStr) {
+                      // 寫入期間若有新編輯，稍候 450ms 再送出最新版本，避免撞上尚未釋放的後端鎖
+                      retrySaveTimer = setTimeout(function () {
+                          flushCloudSaveQueue(0);
+                      }, 450);
+                  } else {
+                      markPendingSyncFlag(false);
+                      setSyncStatusText('☁️ 已同步', false);
+                  }
+              })
+              .withFailureHandler(handleFailure)
+              .saveUserData(payloadStr);
+      } catch (callErr) {
+          handleFailure(callErr);
+      }
   }
 
   window.onSyncStatusClick = function() {
-      if (lastSaveFailed || queuedSavePayloadStr || hasPendingCloudSave) {
+      if (lastSaveFailed) {
+          window.openSyncDiagModal();
+      } else if (queuedSavePayloadStr || hasPendingCloudSave) {
           window.saveToCloud(true);
       } else {
           window.syncFromCloud(true);
@@ -1703,35 +1811,40 @@
       } catch (e) {}
 
       if (!(window.google && window.google.script)) {
-          setSyncStatusText('💾 本機模式');
+          setSyncStatusText('💾 本機模式', false);
           return;
       }
-      if (!window.cloudReady) return;
+      if (!window.cloudReady) {
+          markPendingSyncFlag(true);
+          return;
+      }
 
       // 若內容與上次成功同步完全一致且先前沒有失敗，直接略過重複寫入
       if (!lastSaveFailed && !hasPendingCloudSave && !isCloudSaving && currentFingerprint === lastSyncedFingerprint) {
-          setSyncStatusText('☁️ 已同步');
+          markPendingSyncFlag(false);
+          setSyncStatusText('☁️ 已同步', false);
           return;
       }
 
       queuedSavePayloadStr = payloadStr;
       hasPendingCloudSave = true;
+      markPendingSyncFlag(true);
       clearTimeout(saveDebounceTimer);
       clearTimeout(retrySaveTimer);
 
       if (isCloudSaving) {
           // 目前已有請求在寫入中，保留最新資料等上一筆完成後依序送出，絕不同時併發
-          setSyncStatusText('⏳ 排隊同步中...');
+          setSyncStatusText('⏳ 排隊同步中...', false);
           return;
       }
 
-      setSyncStatusText('⏳ 準備同步...');
+      setSyncStatusText('⏳ 準備同步...', false);
       if (immediate) {
           flushCloudSaveQueue(0);
       } else {
           saveDebounceTimer = setTimeout(function () {
               flushCloudSaveQueue(0);
-          }, 950);
+          }, 1200);
       }
   };
 
@@ -1740,13 +1853,27 @@
           if (showNotice) window.showToast('目前為本機離線模式，無法跨裝置雲端同步。', true);
           return;
       }
-      if (isCloudSaving || queuedSavePayloadStr) {
+      if (isCloudSaving) {
           if (showNotice) window.showToast('正在將最新編輯儲存至雲端，請稍候...');
           return;
       }
-      setSyncStatusText('⏳ 載入中...');
+      // 若先前儲存失敗或尚有待上傳編輯，點擊「🔄 同步」時優先補傳本機資料而非直接卡住
+      if (lastSaveFailed || queuedSavePayloadStr || hasPendingCloudSave) {
+          if (showNotice) window.showToast('🔄 正在重新上傳本機未同步的編輯...');
+          window.saveToCloud(true);
+          return;
+      }
+      setSyncStatusText('⏳ 載入中...', false);
       google.script.run
           .withSuccessHandler(function(response) {
+              if (response && response.status === 'error') {
+                  lastSyncStage = 'loadUserData (讀取雲端)';
+                  lastSyncErrorMsg = formatSyncError(response.error || response.message, '讀取失敗');
+                  lastSaveFailed = true;
+                  setSyncStatusText('⚠️ 同步失敗（點此查看）', true);
+                  if (showNotice) window.showToast('雲端載入失敗：' + lastSyncErrorMsg, true);
+                  return;
+              }
               if (response && response.status === 'success' && response.data) {
                   try {
                       let cloudData = JSON.parse(response.data);
@@ -1759,19 +1886,24 @@
                   } catch(e) {}
               }
               window.cloudReady = true;
+              lastSaveFailed = false;
+              lastSyncErrorMsg = '';
               lastSyncedFingerprint = buildContentFingerprint();
               const isAllWeeklyEmpty = !Array.isArray(window.weeklySchedule) || window.weeklySchedule.every(isWeeklyRowEmpty);
               if (isAllWeeklyEmpty && window.planItems.length > 0) {
                   window.syncAllPlansToWeeklySchedule(false);
               }
-              setSyncStatusText('☁️ 已同步');
+              setSyncStatusText('☁️ 已同步', false);
               window.renderLeftList();
               window.renderWeeklySchedule();
               if (showNotice) window.showToast('✅ 已從雲端同步最新資料');
           })
-          .withFailureHandler(function() {
-              setSyncStatusText('⚠️ 同步失敗（點此重試）');
-              if (showNotice) window.showToast('雲端同步失敗，請稍後再試。', true);
+          .withFailureHandler(function(err) {
+              lastSyncStage = 'loadUserData (讀取雲端)';
+              lastSyncErrorMsg = formatSyncError(err, '連線失敗');
+              lastSaveFailed = true;
+              setSyncStatusText('⚠️ 同步失敗（點此查看）', true);
+              if (showNotice) window.showToast('雲端同步失敗：' + lastSyncErrorMsg, true);
           })
           .loadUserData();
   };
@@ -1783,7 +1915,7 @@
       } else if (window.cloudReady && window.google && window.google.script) {
           var activeTag = document.activeElement && document.activeElement.tagName;
           var isEditing = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || (document.activeElement && document.activeElement.isContentEditable);
-          if (!isEditing && !hasPendingCloudSave && !isCloudSaving && !queuedSavePayloadStr) {
+          if (!isEditing && !hasPendingCloudSave && !isCloudSaving && !queuedSavePayloadStr && !lastSaveFailed) {
               window.syncFromCloud(false);
           }
       }
@@ -2351,16 +2483,16 @@
       }).join('');
   };
 
-  // 僅在儲存格文字實際變更或仍有未送出的暫存變更時才觸發雲端寫入，避免單純失焦重複觸發
+  // 週課表編輯改採 1.2 秒自動合併批次寫入，連續填寫多格日期時不會每跳一格就搶一次雲端寫入鎖
   window.updateWeeklyCell = function(rowIndex, field, text, immediate) {
       if (!window.weeklySchedule[rowIndex]) return;
       var nextVal = String(text || '').trim();
       var prevVal = String(window.weeklySchedule[rowIndex][field] || '').trim();
       if (nextVal !== prevVal) {
           window.weeklySchedule[rowIndex][field] = nextVal;
-          window.saveToCloud(!!immediate);
-      } else if (immediate && hasPendingCloudSave && !isCloudSaving) {
-          window.saveToCloud(true);
+          window.saveToCloud(false);
+      } else if (immediate && hasPendingCloudSave && !isCloudSaving && !saveDebounceTimer) {
+          window.saveToCloud(false);
       }
   };
 
@@ -3882,20 +4014,51 @@
       setTimeout(() => { btn.innerText = '✨ 重新上傳考卷'; btn.disabled = false; }, 2000);
   };
 
-  // 初始化載入雲端或本機資料
+  // 初始化載入雲端或本機資料（若本機有先前未同步成功的草稿則優先保留並自動補傳）
   window.initApp = function() {
+      var hasUnsavedLocalDraft = false;
+      var localSavedObj = null;
+      try {
+          hasUnsavedLocalDraft = localStorage.getItem(PENDING_SYNC_KEY) === '1';
+          localSavedObj = JSON.parse(localStorage.getItem('edulabCloudData') || 'null');
+      } catch (e) {}
+
+      function applyDataObject(dataObj) {
+          if (!dataObj) return;
+          const extracted = extractCloudCollections(dataObj);
+          if (Array.isArray(dataObj.resources)) window.resources = dataObj.resources;
+          window.planItems = extracted.cleanPlans;
+          if (extracted.resolvedWeekly.length > 0) window.weeklySchedule = extracted.resolvedWeekly;
+          if (Array.isArray(dataObj.notesList)) window.savedNotes = dataObj.notesList;
+      }
+
       if (window.google && window.google.script) {
-          setSyncStatusText('⏳ 載入中...');
+          setSyncStatusText('⏳ 載入中...', false);
           google.script.run
             .withSuccessHandler(function(response) {
+                if (response && response.status === 'error') {
+                    lastSyncStage = 'loadUserData (初次載入)';
+                    lastSyncErrorMsg = formatSyncError(response.error || response.message, '讀取失敗');
+                    lastSaveFailed = true;
+                    applyDataObject(localSavedObj);
+                    window.cloudReady = true;
+                    setSyncStatusText('⚠️ 載入失敗（點此查看）', true);
+                    window.switchMode('unit');
+                    window.showToast('雲端載入失敗：' + lastSyncErrorMsg, true);
+                    return;
+                }
+                if (hasUnsavedLocalDraft && localSavedObj) {
+                    applyDataObject(localSavedObj);
+                    window.cloudReady = true;
+                    window.switchMode('unit');
+                    window.showToast('💾 已保留本機尚未同步的編輯，正在自動補傳至雲端...');
+                    window.saveToCloud(true);
+                    return;
+                }
                 if (response && response.status === 'success' && response.data) {
                     try {
                         let cloudData = JSON.parse(response.data);
-                        const extracted = extractCloudCollections(cloudData);
-                        if (Array.isArray(cloudData.resources)) window.resources = cloudData.resources;
-                        window.planItems = extracted.cleanPlans;
-                        if (extracted.resolvedWeekly.length > 0) window.weeklySchedule = extracted.resolvedWeekly;
-                        if (Array.isArray(cloudData.notesList)) window.savedNotes = cloudData.notesList;
+                        applyDataObject(cloudData);
                     } catch(e) {}
                 }
                 window.cloudReady = true;
@@ -3904,33 +4067,29 @@
                 if (isAllWeeklyEmpty && window.planItems.length > 0) {
                     window.syncAllPlansToWeeklySchedule(false);
                 }
-                setSyncStatusText('☁️ 已同步');
+                setSyncStatusText('☁️ 已同步', false);
                 window.switchMode('unit');
             })
-            .withFailureHandler(function() {
-                setSyncStatusText('⚠️ 載入失敗（點此重試）');
+            .withFailureHandler(function(err) {
+                lastSyncStage = 'loadUserData (初次載入)';
+                lastSyncErrorMsg = formatSyncError(err, '連線失敗');
+                lastSaveFailed = true;
+                applyDataObject(localSavedObj);
+                window.cloudReady = true;
+                setSyncStatusText('⚠️ 載入失敗（點此查看）', true);
                 window.switchMode('unit');
-                window.showToast('雲端載入失敗，請重新整理再試。', true);
+                window.showToast('雲端載入失敗：' + lastSyncErrorMsg, true);
             })
             .loadUserData();
       } else {
-          try {
-              let saved = JSON.parse(localStorage.getItem('edulabCloudData'));
-              if (saved) {
-                  const extracted = extractCloudCollections(saved);
-                  if (Array.isArray(saved.resources)) window.resources = saved.resources;
-                  window.planItems = extracted.cleanPlans;
-                  if (extracted.resolvedWeekly.length > 0) window.weeklySchedule = extracted.resolvedWeekly;
-                  if (Array.isArray(saved.notesList)) window.savedNotes = saved.notesList;
-              }
-          } catch(err) {}
+          applyDataObject(localSavedObj);
           window.cloudReady = true;
           lastSyncedFingerprint = buildContentFingerprint();
           const isAllWeeklyEmpty = !Array.isArray(window.weeklySchedule) || window.weeklySchedule.every(isWeeklyRowEmpty);
           if (isAllWeeklyEmpty && window.planItems.length > 0) {
               window.syncAllPlansToWeeklySchedule(false);
           }
-          setSyncStatusText('💾 本機模式');
+          setSyncStatusText('💾 本機模式', false);
           window.switchMode('unit');
       }
   };
@@ -3939,6 +4098,6 @@
   else { window.initApp(); }
   </script>
 
-  <script src="/dock.js?v=7"></script>
+  <script src="/dock.js?v=8"></script>
 </body>
 </html>
