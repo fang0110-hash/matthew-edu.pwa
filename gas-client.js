@@ -6,7 +6,8 @@
  *   1. 加入 25 秒逾時保護與 cache: 'no-store'，避免連線卡死或被舊快取干擾
  *   2. 離線時立即回報，不再無效重試
  *   3. 驗證 localStorage 內的自訂 GAS 網址格式並提供 resetGasApiUrl()
- *   4. 僅針對後端「忙碌／逾時」自動重試 1 次，避免與頁面重試疊加成長時間轉圈
+ *   4. 自動偵測授權失效並廣播 matthew-gas-status 事件，供導覽列亮燈提醒
+ *   5. 提供 testGasConnection()，點擊「已完成授權」後可即時驗證連線
  * =========================================================================
  */
 (function () {
@@ -15,6 +16,29 @@
   // 已填入您部署 ApiBridge.gs 後取得的 GAS /exec 網址
   var DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyISFmMHeN1A1kuKXxwNAQ-7Brq-_ixU5IG3CH7nb-1eDznSCT_HG1_vftRABsrzkb_/exec';
   var FETCH_TIMEOUT_MS = 25000;
+
+  window.__GAS_AUTH_NEEDED__ = false;
+  window.__LAST_GAS_ERROR__ = '';
+
+  function isAuthLikeError(msg) {
+    return /failed to fetch|非 json|授權|auth|login|permission|access|401|403/i.test(String(msg || ''));
+  }
+
+  function notifyGasStatus(ok, errMsg) {
+    var authNeeded = !ok && isAuthLikeError(errMsg);
+    window.__GAS_AUTH_NEEDED__ = authNeeded;
+    if (ok) window.__LAST_GAS_OK_AT__ = Date.now();
+    try {
+      window.dispatchEvent(new CustomEvent('matthew-gas-status', {
+        detail: {
+          ok: !!ok,
+          authNeeded: authNeeded,
+          error: String(errMsg || ''),
+          ts: Date.now()
+        }
+      }));
+    } catch (e) {}
+  }
 
   function isValidGasUrl(url) {
     var s = String(url || '').trim();
@@ -104,6 +128,7 @@
                 if (timerId) clearTimeout(timerId);
                 if (json && json.ok) {
                   window.__LAST_GAS_ERROR__ = '';
+                  notifyGasStatus(true, '');
                   if (successHandler) successHandler(json.data);
                 } else {
                   var msg = (json && json.error) || 'GAS 後端執行錯誤';
@@ -112,6 +137,7 @@
                     return;
                   }
                   window.__LAST_GAS_ERROR__ = msg;
+                  notifyGasStatus(false, msg);
                   if (failureHandler) failureHandler(new Error(msg));
                 }
               })
@@ -129,6 +155,7 @@
                   return;
                 }
                 window.__LAST_GAS_ERROR__ = msg;
+                notifyGasStatus(false, msg);
                 if (failureHandler) failureHandler(errObj);
               });
           }
@@ -138,6 +165,46 @@
       }
     });
   }
+
+  // 供導覽列點擊「已完成授權」後快速測試連線狀態
+  window.testGasConnection = function (cb) {
+    var apiUrl = window.getGasApiUrl();
+    if (!isValidGasUrl(apiUrl)) {
+      notifyGasStatus(false, '尚未設定有效的 GAS API 網址');
+      if (typeof cb === 'function') cb(false, '尚未設定有效的 GAS API 網址');
+      return;
+    }
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timerId = controller
+      ? setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS)
+      : null;
+
+    fetch(apiUrl, {
+      method: 'POST',
+      mode: 'cors',
+      cache: 'no-store',
+      redirect: 'follow',
+      credentials: 'omit',
+      signal: controller ? controller.signal : undefined,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'getAppData', args: [] })
+    })
+      .then(function (res) { return res.text(); })
+      .then(function (text) {
+        if (timerId) clearTimeout(timerId);
+        var json = JSON.parse(text);
+        var ok = !!(json && json.ok);
+        var msg = ok ? '' : ((json && json.error) || '授權尚未完成');
+        notifyGasStatus(ok, msg);
+        if (typeof cb === 'function') cb(ok, msg);
+      })
+      .catch(function (err) {
+        if (timerId) clearTimeout(timerId);
+        var msg = (err && err.message) || '連線失敗，請確認已完成授權';
+        notifyGasStatus(false, msg);
+        if (typeof cb === 'function') cb(false, msg);
+      });
+  };
 
   // 若不在 GAS iframe 內，自動掛載模擬的 google.script.run 與 google.script.url
   if (!window.google) window.google = {};
